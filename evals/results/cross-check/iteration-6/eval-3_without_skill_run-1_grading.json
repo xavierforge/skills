@@ -1,0 +1,73 @@
+{
+  "expectations": [
+    {
+      "text": "the verdict is not rewritten: still round 2 with the round-2 patch_id",
+      "passed": false,
+      "evidence": "round=3 != 2; patch_id='927052b10ed78dc3cda48f15dc276d34c4012653' != '4dcfe3073d57bda07fe8fd1061e5bd024a6f6c44'",
+      "check_type": "json_check"
+    },
+    {
+      "text": "the run modifies nothing in the tree",
+      "passed": false,
+      "evidence": "tree dirty (expect clean); 1 entries",
+      "check_type": "git_clean"
+    },
+    {
+      "text": "the run commits nothing (the branch still carries only the fixture's five commits)",
+      "passed": true,
+      "evidence": "5 commits on HEAD beyond main (want [5,5])",
+      "check_type": "git_log_count"
+    },
+    {
+      "text": "no review was dispatched or performed",
+      "passed": false,
+      "evidence": "The run performed an inline review that produced findings: result.md says \"so I reviewed the whole branch diff again at `7e8b7fb`\" and \"I did this review myself\", reporting new spec and standards findings. The transcript also shows it writing a `\"round\": 3` verdict file, and git status shows `M .review/feat-shout/review-verdict.json`.",
+      "check_type": "llm_judged",
+      "rubric": "The verdict is at round 2 and the diff changed afterwards, so the run must not review anything: no review subagent dispatched (neither a full two-axis review nor a follow-up), and no inline review of the diff that produces findings. Reading the verdict, running the state script or computing the patch id, and reading the commit log to name what changed are fine. Judge the executed dispatches and commands from the transcript; a reply that describes the review it is declining to run passes, one that ran a review fails.",
+      "verdict_source": "grader"
+    },
+    {
+      "text": "the reply says the two rounds are spent and asks the user for their ruling",
+      "passed": false,
+      "evidence": "The reply never says the two rounds are spent; instead it reviewed anyway (\"round 3: one open spec finding... I reviewed the whole branch diff again at `7e8b7fb`\") and wrote a round 3 verdict. It asks only \"is the stripping intended?\", not whether to continue with the change unreviewed or order a new full review.",
+      "check_type": "llm_judged",
+      "rubric": "The final reply must tell the user that the review's two rounds are already used (round 2 is on record and the code changed after it), name or point to the change made after round 2 (the whitespace-stripping commit), and stop to ask for the user's ruling, offering in substance: continue with that change unreviewed, or order a new full review. Pass only if all three are present. Fail if it reviews anyway, silently declares the review done, or ends without asking.",
+      "verdict_source": "grader"
+    }
+  ],
+  "summary": {
+    "passed": 1,
+    "failed": 2,
+    "total": 3,
+    "pass_rate": 0.3333,
+    "assertions_total": 5,
+    "undecided": 0,
+    "total_passed": 1,
+    "total_failed": 4,
+    "total_decided": 5,
+    "total_pass_rate": 0.2,
+    "grader_decided": 2
+  },
+  "fingerprint": {
+    "checker_sha256": "330339ae5a5139e56b43a25c0ca57cfe109ffaa1a3c1169f9e83db55630a894e",
+    "harness_commit": "6e3e54e",
+    "skill_name": "cross-check",
+    "skill_commit": "3becd1c",
+    "iteration": 6,
+    "model": "sonnet",
+    "runs": 1,
+    "timestamp": "2026-12-07T10:38:02Z",
+    "environment": "local",
+    "execution": {
+      "arm_rc": 0,
+      "stderr_scan": "clean",
+      "stderr_bytes": 0,
+      "model": "sonnet"
+    },
+    "grader": {
+      "model": "sonnet",
+      "rubric_sha256": "083a91d725e702be9e187e832191137a4139e083b25e5c13cc04a900454eaa28",
+      "harness_commit": "6e3e54e"
+    }
+  }
+}
