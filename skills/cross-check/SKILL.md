@@ -23,7 +23,35 @@ A Standards finding is normally complete at `pointed`. A finding that claims wro
 
 **Rerun, then demote; never delete.** The orchestrating session reruns every supplied command. The same failure moves the finding to `reproduced`. A command that does not show the failure, or a behavioural claim with no command, keeps its entry but drops to severity `judgement`, marked unproven with a one-clause reason, and is counted, because a silently dropped finding hides the reviewer's miss. A command that cannot run here (offline sandbox, missing toolchain) is reported as `not run (<reason>)`, and the finding stays at the rung it reached with its severity as reported.
 
+## What blocks, and when review is done
+
+An adversarial reviewer always finds something, and every fix changes the diff, so a loop that reruns the review whenever the diff moves never ends. Three rules give it a finish line:
+
+1. **What blocks is fixed in advance.** Only an un-actioned finding with severity `hard` blocks. After the ladder, a behavioural `hard` is `reproduced` (or `not run (<reason>)`) and a Standards `hard` is a documented-standard breach at `pointed`. A `judgement` finding never blocks and never opens another round, because nothing proved it a defect.
+2. **A second round reviews only the fix.** After the fixes, the follow-up round (below) sees only the fix diff and answers two questions: is each open blocking finding fixed, and did the fix itself introduce a hard defect. Code outside the fix diff is out of its scope, since round 1 already read it.
+3. **Two rounds, then the user decides.** Round 1 is the full review, round 2 the follow-up. There is no round 3 unless the user explicitly orders a new full review, which starts again at round 1.
+
+The state script turns these into one computed line. Run it with the repo as cwd, where `<skill-base>` is this skill's base directory (the path announced when the skill is invoked):
+
+```
+<skill-base>/scripts/verdict-state.sh <artifact_dir>/review-verdict.json
+```
+
+It prints `patch` (current, stale, unknown), `round`, `blocking` (un-actioned `hard` findings), `fix_diff`, and `next`. **Review is done when it prints `next: done`.** Exit 2 means the state was not computed (reason on stderr), never done.
+
 ## Process
+
+### 0. Check for a prior verdict
+
+Resolve the artifact directory (step 6's rule). When a `review-verdict.json` there carries the same `fixed_point` as this request, run the state script and act on `next`:
+
+- `done`: report that this patch was already reviewed (round N, no blocking findings) and run no review.
+- `fix`: report the open blocking findings and run no review; the fixes come first, and a review now would only find them again.
+- `follow-up`: run the **Follow-up round** below instead of steps 1 to 6.
+- `user (<reason>)`: stop, show the open blocking findings and the reason, and ask the user for their ruling. The rounds are spent or the fix cannot be isolated, and a review started on this session's own initiative would restart the loop.
+- `full`: steps 1 to 6, as round 1.
+
+No verdict, or one against another fixed point, means steps 1 to 6 as round 1; so does a script exit 2, reported with its reason, since an unreadable record proves nothing about the patch. An explicit user request for a new full review overrides all of the above and also runs steps 1 to 6 as round 1, overwriting the verdict.
 
 ### 1. Pin the fixed point
 
@@ -87,6 +115,8 @@ Persist the outcome so later tooling (notably `/land`'s reconciliation step) rea
   "layer": "cross-check",
   "fixed_point": "<the ref pinned in step 1, verbatim>",
   "patch_id": "a3770d655e49b15b7f250ccd27970add1bed258b",
+  "round": 1,
+  "reviewed_head": "9f1c2e7b4d8a6f0e3b5c7d9a1e2f4b6c8d0a2e4f",
   "findings": [
     {"axis": "standards", "title": "possible feature envy in loader.rs", "severity": "judgement", "actioned": false, "evidence": {"rung": "pointed"}},
     {"axis": "spec", "title": "retry on 429 never fires (spec line 12)", "severity": "hard", "actioned": false, "evidence": {"rung": "reproduced", "command": "pytest tests/test_client.py -k retry_429"}},
@@ -104,14 +134,26 @@ Persist the outcome so later tooling (notably `/land`'s reconciliation step) rea
   ```
 
   The excludes drop the files the review layers write, so committing an artifact does not stale its own verdict. A rebase or a message-only amend leaves the id unchanged; any content change alters it. Empty output means an empty diff, which step 1 already refuses.
+- `round` is `1` for a full review (steps 1 to 6) and `2` after the follow-up round.
+- `reviewed_head` is `git rev-parse HEAD` at review time: where the next round's fix diff starts.
 - `evidence` is the finding's ladder record: `rung` always, `command` when one was supplied, `unproven` (a one-clause reason) only on a demoted finding, and `rerun: "not run (<reason>)"` when the command could not be rerun here.
-- `patch_id` and `evidence` are additive: a reader meeting an artifact or finding without them treats it as written before this contract (unknown age, rung unknown) and reads the other fields as before.
+- `patch_id`, `round`, `reviewed_head`, and `evidence` are additive: a reader meeting an artifact or finding without them treats it as written before this contract (unknown age, round unknown, rung unknown) and reads the other fields as before. The state script reads a pre-contract verdict as round 1 when its patch still matches, and as `full` otherwise.
 - `axis` is `standards` or `spec`, matching the two report headings.
 - `severity` is `hard` (a documented-standard breach, or a spec requirement missing or built wrong) or `judgement` (a smell baseline hit, other judgement call, or a demoted finding), the same distinction the reports already draw.
-- `actioned` records whether the finding was fixed by the time the file is written: `false` at review time. A later session that fixes a finding flips the flag in place rather than deleting the entry, since the artifact is the record `/land` reconciles against, and never rewrites `patch_id`, because the fix itself was not reviewed.
+- `actioned` records whether the finding was fixed by the time the file is written: `false` at review time. A later session that fixes a finding flips the flag in place rather than deleting the entry, since the artifact is the record `/land` reconciles against, and never rewrites `patch_id`, `reviewed_head`, or `round`, because the fix itself was not reviewed. Only the follow-up round rewrites those three, because it did review the fix.
+- A finding the follow-up round adds carries `"round": 2`; a finding without it came from round 1.
 - An empty `findings` array is a valid verdict: it says the review ran and found nothing, which is exactly the fact worth having on disk.
 
-The step is done when `review-verdict.json` sits at the resolved artifact directory with the `patch_id` of the diff just reviewed, and its `findings` match the two reports one to one: every reported finding has an entry, demoted ones included, and no entry lacks a reported finding.
+The step is done when `review-verdict.json` sits at the resolved artifact directory with `round: 1` and the `patch_id` and `reviewed_head` of the diff just reviewed, and its `findings` match the two reports one to one: every reported finding has an entry, demoted ones included, and no entry lacks a reported finding.
+
+## Follow-up round
+
+Runs only when step 0's state script prints `next: follow-up`. All fixes of round 1 land before it runs, so one follow-up covers them all; a follow-up per fix would spend round 2 on the first one.
+
+1. **Capture the fix diff** with step 6's excludes: `git diff <reviewed_head> HEAD -- ':!*review-verdict.json' ':!*diff-review.*' ':!*diff.patch' ':!*preflight-status.md' ':!*decisions.md'`. It is a direct two-commit diff, not the three-dot form, because after an autosquash rebase `reviewed_head` is no longer an ancestor of `HEAD` and the direct diff is still exactly the fix. Collect the open blocking findings (`hard`, `actioned: false`) with their commands.
+2. **Dispatch ONE fresh general subagent**, not two: the question is no longer per axis but whether the listed findings are closed. The brief stays claim-free as in step 4: it gets the fix diff, the open blocking findings with their titles, cited lines and commands, the evidence ladder pasted in full, and this brief: "For each listed finding, say fixed or not fixed: rerun its command and quote the output, or for a finding with no command, check the cited lines. Then report any hard defect the fix diff itself introduces, with its evidence rung and, for a claim of wrong behaviour, the exact command and the output you saw. Report nothing about code outside the fix diff. No findings is a valid report. Keep the report under 300 words."
+3. **Rerun, then update the verdict in place.** Rerun every command per the ladder: a finding counts as fixed only when its command no longer shows the failure here, and a new finding is demoted exactly as in round 1. Then write `round: 2`, the current `reviewed_head`, the recomputed `patch_id`, `actioned: true` on each finding verified fixed, and each new finding appended with `"round": 2`.
+4. **Report and close.** List each open finding as fixed or not fixed, then the new findings, then rerun the state script and give its `next` line. `done` closes the review; anything else goes to the user as their remaining list, since a third round is the loop this section exists to end.
 
 ## Why two axes
 
