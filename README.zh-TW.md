@@ -84,7 +84,7 @@ for s in skills/*/; do ln -sfn "$PWD/$s" ~/.claude/skills/"$(basename "$s")"; do
 
 這招可以重複跑 (idempotent)，新增 skill 後再跑一次即可。若想單獨裝一個 skill 的話指令是：`ln -sfn "$PWD/skills/<skill>" ~/.claude/skills/<skill>`。
 
-需要的工具：`git` 一定要有；`gh` 只有 land 開 PR 那一步用到；viewer 類 skill 的 script 需要 `uv` 或任一 `python3`。
+需要的工具：`git` 一定要有；`gh` 只有 land 開 PR 那一步用到；viewer 類 skill 的 script 需要 `uv` 或任一 `python3`，cross-check 的 verdict-state script 則需要 `python3`。
 
 ### 2. Role agents（推薦）
 

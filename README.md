@@ -126,7 +126,8 @@ install a single skill:
 `ln -sfn "$PWD/skills/<skill>" ~/.claude/skills/<skill>`.
 
 Tools needed: `git` always; `gh` only for land's PR-creation step; the
-viewer skills' scripts need `uv` or any `python3`.
+viewer skills' scripts need `uv` or any `python3`, and cross-check's
+verdict-state script needs `python3`.
 
 ### 2. Role agents (recommended)
 
