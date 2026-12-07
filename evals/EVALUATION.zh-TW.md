@@ -46,7 +46,7 @@
 
 1. **Ritual-automation** (`begin`、`spec-viewer`)
 2. **Hybrid** (`land`、`vibe-diff`)
-3. **Judgment-structure** (`cross-check`、`factory`、`section`、`preflight`) — 只有這類才是看 Δ 為準。
+3. **Judgment-structure** (`cross-check`、`factory`、`section`、`preflight`)：只有這類才是看 Δ 為準。
 
 有時候某些測項雙邊都過了 (Δ 為零)，這是故意的，它們是拿來盯緊模型有沒有服從儀式、有沒有偷偷漂移的「哨兵」，不是廢柴測項。就算 baseline 變聰明導致 Δ 縮水，也不代表我們要狂加規則去考倒它；我們該做的是改用便宜模型去測，而不是硬加料直到 baseline 再次掛掉。
 

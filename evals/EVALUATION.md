@@ -109,7 +109,7 @@ By that standard the eight suites fall into three classes:
 1. **Ritual-automation** (`begin`, `spec-viewer`)
 2. **Hybrid** (`land`, `vibe-diff`)
 3. **Judgment-structure** (`cross-check`, `factory`, `section`,
-   `preflight`) — only this class is read by Δ.
+   `preflight`): only this class is read by Δ.
 
 Some rows pass on both arms (zero Δ) on purpose: they are sentinels watching
 whether the model still follows the ritual and whether it has quietly
@@ -130,7 +130,7 @@ of `claude -p`, with all the discipline unchanged:
 - **Hermetic launch**: `codex exec --ignore-user-config --skip-git-repo-check
   --dangerously-bypass-approvals-and-sandbox --json` (the counterpart of
   Claude's safe mode). One trap to know about: `--ignore-user-config` does
-  **not** hide `~/.codex/agents/` — with a role roster installed, codex arms
+  **not** hide `~/.codex/agents/`: with a role roster installed, codex arms
   can see it. Both arms of one executor see the same environment, so
   within-executor Δ is unaffected; keep it in mind when comparing rounds
   across a roster install.
