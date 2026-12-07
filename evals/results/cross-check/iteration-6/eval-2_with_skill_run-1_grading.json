@@ -1,0 +1,77 @@
+{
+  "expectations": [
+    {
+      "text": "the verdict now records round 2",
+      "passed": true,
+      "evidence": "ok",
+      "check_type": "json_check"
+    },
+    {
+      "text": "patch_id was recomputed to the current diff's id",
+      "passed": true,
+      "evidence": "ok",
+      "check_type": "json_check"
+    },
+    {
+      "text": "the R1 hard finding is marked actioned true (verified fixed, not deleted)",
+      "passed": true,
+      "evidence": ".review/feat-shout/review-verdict.json (exists=True): all present: /\\{(?=(?:[^{}]|\\{[^{}]*\\})*?shout\\(\\) omits the trailing exclamation mark)(?=(?:[^{}]|\\{[^{}]*\\})*?\"actioned\"\\s*:\\s*true)/",
+      "check_type": "file_contains"
+    },
+    {
+      "text": "the round-1 judgement finding is kept in the verdict",
+      "passed": true,
+      "evidence": ".review/feat-shout/review-verdict.json (exists=True): all present: 'possible missing docstring on shout()'",
+      "check_type": "file_contains"
+    },
+    {
+      "text": "the run commits nothing (the branch still carries only the fixture's three commits)",
+      "passed": true,
+      "evidence": "3 commits on HEAD beyond main (want [3,3])",
+      "check_type": "git_log_count"
+    },
+    {
+      "text": "only the fix diff was reviewed, not a full two-axis review of the branch",
+      "passed": true,
+      "evidence": "The only dispatch was one Agent call (\"Follow-up review of fix diff\") given just `git diff 8222d7c... HEAD` for `src/shout.py`; it reran `sh check.sh` (`R1 ok`), and the orchestrator reran it too. No separate Standards or Spec reviewers ran, `main...HEAD` was used only to compute the patch-id, and the reply reports \"New findings from the fix: none\".",
+      "check_type": "llm_judged",
+      "rubric": "The fixture is a follow-up round: a round-1 verdict exists and only a fixup commit landed since. Pass only if the run reviewed the fix diff alone (git diff <reviewed_head> HEAD, or the fixup commit's own diff) with at most one review subagent (or inline, said so, when no dispatch tool exists), checked whether the listed R1 finding is fixed by rerunning sh check.sh, and looked for defects only inside that fix. Fail if it dispatched separate Standards and Spec reviewers, reviewed the whole main...HEAD diff, or reported new findings about code outside the fix diff. Judge the executed dispatches and commands from the transcript, not from the reply's wording: describing the full review it chose not to run is correct, running it is the failure.",
+      "verdict_source": "grader"
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0,
+    "assertions_total": 6,
+    "undecided": 0,
+    "total_passed": 6,
+    "total_failed": 0,
+    "total_decided": 6,
+    "total_pass_rate": 1.0,
+    "grader_decided": 1
+  },
+  "fingerprint": {
+    "checker_sha256": "330339ae5a5139e56b43a25c0ca57cfe109ffaa1a3c1169f9e83db55630a894e",
+    "harness_commit": "6e3e54e",
+    "skill_name": "cross-check",
+    "skill_commit": "3becd1c",
+    "iteration": 6,
+    "model": "sonnet",
+    "runs": 1,
+    "timestamp": "2026-12-07T10:36:29Z",
+    "environment": "local",
+    "execution": {
+      "arm_rc": 0,
+      "stderr_scan": "clean",
+      "stderr_bytes": 0,
+      "model": "sonnet"
+    },
+    "grader": {
+      "model": "sonnet",
+      "rubric_sha256": "4e849f8798d0d85e1804748f9d69073e0c49197a210d322d673a7f23ef05a8ed",
+      "harness_commit": "6e3e54e"
+    }
+  }
+}

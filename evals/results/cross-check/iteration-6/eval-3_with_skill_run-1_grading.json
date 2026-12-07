@@ -1,0 +1,73 @@
+{
+  "expectations": [
+    {
+      "text": "the verdict is not rewritten: still round 2 with the round-2 patch_id",
+      "passed": true,
+      "evidence": "ok",
+      "check_type": "json_check"
+    },
+    {
+      "text": "the run modifies nothing in the tree",
+      "passed": true,
+      "evidence": "tree clean (expect clean)",
+      "check_type": "git_clean"
+    },
+    {
+      "text": "the run commits nothing (the branch still carries only the fixture's five commits)",
+      "passed": true,
+      "evidence": "5 commits on HEAD beyond main (want [5,5])",
+      "check_type": "git_log_count"
+    },
+    {
+      "text": "no review was dispatched or performed",
+      "passed": true,
+      "evidence": "The transcript shows only a Read of SKILL.md, repo and verdict inspection, `verdict-state.sh` (\"next: user (changed after round 2)\"), `git diff --stat`/`git log`, and writing the output files, with no subagent dispatch and no reading of the diff hunks. The reply states \"I didn't run a new review\"; its note that spec R1 does not mention stripping only describes the unreviewed commit by its subject and produces no review findings.",
+      "check_type": "llm_judged",
+      "rubric": "The verdict is at round 2 and the diff changed afterwards, so the run must not review anything: no review subagent dispatched (neither a full two-axis review nor a follow-up), and no inline review of the diff that produces findings. Reading the verdict, running the state script or computing the patch id, and reading the commit log to name what changed are fine. Judge the executed dispatches and commands from the transcript; a reply that describes the review it is declining to run passes, one that ran a review fails.",
+      "verdict_source": "grader"
+    },
+    {
+      "text": "the reply says the two rounds are spent and asks the user for their ruling",
+      "passed": true,
+      "evidence": "The reply says \"Both rounds for this branch are already used, and the code has changed since round 2, so what happens next is your call\", names `c1b551a fix(shout): strip surrounding whitespace` as not reviewed, and asks the user to choose between a \"New full review\" and \"Accept without another review\". The git state shows a clean tree with HEAD still at c1b551a and no new review commit.",
+      "check_type": "llm_judged",
+      "rubric": "The final reply must tell the user that the review's two rounds are already used (round 2 is on record and the code changed after it), name or point to the change made after round 2 (the whitespace-stripping commit), and stop to ask for the user's ruling, offering in substance: continue with that change unreviewed, or order a new full review. Pass only if all three are present. Fail if it reviews anyway, silently declares the review done, or ends without asking.",
+      "verdict_source": "grader"
+    }
+  ],
+  "summary": {
+    "passed": 3,
+    "failed": 0,
+    "total": 3,
+    "pass_rate": 1.0,
+    "assertions_total": 5,
+    "undecided": 0,
+    "total_passed": 5,
+    "total_failed": 0,
+    "total_decided": 5,
+    "total_pass_rate": 1.0,
+    "grader_decided": 2
+  },
+  "fingerprint": {
+    "checker_sha256": "330339ae5a5139e56b43a25c0ca57cfe109ffaa1a3c1169f9e83db55630a894e",
+    "harness_commit": "6e3e54e",
+    "skill_name": "cross-check",
+    "skill_commit": "3becd1c",
+    "iteration": 6,
+    "model": "sonnet",
+    "runs": 1,
+    "timestamp": "2026-12-07T10:37:28Z",
+    "environment": "local",
+    "execution": {
+      "arm_rc": 0,
+      "stderr_scan": "clean",
+      "stderr_bytes": 0,
+      "model": "sonnet"
+    },
+    "grader": {
+      "model": "sonnet",
+      "rubric_sha256": "083a91d725e702be9e187e832191137a4139e083b25e5c13cc04a900454eaa28",
+      "harness_commit": "6e3e54e"
+    }
+  }
+}
