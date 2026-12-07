@@ -96,15 +96,21 @@ Check these three layers, in this order:
    status plus the gist of the overview (or the risk count), e.g.
    `vibe-diff: tests pass (cargo test, 14), 2 risks, 1 unverified claim`.
 2. **cross-check**: `<artifact_dir>/review-verdict.json`, the two-axis
-   verdict (field contract in `/cross-check` step 6). Recompute the patch id
-   with the command defined there, against the artifact's own `fixed_point`:
-   equal means the verdict covers this diff even after a rebase or a
-   message-only amend; different means **stale**, handled below exactly like a
-   missing verdict; no `patch_id` (an older artifact) means unknown age, said
-   in the line, and the verdict is read as before. Summary line: findings per
-   axis, actioned and unproven counts, patch state, e.g. `cross-check: 5
-   findings (standards 3, spec 2), 4 actioned, 1 unproven, since abc1234,
-   patch current`.
+   verdict (field contract in `/cross-check` step 6). Read its state with
+   cross-check's state script, whose canonical copy lives in the cross-check
+   skill beside this one, with the repo as cwd:
+   `<skill-base>/../cross-check/scripts/verdict-state.sh <artifact_dir>/review-verdict.json`.
+   It recomputes the patch id against the artifact's own `fixed_point`
+   (current means the verdict covers this diff even after a rebase or a
+   message-only amend) and prints the round, the blocking count, and `next`.
+   `patch: stale` is handled below like a missing verdict; `patch: unknown`
+   (an older artifact) means unknown age, said in the line, and the verdict is
+   read as before. When the script is not there, read `patch_id`, `round`,
+   and the findings and apply cross-check's table by hand (its _What blocks,
+   and when review is done_ section and step 0), saying so in the line.
+   Summary line: findings per axis, actioned and unproven counts, round and
+   patch state, e.g. `cross-check: 5 findings (standards 3, spec 2), 4
+   actioned, 1 unproven, since abc1234, round 2, patch current`.
 3. **verify**: `.review/<slug>/verify.md`, always at this fixed path
    regardless of which tier holds the JSON artifacts: `/verify` is a built-in
    skill that cannot be taught the artifact directory rule, so the convention
@@ -132,13 +138,23 @@ excluding `archive/`. When there is one, this branch belongs to the
 are gates rather than options, so a missing (or stale) `review-verdict.json`
 or `diff-review.json` does not mean the layer never applied, it means a gate
 was skipped. Stop and ask the user once, naming every missing or stale layer
-in the same question: run them now, or continue without them. If they waive it, the run
+in the same question: run them now, or continue without them. For a stale
+cross-check verdict the options follow the script's `next`: on `follow-up`,
+run cross-check's follow-up round now (it reviews only the fix commits) or
+continue; on `user (changed after round 2)`, the two rounds are spent, so
+the options are continue with the unreviewed fix commits named in the PR
+Notes, or the user explicitly orders a new full review (`full` on an older
+artifact asks the same as a missing verdict). A verdict whose patch is
+current but whose `blocking` count is above zero (`next: fix`, or `user
+(blocking findings remain after round 2)`) is a gate left open, not a pass:
+name those findings in the same question, with the options fix them first or
+continue with each one recorded in the PR Notes. If they waive it, the run
 continues, the `<layer>: not run` line stays in the readback, and the waiver
 goes into the PR body's Notes section (Step 6), so a reviewer reads what was
 skipped instead of inferring it from a line that is simply absent. Off the
 pipeline (no active openspec change, the `.review/<slug>/` tier), a missing
 artifact is just a layer this branch never used, and a stale one is reported
-as stale: report it, continue, and add no friction.
+as stale, with its `next` line: report it, continue, and add no friction.
 
 ## Step 1. Refresh base and drift check
 
@@ -242,10 +258,15 @@ compliance and general code quality were already covered by the earlier
 cross-check pass. It looks only for: portability, security, API and naming
 clarity, and any design point a reviewer would ask "why" about.
 
-Each finding comes back with its ladder rung. A portability or security defect
-is `hard` only with a rerunnable command: rerun it here, and demote a finding
-whose command does not show the failure, or that has none, exactly as the
-ladder says. Report how many findings were demoted and why in a clause.
+It runs once per landing. Each finding comes back with its ladder rung. A
+portability or security defect is `hard` only with a rerunnable command: rerun
+it here, and demote a finding whose command does not show the failure, or that
+has none, exactly as the ladder says. Report how many findings were demoted
+and why in a clause. Only findings still `hard` after the ladder need a code
+change before the PR; a `judgement` finding goes to the PR Notes or is
+pre-answered as a "why" item below, because a review that reruns until it
+finds nothing never converges (cross-check's _What blocks, and when review is
+done_ rules apply here too).
 
 Persona, contribution mode:
 
@@ -312,11 +333,19 @@ this session:
      fix's open judgment within the finding's constraints), and note the tier in
      fallback form (`too-te (fallback: general)`) when you report the accepted
      fixes.
-  3. Accept before committing: rerun the Step 3 quality gate to green and
-     spot-check the returned diffs against the specs. A failed gate, or a fix
-     that misread its spec, is re-dispatched to a fresh subagent at the same
-     tier with the correction, not patched inline here. Once both hold and the
-     branch has not been pushed yet (the normal case at this point in the
+  3. Accept before committing: rerun the Step 3 quality gate to green,
+     rerun each fixed finding's own command (it must no longer show the
+     failure), and spot-check the returned diffs against the specs. The
+     review itself is not re-dispatched on the fixed diff; these checks are
+     its acceptance. A failed check, or a fix that misread its spec, gets one
+     re-dispatch to a fresh subagent at the same tier with the correction,
+     not a patch inline here; if that fix still fails acceptance, stop and
+     hand the finding to the user, since a third attempt is the same
+     unbounded loop with more cost. Step 4's own fixes do not reopen Step 0c:
+     the cross-check verdict reads stale afterwards, and that is expected,
+     because this review and its acceptance checks already covered them.
+     Once all hold and the branch has not been pushed yet (the normal case at
+     this point in the
      flow), fold each accepted fix into the commit it corrects automatically,
      no confirmation needed: `git commit --fixup <target-commit>` per fix,
      then `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash <base>` to fold
