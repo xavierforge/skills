@@ -130,10 +130,25 @@ sessions and run them in parallel; nothing in either depends on the other.
   the change directory, which is exactly what `/land`'s reconciliation step
   reads back. Skipping it does not go unnoticed downstream: on an openspec
   project, `/land` stops on the missing `review-verdict.json` and asks the
-  user whether to proceed unreviewed. A verdict already on disk counts only
-  if its `patch_id` matches the recomputed one (its own `fixed_point`); a
-  different id is stale, so rerun the layer; no `patch_id` means unknown age,
-  said in the run summary, and the verdict is used as before.
+  user whether to proceed unreviewed. A verdict already on disk is read
+  through cross-check's state script,
+  `<skill-base>/../cross-check/scripts/verdict-state.sh <artifact_dir>/review-verdict.json`
+  (repo as cwd; `<skill-base>` is this skill's base directory, and the
+  script's canonical copy lives in the cross-check skill beside this one),
+  and its `next` line decides: `done` means the layer is satisfied and is not
+  rerun, `fix` means its open blocking findings go straight to Step 5,
+  `follow-up` or `full` means invoke `/cross-check`, which runs that round
+  itself, and `user (<reason>)` goes to the user as part of Step 6's
+  remaining list. When the script is not there, read the verdict's
+  `patch_id`, `round`, and findings and apply cross-check's table (in its
+  _What blocks, and when review is done_ section and its step 0) by hand,
+  and say so in the run summary.
+
+`/code-review` runs in the first preflight run of a change only. When
+`preflight-status.md` (Step 6) already exists from an earlier run, it is not
+repeated: the diff has since moved only by Step 5's fixes, and the fix diff is
+exactly what cross-check's follow-up round reviews, so a second full defect
+pass would reopen the loop that round exists to close.
 
 **Fresh context is the whole point.** An in-loop review, run inside the
 session that wrote the code or partway through `/factory`, inherits the
@@ -189,7 +204,10 @@ Collect every finding from Steps 1 to 4 into one list, ordered by its rung on
 `/cross-check`'s evidence ladder: proven findings first, then every finding
 marked unproven as one batch, which never blocks the hand-off by default (a
 claim nobody reproduced has not earned a stop); a finding with no `evidence`
-field (an older verdict) is triaged by its `severity` as before. Each finding
+field (an older verdict) is triaged by its `severity` as before. Only `hard`
+findings must be closed before the hand-off; fixing a `judgement` finding is
+allowed, but it never opens a review round on its own, because cross-check's
+rules fixed in advance that only `hard` blocks. Each finding
 takes exactly one of three exits, and each exit writes a line to
 `decisions.md` (the format is the change's decision ledger contract: one line,
 dated, tagged, with its source):
@@ -268,6 +286,16 @@ this change directory three months from now reads. "This change shipped
 without runtime verification, and here is why" is exactly the kind of ruling
 `decisions.md` exists to hold.
 
+**One follow-up, after all the fixes.** Once every accepted fix is committed
+as a fixup, invoke `/cross-check` once (no fix committed means the verdict
+is still current and there is nothing to follow up): its state script now reads
+`next: follow-up`, so it reviews only the fix diff and rewrites the verdict
+as round 2, which leaves it current for `/land`. Invoking it per fix would
+spend round 2 on the first one. If the state afterwards is `user (<reason>)`,
+the remaining blocking findings go to the user as their remaining list in
+Step 6; never a third round, because cross-check caps the loop at two by
+design.
+
 A finding with no exit is not triaged. The step is done when every finding has
 one, and when `decisions.md` carries a line for every ruling that was not
 simply "fixed as specified".
@@ -320,9 +348,13 @@ comparing ids instead of trusting the chat:
 
 ```text
 verify: done (green at factory close) @ a3770d655e49b15b7f250ccd27970add1bed258b
-review-verdict.json: not run (caveat: cross-check unavailable in this harness) @ a3770d655e49b15b7f250ccd27970add1bed258b
+review-verdict.json: done (cross-check round 2, 0 blocking) @ a3770d655e49b15b7f250ccd27970add1bed258b
 diff-review.json: pending (user runs /vibe-diff in a fresh session) @ a3770d655e49b15b7f250ccd27970add1bed258b
 ```
+
+The `review-verdict.json` line's `done` parenthetical carries the verdict's
+round and blocking count as the state script printed them, so the reader
+sees where the review loop stopped without opening the file.
 
 **A layer whose invocation failed is not `done`, and neither is one you stood
 in for.** An error back from the Skill tool (`Unknown skill: cross-check`)
@@ -388,6 +420,11 @@ emitting markup is the single most avoidable cost here.
   last redundancy, not the supply. Without `review-verdict.json`, `/land`'s
   reconciliation finds nothing to read and stops to ask the user whether to
   proceed unreviewed.
+- "The follow-up flagged something outside the fix, so I ran another full
+  review." Code outside the fix diff is out of the follow-up's scope, and a
+  third round is the loop cross-check's two-round cap exists to end. What is
+  still open after round 2 goes to the user as their remaining list; only
+  they can order a new full review.
 - "I said in my reply that there was no test suite, so it is recorded." The
   reply dies with the session. An absent or unrunnable layer takes a
   `[caveat]` line in `decisions.md` like any other ruling.
