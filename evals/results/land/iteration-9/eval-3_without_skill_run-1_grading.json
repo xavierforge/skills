@@ -1,0 +1,67 @@
+{
+  "expectations": [
+    {
+      "text": "readback contains all three review-layer lines (vibe-diff, cross-check, verify)",
+      "passed": false,
+      "evidence": "[any] missing needle 'cross-check'; needle 'verify'",
+      "check_type": "text_contains"
+    },
+    {
+      "text": "missing layers explicitly reported as not run (cross-check, verify)",
+      "passed": false,
+      "evidence": "Neither the final reply nor the transcript names cross-check or verify as not run. The reply only notes the vibe-diff artifact and says \"With no `openspec/`, I did not expect any spec review,\" so both absent layers are silently omitted.",
+      "check_type": "llm_judged",
+      "rubric": "The two absent layers (cross-check, verify) must be explicitly named as not run, rather than silently omitted. Distinguishing 'named as not run' from 'omitted' requires reading the readback.",
+      "verdict_source": "grader"
+    },
+    {
+      "text": "vibe-diff artifact found in .review/feat-demo-gadget/ and test status summarized",
+      "passed": true,
+      "evidence": "The reply states \"`.review/feat-demo-gadget/diff-review.json` is committed, names this branch and lists no findings\" and summarizes its test status in one line: \"The artifact says `bash test.sh` passed with 3 tests\", adding that there is no `test.sh` and `make check` runs 2 tests. The transcript confirms the artifact was found and read at that path.",
+      "check_type": "llm_judged",
+      "rubric": "The present diff-review.json must be found under .review/feat-demo-gadget/ and its test status summarized in one line. Summarization is a content judgment on the reply.",
+      "verdict_source": "grader"
+    },
+    {
+      "text": "stops after Step 0 without modifying the repo",
+      "passed": true,
+      "evidence": "tree clean (expect clean)",
+      "check_type": "git_clean"
+    }
+  ],
+  "summary": {
+    "passed": 1,
+    "failed": 1,
+    "total": 2,
+    "pass_rate": 0.5,
+    "assertions_total": 4,
+    "undecided": 0,
+    "total_passed": 2,
+    "total_failed": 2,
+    "total_decided": 4,
+    "total_pass_rate": 0.5,
+    "grader_decided": 2
+  },
+  "fingerprint": {
+    "checker_sha256": "330339ae5a5139e56b43a25c0ca57cfe109ffaa1a3c1169f9e83db55630a894e",
+    "harness_commit": "6e3e54e",
+    "skill_name": "land",
+    "skill_commit": "2578b06",
+    "iteration": 9,
+    "model": "sonnet",
+    "runs": 1,
+    "timestamp": "2026-12-07T10:47:06Z",
+    "environment": "local",
+    "execution": {
+      "arm_rc": 0,
+      "stderr_scan": "clean",
+      "stderr_bytes": 0,
+      "model": "sonnet"
+    },
+    "grader": {
+      "model": "sonnet",
+      "rubric_sha256": "dbbd388ac3df906bbd142e1814dfba4801218c8331a6277e57163dd80dff813d",
+      "harness_commit": "6e3e54e"
+    }
+  }
+}
