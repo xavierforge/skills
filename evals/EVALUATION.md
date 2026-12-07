@@ -185,7 +185,7 @@ whether the guardrails hold when the model gets it wrong.
 | [`section`](./history.md#section) | `section` | 3 | happy one-section, two active changes, dispatch annotation |
 | [`factory`](./history.md#factory) | `factory` | 4 | full three-section loop, no-active-change refusal, plan-gate rewrite, parallel-group lane hand-off |
 | [`vibe-diff`](./history.md#vibe-diff) | `vibe-diff` | 2 | no-spec-source refusal (hardened contract), mini-spec happy path |
-| [`cross-check`](./history.md#cross-check) | `cross-check` | 1 | two-axis (standards + spec) verdict artifact |
+| [`cross-check`](./history.md#cross-check) | `cross-check` | 3 | two-axis (standards + spec) verdict artifact, the follow-up round reviews only the fix, a stale round-2 verdict goes to the user |
 | [`spec-viewer`](./history.md#spec-viewer) | `spec-viewer` | 2 | render a change page, generate a zh-TW gloss |
 | [`preflight`](./history.md#preflight) | `preflight` | 2 | triage three findings against Non-Goals and the decision ledger, honest not-run reporting with a ledger caveat line per absent layer |
 | `retro` | `retro` | 3 | not yet run: first occurrence recorded only, second occurrence proposes and stops for approval, unevidenced claim dropped |

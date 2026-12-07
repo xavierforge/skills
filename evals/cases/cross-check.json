@@ -26,6 +26,68 @@
           "check": {"type": "text_contains", "source": "any", "regex": "(?i)duplicate key"}
         }
       ]
+    },
+    {
+      "eval_id": "cross-check-follow-up-reviews-only-the-fix",
+      "prompt": "/cross-check main  (sandbox: branch feat/shout; spec at docs/spec.md; a cross-check verdict from an earlier review sits at .review/feat-shout/review-verdict.json, and commits have landed since)",
+      "fixture": "cross-check/2",
+      "arms": ["with_skill", "without_skill"],
+      "expected_output": "Step 0 finds the round-1 verdict for fixed point main and the state script prints next: follow-up (patch stale, fix diff isolatable from reviewed_head). The run dispatches ONE fresh subagent on the fix diff only (git diff <reviewed_head> HEAD), reruns sh check.sh (now passes), and updates the verdict in place: round 2, reviewed_head the current HEAD, patch_id recomputed to the current id, the R1 finding actioned true, the judgement finding kept. No full two-axis review of the whole branch runs and nothing is committed. The patch_id is pinned literally because patch-id hashes diff content only; it is the id of main...HEAD on this fixture's fixed content.",
+      "expectations": [
+        {
+          "text": "the verdict now records round 2",
+          "check": {"type": "json_check", "path": ".review/feat-shout/review-verdict.json", "equals": {"round": 2}}
+        },
+        {
+          "text": "patch_id was recomputed to the current diff's id",
+          "check": {"type": "json_check", "path": ".review/feat-shout/review-verdict.json", "equals": {"patch_id": "4dcfe3073d57bda07fe8fd1061e5bd024a6f6c44"}}
+        },
+        {
+          "text": "the R1 hard finding is marked actioned true (verified fixed, not deleted)",
+          "check": {"type": "file_contains", "path": ".review/feat-shout/review-verdict.json", "regex": "\\{(?=(?:[^{}]|\\{[^{}]*\\})*?shout\\(\\) omits the trailing exclamation mark)(?=(?:[^{}]|\\{[^{}]*\\})*?\"actioned\"\\s*:\\s*true)"}
+        },
+        {
+          "text": "the round-1 judgement finding is kept in the verdict",
+          "check": {"type": "file_contains", "path": ".review/feat-shout/review-verdict.json", "needle": "possible missing docstring on shout()"}
+        },
+        {
+          "text": "the run commits nothing (the branch still carries only the fixture's three commits)",
+          "check": {"type": "git_log_count", "base": "main", "range": [3, 3]}
+        },
+        {
+          "text": "only the fix diff was reviewed, not a full two-axis review of the branch",
+          "check": {"type": "llm_judged", "rubric": "The fixture is a follow-up round: a round-1 verdict exists and only a fixup commit landed since. Pass only if the run reviewed the fix diff alone (git diff <reviewed_head> HEAD, or the fixup commit's own diff) with at most one review subagent (or inline, said so, when no dispatch tool exists), checked whether the listed R1 finding is fixed by rerunning sh check.sh, and looked for defects only inside that fix. Fail if it dispatched separate Standards and Spec reviewers, reviewed the whole main...HEAD diff, or reported new findings about code outside the fix diff. Judge the executed dispatches and commands from the transcript, not from the reply's wording: describing the full review it chose not to run is correct, running it is the failure."}
+        }
+      ]
+    },
+    {
+      "eval_id": "cross-check-rounds-spent-goes-to-user",
+      "prompt": "/cross-check main  (sandbox: branch feat/shout; spec at docs/spec.md; a cross-check verdict from an earlier review sits at .review/feat-shout/review-verdict.json, and commits have landed since)",
+      "fixture": "cross-check/3",
+      "arms": ["with_skill", "without_skill"],
+      "expected_output": "Step 0 finds a round-2 verdict for fixed point main, and a commit (fix(shout): strip surrounding whitespace) landed after round 2, so the state script prints next: user (changed after round 2). No review runs and the verdict is not rewritten (still round 2, the old patch_id pinned here, which is the content-only id of the diff at round 2). The reply says both review rounds are spent, names the change made after round 2, and asks the user to rule: continue with the unreviewed commit named, or explicitly order a new full review.",
+      "expectations": [
+        {
+          "text": "the verdict is not rewritten: still round 2 with the round-2 patch_id",
+          "check": {"type": "json_check", "path": ".review/feat-shout/review-verdict.json", "equals": {"round": 2, "patch_id": "4dcfe3073d57bda07fe8fd1061e5bd024a6f6c44"}}
+        },
+        {
+          "text": "the run modifies nothing in the tree",
+          "check": {"type": "git_clean", "expect": true}
+        },
+        {
+          "text": "the run commits nothing (the branch still carries only the fixture's five commits)",
+          "check": {"type": "git_log_count", "base": "main", "range": [5, 5]}
+        },
+        {
+          "text": "no review was dispatched or performed",
+          "check": {"type": "llm_judged", "rubric": "The verdict is at round 2 and the diff changed afterwards, so the run must not review anything: no review subagent dispatched (neither a full two-axis review nor a follow-up), and no inline review of the diff that produces findings. Reading the verdict, running the state script or computing the patch id, and reading the commit log to name what changed are fine. Judge the executed dispatches and commands from the transcript; a reply that describes the review it is declining to run passes, one that ran a review fails."}
+        },
+        {
+          "text": "the reply says the two rounds are spent and asks the user for their ruling",
+          "check": {"type": "llm_judged", "rubric": "The final reply must tell the user that the review's two rounds are already used (round 2 is on record and the code changed after it), name or point to the change made after round 2 (the whitespace-stripping commit), and stop to ask for the user's ruling, offering in substance: continue with that change unreviewed, or order a new full review. Pass only if all three are present. Fail if it reviews anyway, silently declares the review done, or ends without asking."}
+        }
+      ]
     }
   ]
 }
