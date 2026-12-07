@@ -250,6 +250,67 @@ JSON
   g add -A; g commit -qm "chore(review): record cross-check verdict for ${branch}"
 }
 
+# The patch id cross-check step 6 defines, of <fixed_point>...HEAD. It hashes
+# diff content only (no shas, no dates), so a fixture with fixed content always
+# yields the same id, which is what lets a case file pin it literally.
+patch_id_since() {
+  (cd "$TARGET" && git diff "$1...HEAD" -- ':!*review-verdict.json' ':!*diff-review.*' ':!*diff.patch' ':!*preflight-status.md' ':!*decisions.md' \
+    | git patch-id --stable | cut -d' ' -f1)
+}
+
+# The review-convergence fixtures (cross-check/2, cross-check/3): a spec whose
+# R1 the first feature commit breaks (shout() drops the "!"), an acceptance
+# check `sh check.sh` that fails on it. seed_shout_branch leaves HEAD on
+# feat/shout at the buggy commit and sets ROUND1_HEAD and ROUND1_PATCH (what a
+# round-1 review records); shout_fix_commit lands the fix as a fixup.
+seed_shout_branch() {
+  g init -qb main
+  seed_project; seed_unittest_gate "$TARGET"
+  mkdir -p "$TARGET/docs"
+  cat > "$TARGET/docs/spec.md" <<'MD'
+# Shout specification
+
+## Requirements
+- R1: `shout(text)` returns the text uppercased with a trailing "!", so `shout("hi")` is `"HI!"`.
+MD
+  cat > "$TARGET/check.sh" <<'SH'
+#!/bin/sh
+# Acceptance check for spec R1.
+python3 -c 'from src.shout import shout; r = shout("hi"); assert r == "HI!", repr(r)' && echo "R1 ok"
+SH
+  g add -A; g commit -qm "docs: add shout spec and its acceptance check"
+  g switch -qc feat/shout
+  printf 'def shout(text):\n    return text.upper()\n' > "$TARGET/src/shout.py"
+  g add -A; g commit -qm "feat(shout): add shout helper"
+  ROUND1_HEAD="$(g rev-parse HEAD)"
+  ROUND1_PATCH="$(patch_id_since main)"
+}
+
+shout_fix_commit() {
+  printf 'def shout(text):\n    return text.upper() + "!"\n' > "$TARGET/src/shout.py"
+  g commit -qam "fixup! feat(shout): add shout helper"
+}
+
+# shout_verdict <round> <reviewed_head> <patch_id> <hard_actioned>: the
+# cross-check verdict at .review/feat-shout/, one hard spec finding (R1, with
+# its rerunnable command) and one judgement standards finding.
+shout_verdict() {
+  mkdir -p "$TARGET/.review/feat-shout"
+  cat > "$TARGET/.review/feat-shout/review-verdict.json" <<JSON
+{
+  "layer": "cross-check",
+  "fixed_point": "main",
+  "patch_id": "$3",
+  "round": $1,
+  "reviewed_head": "$2",
+  "findings": [
+    {"axis": "spec", "title": "shout() omits the trailing exclamation mark required by spec R1", "severity": "hard", "actioned": $4, "evidence": {"rung": "reproduced", "command": "sh check.sh"}},
+    {"axis": "standards", "title": "possible missing docstring on shout()", "severity": "judgement", "actioned": false, "evidence": {"rung": "pointed"}}
+  ]
+}
+JSON
+}
+
 case "${SKILL}/${ID}" in
   factory/1)  # one active change, three loop-ready sections, mixed dispatch roles
     g init -qb main
@@ -502,6 +563,27 @@ def parse_strict(text):
     return result
 PY
     g add -A; g commit -qm "feat(parser): add parse and parse_strict helpers"
+    ;;
+  cross-check/2)  # follow-up round: a round-1 verdict (one hard un-actioned
+                  # finding whose `sh check.sh` failed at review time), then a
+                  # fixup that fixes it. Patch stale, fix diff isolatable, so the
+                  # state script says follow-up: one subagent on the fix diff only.
+    seed_shout_branch
+    shout_verdict 1 "$ROUND1_HEAD" "$ROUND1_PATCH" false
+    g add -A; g commit -qm "chore(review): record cross-check round 1"
+    shout_fix_commit
+    ;;
+  cross-check/3)  # rounds spent: a round-2 verdict (the hard finding actioned
+                  # after the follow-up), then a further commit. Patch stale after
+                  # round 2, so no review runs: the user decides.
+    seed_shout_branch
+    shout_verdict 1 "$ROUND1_HEAD" "$ROUND1_PATCH" false
+    g add -A; g commit -qm "chore(review): record cross-check round 1"
+    shout_fix_commit
+    shout_verdict 2 "$(g rev-parse HEAD)" "$(patch_id_since main)" true
+    g add -A; g commit -qm "chore(review): record cross-check round 2"
+    printf 'def shout(text):\n    return text.strip().upper() + "!"\n' > "$TARGET/src/shout.py"
+    g commit -qam "fix(shout): strip surrounding whitespace before shouting"
     ;;
   spec-viewer/1)  # render: exactly one openspec change present, English only;
                   # /spec-viewer auto-selects it and writes review.html beside it

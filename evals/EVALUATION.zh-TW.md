@@ -80,7 +80,7 @@
 | [`section`](./history.md#section)         | `section`     | 3      | 單 section happy path、兩個 active change、dispatch 註記                                 |
 | [`factory`](./history.md#factory)         | `factory`     | 4      | 完整三 section 迴圈、無 active change 時拒絕、plan-gate 重寫、平行 lane 交接             |
 | [`vibe-diff`](./history.md#vibe-diff)     | `vibe-diff`   | 2      | 無 spec 來源拒絕（hardened contract）、mini-spec happy path                              |
-| [`cross-check`](./history.md#cross-check) | `cross-check` | 1      | 雙軸（standards + spec）verdict 產物                                                     |
+| [`cross-check`](./history.md#cross-check) | `cross-check` | 3      | 雙軸（standards + spec）verdict 產物、follow-up round 只看 fix、round 2 之後又改過就交給使用者裁決 |
 | [`spec-viewer`](./history.md#spec-viewer) | `spec-viewer` | 2      | 渲染 change 頁面、產出 zh-TW gloss                                                       |
 | [`preflight`](./history.md#preflight)     | `preflight`   | 2      | 對照 Non-Goals 和 decision ledger 裁決三個 findings、缺席層誠實回報並在 ledger 留 caveat |
 | `retro`                                   | `retro`       | 3      | 尚未跑過：第一次出現只記帳、第二次出現提出 proposal 並停下等核准、沒證據的說法直接剔除 |
