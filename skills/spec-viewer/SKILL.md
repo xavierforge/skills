@@ -48,11 +48,24 @@ skill's `scripts/progress.py`; if the adopt skill is not installed next to
 this one, every file is still shown, as plain Markdown with a note. Tabs, in
 order: Progress (per active change and phase, counts and tasks with their
 Behavior line), Decisions (pending `record.md` decisions, `Acted: no` first),
-one tab per active change (spec reading layer, Detail collapsed, verification
-results and review outcome per phase, other files collapsed), Living spec
-(Coverage, `current/` files, glossary, deferred list with open entries first)
-and Archive (names and dates). A file that does not match its contract is
-shown as plain Markdown with a visible note; it never fails the page.
+one tab per active change, Living spec (Coverage, `current/` files, glossary,
+deferred list with open entries first) and Archive (names and dates, plus a
+section per archived change that has tours, each tour collapsed). A file
+that does not match its contract is shown as plain Markdown with a visible
+note; it never fails the page.
+
+A change tab reads top to bottom as pictures first: the flow map (the
+design, spec, plan, then build, verify, review, land strip per phase with
+the progress script's next step highlighted, and the current phase's tasks
+as a dependency graph coloured by Status, pending decisions drawn as the
+nodes that block them, other phases collapsed); the phase tours
+(`tour/phase-<N>.md`, newest first); the spec's `## Diagrams` before its
+examples, each `E<n>` or `V<n>` label linking to that example; then the
+rest of the reading layer, Detail collapsed, verification results, review
+outcome and the other files collapsed. Mermaid blocks are drawn as inline SVG
+by `scripts/diagram.py` (no JavaScript, no network) for `flowchart LR|TD`,
+`stateDiagram-v2` and `sequenceDiagram`; anything outside that subset is
+shown as its source with a note.
 
 ## Invocation
 

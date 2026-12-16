@@ -1029,6 +1029,23 @@ def _load_progress():
 
 PROGRESS = _load_progress()
 
+
+def _load_diagram():
+    """The Mermaid subset renderer next to this script, or None."""
+    cand = Path(__file__).resolve().parent / "diagram.py"
+    if not cand.is_file():
+        return None
+    try:
+        spec = importlib.util.spec_from_file_location("spec_viewer_diagram", cand)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    except Exception:
+        return None
+
+
+DIAGRAM = _load_diagram()
+
 SPECS_SUB = "specs/ overview"
 SPECS_LEGEND = """<span class="leg"><span class="st st-verified">verified</span></span>
 <span class="leg"><span class="st st-implemented">implemented</span></span>
@@ -1063,6 +1080,53 @@ details.more>summary{cursor:pointer;color:var(--muted)}
 .md-h{margin:.9rem 0 .4rem}
 .archive-list{list-style:none;padding-left:0}
 .archive-list li{display:flex;gap:1rem}
+.dg{display:block;max-width:100%;height:auto;margin:.6rem 0;
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.dg text{font-size:13px;fill:var(--fg)}
+.dg .dg-n>rect,.dg .dg-n>polygon,.dg .dg-n>circle{fill:var(--card);stroke:var(--muted);stroke-width:1.2}
+.dg .dg-hot>rect,.dg .dg-hot>polygon,.dg .dg-hot>circle{stroke:var(--accent);stroke-width:2.6;
+fill:color-mix(in srgb,var(--accent) 13%,var(--card))}
+.dg .dg-verified>rect{stroke:var(--done);fill:var(--done-bg)}
+.dg .dg-implemented>rect{stroke:var(--when);fill:color-mix(in srgb,var(--when) 12%,var(--card))}
+.dg .dg-pending>rect{stroke:var(--and);stroke-dasharray:5 3}
+.dg .dg-blocked>rect{stroke:var(--wrong);stroke-width:2;fill:var(--wrong-bg)}
+.dg .dg-decision>polygon{stroke:var(--wrong);stroke-width:2;fill:var(--card)}
+.dg .dg-muted{opacity:.55}
+.dg .dg-start{fill:var(--fg)}.dg .dg-endring{fill:none;stroke:var(--fg);stroke-width:1.5}
+.dg .dg-e{fill:none;stroke:var(--muted);stroke-width:1.4;stroke-linejoin:round}
+.dg .dg-e-hot{stroke:var(--accent);stroke-width:2.6}
+.dg .dg-e-dash{stroke-dasharray:5 4}
+.dg .dg-ah{fill:var(--muted)}.dg .dg-ah-hot{fill:var(--accent)}
+.dg .dg-lb{fill:var(--bg);opacity:.92}
+.dg .dg-note{fill:color-mix(in srgb,var(--given) 10%,var(--card));stroke:var(--rule)}
+.dg .dg-life{stroke:var(--rule);stroke-dasharray:3 3}
+.dg .dg-frame{fill:none;stroke:var(--muted)}
+.dg .dg-ft{font-size:12px;font-weight:700;fill:var(--muted)}.dg .dg-fl{font-weight:400}
+.dg .dg-hotband{fill:color-mix(in srgb,var(--accent) 10%,transparent);stroke:var(--accent);
+stroke-dasharray:2 3}
+.dg a text{fill:var(--accent);text-decoration:underline}
+.dg-over{color:var(--wrong);font-size:.82rem;margin:.2rem 0}
+.fm-strip{display:flex;flex-wrap:wrap;gap:.5rem .35rem;align-items:stretch;margin:.4rem 0}
+.fm-phase{display:flex;flex-direction:column;gap:.2rem;border:1px solid var(--rule);
+border-radius:8px;padding:.25rem .4rem .35rem}
+.fm-phase.fm-cur{border-color:var(--accent);border-width:2px}
+.fm-ph{font-size:.72rem;color:var(--muted);font-weight:650}
+.fm-row{display:flex;gap:.3rem;flex-wrap:wrap}
+.fm-box{display:flex;flex-direction:column;justify-content:center;min-width:4.6rem;
+padding:.25rem .55rem;border-radius:6px;border:1.5px solid var(--todo);font-size:.82rem;
+line-height:1.25;background:var(--card)}
+.fm-box .fm-sub{font-size:.68rem;color:var(--muted)}
+.fm-done{border-color:var(--done);background:var(--done-bg)}
+.fm-part{border-color:var(--when)}
+.fm-skip{border-style:dashed;color:var(--muted)}
+.fm-next{border:2.5px solid var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.fm-next .fm-name::after{content:" \\2190 next";color:var(--accent);font-weight:700;font-size:.7rem}
+.fm-arrow{align-self:center;color:var(--muted)}
+.fm-step{font-size:.9rem;margin:.3rem 0 .6rem}
+.fm-legend{display:flex;gap:.6rem;flex-wrap:wrap;font-size:.72rem;margin:.2rem 0}
+.tour-h{margin:1.1rem 0 .3rem;font-size:.98rem}
+.tour-ol li{margin:.25rem 0}
+details.tour-answer{display:block}
 """
 
 
@@ -1436,15 +1500,379 @@ def render_review(path, root):
     return summary + collapsed("Findings (%d)" % len(findings), md_html(md))
 
 
+# ---- diagrams, flow map, phase tour ----------------------------------------
+
+def diagram_html(source, links=None):
+    if DIAGRAM is None:
+        return ('<div class="note">Diagram not drawn: the renderer (diagram.py) is missing. '
+                'Shown as Mermaid source.</div><pre><code>%s</code></pre>'
+                % html.escape(source, quote=False))
+    return DIAGRAM.render(source, links)
+
+
+_FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})\s*([\w-]*)\s*$")
+_OL_RE = re.compile(r"^(\d+)\.\s+(.*)$")
+_PATH_LINE_RE = re.compile(r"(?<![\w`/.-])((?:[\w.-]+/)*[\w-]+\.[A-Za-z0-9]+:\d+(?:-\d+)?)(?![\w`])")
+
+
+def _codeify(line):
+    """Wrap bare path:line pointers in backticks (outside existing code spans)."""
+    parts = line.split("`")
+    if len(parts) % 2 == 0:
+        return line
+    for k in range(0, len(parts), 2):
+        parts[k] = _PATH_LINE_RE.sub(r"`\1`", parts[k])
+    return "`".join(parts)
+
+
+def _ol_html(items):
+    out = []
+    for text, subs in items:
+        merged = []
+        for s in subs:
+            if s.startswith(("- ", "* ")) or not merged:
+                merged.append(re.sub(r"^[-*]\s+", "", s))
+            else:
+                merged[-1] += " " + s
+        answers = [s for s in merged if s.startswith("Answer:")]
+        others = [s for s in merged if not s.startswith("Answer:")]
+        body = render_inline(_codeify(text))
+        if others:
+            body += "<ul>%s</ul>" % "".join("<li>%s</li>" % render_inline(_codeify(s)) for s in others)
+        body += "".join('<details class="more tour-answer"><summary>answer</summary><p>%s</p></details>'
+                        % render_inline(_codeify(a[len("Answer:"):].strip())) for a in answers)
+        out.append("<li>%s</li>" % body)
+    return '<ol class="tour-ol">%s</ol>' % "".join(out)
+
+
+def rich_md(md, links=None):
+    """specs/ Markdown plus fenced mermaid blocks drawn as SVG, numbered lists
+    (an indented '- Answer:' line becomes a collapsed answer) and bare
+    path:line pointers shown as code."""
+    lines = md.splitlines()
+    out, buf, i, n = [], [], 0, len(lines)
+
+    def flush():
+        if buf:
+            out.append(md_html("\n".join(_codeify(ln) for ln in buf)))
+            buf.clear()
+
+    while i < n:
+        m = _FENCE_RE.match(lines[i])
+        if m:
+            fence = m.group(1)
+            j = i + 1
+            while j < n and not (lines[j].strip().startswith(fence)
+                                 and set(lines[j].strip()) == {fence[0]}):
+                j += 1
+            flush()
+            if m.group(2) == "mermaid":
+                out.append(diagram_html("\n".join(lines[i + 1:j]), links))
+            else:
+                out.append(md_html("\n".join(lines[i:j + 1])))
+            i = j + 1
+            continue
+        if _OL_RE.match(lines[i]):
+            flush()
+            items = []
+            while i < n:
+                ln = lines[i]
+                mm = _OL_RE.match(ln)
+                if mm:
+                    items.append([mm.group(2), []])
+                elif ln.strip() and ln[0] in " \t":
+                    items[-1][1].append(ln.strip())
+                elif not ln.strip() and i + 1 < n and (_OL_RE.match(lines[i + 1])
+                                                      or lines[i + 1][:1] in (" ", "\t")):
+                    pass
+                else:
+                    break
+                i += 1
+            out.append(_ol_html(items))
+            continue
+        buf.append(lines[i])
+        i += 1
+    flush()
+    return "".join(out)
+
+
+def example_links(doc, lines):
+    """{E1: '#<section id>', ...} for the example and variation headings."""
+    links = {}
+    for ln in lines:
+        m = re.match(r"^###\s+(([EV]\d+)\b.*)$", ln)
+        if m:
+            links.setdefault(m.group(2), "#%s--%s" % (doc, slugify(m.group(1).strip())))
+    return links
+
+
+def _next_step(c, root):
+    """The handoff.md Next step for this change, from the progress script."""
+    if PROGRESS is None:
+        return None
+    try:
+        vc = PROGRESS.validate_change(str(root), c["name"])
+        text = PROGRESS.render_handoff(vc, "", None)
+    except Exception:
+        return None
+    m = re.search(r"^- Next step: (.*)$", text, re.M)
+    return m.group(1).strip() if m else None
+
+
+def _review_outcome(d, num):
+    p = d / "review" / ("phase-%d.md" % num)
+    m = re.search(r"^Outcome: (clean|fixed|open)\b", _read(p), re.M) if p.is_file() else None
+    return m.group(1) if m else None
+
+
+def _reviewed_head(d, num):
+    p = d / "review" / ("phase-%d.md" % num)
+    m = re.search(r"^Reviewed head: (\S+)", _read(p), re.M) if p.is_file() else None
+    return m.group(1) if m else None
+
+
+def _fm_box(name, state, sub="", nxt=False):
+    return ('<span class="fm-box fm-%s%s"><span class="fm-name">%s</span>%s</span>'
+            % (state, " fm-next" if nxt else "", html.escape(name),
+               '<span class="fm-sub">%s</span>' % html.escape(sub) if sub else ""))
+
+
+def _current_phase(c):
+    landed = {p["num"] for p in (c["spec_phases"] or []) if p["landed"]}
+    return next((p for p in (c["phases"] or []) if p["num"] not in landed), None)
+
+
+def flow_strip(c, step):
+    """design, spec, plan, then build, verify, review, land per phase."""
+    d = c["dir"]
+    phases = c["phases"] or []
+    landed = {p["num"]: p["landed"] for p in (c["spec_phases"] or []) if p["landed"]}
+    current = _current_phase(c)
+    word = (step or "").split(", then ")[-1]
+    arrow = '<span class="fm-arrow" aria-hidden="true">›</span>'
+    items = [
+        _fm_box("design", "done" if (d / "design.md").is_file() else "skip",
+                "" if (d / "design.md").is_file() else "no design.md"),
+        _fm_box("spec", "done" if (d / "spec.md").is_file() else "todo", nxt=word == "spec"),
+        _fm_box("plan", "done" if phases else "todo",
+                "%d phases" % len(phases) if phases else "", nxt=word == "plan"),
+    ]
+    for p in phases:
+        tasks = p["tasks"]
+        total = len(tasks)
+        built = sum(1 for t in tasks if t["status"] in ("implemented", "verified"))
+        ver = sum(1 for t in tasks if t["status"] == "verified")
+        if p["num"] in landed:
+            boxes = [_fm_box(s, "done") for s in ("build", "verify", "review")]
+            boxes.append(_fm_box("land", "done", landed[p["num"]]))
+            label = "Phase %d: %s (landed)" % (p["num"], p["title"])
+        elif current is not None and p["num"] == current["num"]:
+            outcome = _review_outcome(d, p["num"])
+
+            def part(done, some):
+                return "done" if done else ("part" if some else "todo")
+            boxes = [
+                _fm_box("build", part(built == total, built), "%d/%d built" % (built, total),
+                        word == "build"),
+                _fm_box("verify", part(ver == total, ver), "%d/%d verified" % (ver, total),
+                        word == "verify"),
+                _fm_box("review", "done" if outcome in ("clean", "fixed") else
+                        ("part" if outcome else "todo"), outcome or "", word == "review"),
+                _fm_box("land", "todo", "", word == "land"),
+            ]
+            label = "Phase %d: %s" % (p["num"], p["title"])
+        else:
+            boxes = [_fm_box(s, "todo", "%d tasks" % total if s == "build" else "")
+                     for s in ("build", "verify", "review", "land")]
+            label = "Phase %d: %s" % (p["num"], p["title"])
+        cur = current is not None and p["num"] == current["num"]
+        items.append('<span class="fm-phase%s"><span class="fm-ph">%s</span><span class="fm-row">%s'
+                     '</span></span>' % (" fm-cur" if cur else "", html.escape(label), arrow.join(boxes)))
+    if phases and current is None:
+        items.append(_fm_box("archive", "todo", "", word == "land"))
+    return '<div class="fm-strip">%s</div>' % arrow.join(items)
+
+
+def _pending_decisions(c):
+    """{R id: fields} of the change's pending decisions."""
+    rec = c["dir"] / "record.md"
+    if PROGRESS is None or not rec.is_file():
+        return {}
+    try:
+        entries, _ = parse_record_entries(_read(rec))
+    except Exception:
+        return {}
+    return {e["id"]: e["fields"] for e in entries if (e["kind"], e["state"]) == ("decision", "pending")}
+
+
+def task_graph(c, phase, decisions):
+    """SVG of one phase's tasks: Depends as arrows, Status as colour."""
+    if DIAGRAM is None:
+        return note("the diagram renderer (diagram.py) is missing")
+    if not phase["tasks"]:
+        return '<p class="muted">No tasks in this phase.</p>'
+    where = {t["id"]: (p, t) for p in c["phases"] for t in p["tasks"]}
+    nodes, edges, seen = [], [], set()
+    for t in phase["tasks"]:
+        nodes.append(DIAGRAM.Node(t["id"], "%s %s\n%s" % (t["id"], t["status"], t["title"].replace("`", "")),
+                                  "box", {_status_word(t["status"])}))
+        seen.add(t["id"])
+    for t in phase["tasks"]:
+        deps = t["fields"].get("Depends", ("none",))[0]
+        for dep in ([] if deps.strip() == "none" else [x.strip() for x in deps.split(",") if x.strip()]):
+            if dep not in seen and dep in where:
+                p, dt = where[dep]
+                nodes.append(DIAGRAM.Node(dep, "%s %s\nphase %d: %s" % (dep, dt["status"], p["num"],
+                                                                    dt["title"].replace("`", "")),
+                                          "box", {_status_word(dt["status"]), "muted"}))
+                seen.add(dep)
+            if dep in seen:
+                edges.append(DIAGRAM.Edge(dep, t["id"]))
+        m = re.match(r"^blocked \((R\d+)\)$", t["status"])
+        if m and m.group(1) in decisions:
+            r = m.group(1)
+            if r not in seen:
+                found = decisions[r].get("Found", "").replace("`", "")
+                if len(found) > 60:
+                    found = found[:57].rsplit(" ", 1)[0] + "..."
+                nodes.append(DIAGRAM.Node(r, "%s decision pending\n%s" % (r, found), "decision", {"decision"}))
+                seen.add(r)
+            edges.append(DIAGRAM.Edge(r, t["id"], "blocks", "dashed"))
+    return DIAGRAM.render_graph(nodes, edges, "LR", label="tasks of phase %d" % phase["num"])
+
+
+FM_LEGEND = ('<div class="fm-legend"><span class="st st-verified">verified</span>'
+             '<span class="st st-implemented">implemented</span><span class="st st-pending">pending</span>'
+             '<span class="st st-blocked">blocked</span><span class="muted">hexagon: pending decision; '
+             'faded: task of an earlier phase</span></div>')
+
+
+def render_flow_map(c, root):
+    step = _next_step(c, root)
+    out = [flow_strip(c, step)]
+    if step:
+        out.append('<p class="fm-step">Next step: <b>%s</b></p>' % html.escape(step))
+    if c["phases"] is None:
+        out.append('<p class="muted">No task graph: tasks.md is missing or does not parse.</p>')
+        return "".join(out)
+    decisions = _pending_decisions(c)
+    current = _current_phase(c)
+    if current is not None:
+        out.append(task_graph(c, current, decisions) + FM_LEGEND)
+    others = [p for p in c["phases"] if current is None or p["num"] != current["num"]]
+    landed = {p["num"]: p["landed"] for p in (c["spec_phases"] or []) if p["landed"]}
+    for p in others:
+        mark = " (landed %s)" % landed[p["num"]] if p["num"] in landed else ""
+        out.append(collapsed("Phase %d: %s%s" % (p["num"], p["title"], mark), task_graph(c, p, decisions)))
+    return "".join(out)
+
+
+TOUR_SECTIONS = ("What changed", "Path of one request", "What decides", "What guards it",
+                 "Surprises", "Start here tomorrow", "Check yourself")
+
+
+def render_tour(path, root, links, reviewed_head):
+    lines = _read(path).splitlines()
+    head, secs, cur = None, [], None
+    for ln in lines:
+        if ln.startswith("## "):
+            cur = [ln[3:].strip(), []]
+            secs.append(cur)
+        elif cur is not None:
+            cur[1].append(ln)
+        else:
+            m = re.match(r"^Head:\s*(\S+)", ln)
+            if m:
+                head = m.group(1)
+    names = [s[0] for s in secs]
+    known = [x for x in names if x in TOUR_SECTIONS]
+    if not known:
+        return raw_file(path, root, "no section of the tour contract")
+    notes = []
+    if not head:
+        notes.append("no 'Head:' line, so the code pointers have no reference commit")
+    elif reviewed_head and not (reviewed_head.startswith(head) or head.startswith(reviewed_head)):
+        notes.append("written at %s but the review last covered %s: line numbers may have moved"
+                     % (head, reviewed_head))
+    missing = [x for x in TOUR_SECTIONS if x not in names]
+    if missing:
+        notes.append("missing section(s): " + ", ".join(missing))
+    extra = [x for x in names if x not in TOUR_SECTIONS]
+    if extra:
+        notes.append("section(s) outside the tour contract: " + ", ".join(extra))
+    if known != [x for x in TOUR_SECTIONS if x in known]:
+        notes.append("sections are not in the contract's order")
+    out = ['<div class="stats"><span>Head: <code>%s</code></span></div>' % html.escape(head or "none")]
+    out += [note(x) for x in notes]
+    for name, body in secs:
+        out.append('<h4 class="tour-h">%s</h4>' % render_inline(name))
+        out.append(rich_md("\n".join(body), links))
+    return "".join(out)
+
+
+def split_reading_layer(lines):
+    """(head, diagrams, rest) of the reading layer: the lines before the
+    first ## heading, the ## Diagrams section without its heading, the rest."""
+    first = next((k for k, ln in enumerate(lines) if ln.startswith("## ")), len(lines))
+    at = next((k for k, ln in enumerate(lines) if ln.strip() == "## Diagrams"), None)
+    if at is None:
+        return lines[:first], None, lines[first:]
+    end = next((k for k in range(at + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
+    return lines[:first], lines[at + 1:end], lines[first:at] + lines[end:]
+
+
+def render_diagrams(page, doc, dlines, links):
+    intro, groups, cur = [], [], None
+    for ln in dlines:
+        if ln.startswith("### "):
+            cur = [ln[4:].strip(), []]
+            groups.append(cur)
+        elif cur is None:
+            intro.append(ln)
+        else:
+            cur[1].append(ln)
+    page.section(doc + "--diagrams", "Diagrams",
+                 '<p class="muted">Pictures of the behaviour; a labelled arrow names the example '
+                 'that proves it (click it to jump there).</p>' + rich_md("\n".join(intro), links))
+    for title, body in groups:
+        text = "\n".join(body)
+        inner = rich_md(text, links)
+        if not re.search(r"^\s*(`{3,}|~{3,})\s*mermaid\s*$", text, re.M):
+            inner = note("%s has no mermaid block" % title) + inner
+        page.section("%s--%s" % (doc, slugify(title)), title, inner, level=3)
+
+
+def _safe(what, fn, *args):
+    """fn(*args), or a note when it fails, so one part never blanks the tab."""
+    try:
+        return fn(*args)
+    except Exception as exc:
+        return note("%s could not be rendered: %s: %s" % (what, type(exc).__name__, exc))
+
+
 def render_change(page, c, root):
     d, name = c["dir"], c["name"]
     doc = page.tab("change-" + slugify(name), name)
+    page.section(doc + "--flow-map", "Flow map", _safe("The flow map", render_flow_map, c, root))
     spec = d / "spec.md"
+    spec_lines = _read(spec).splitlines() if spec.is_file() else []
+    at = next((k for k, ln in enumerate(spec_lines) if ln.strip() == "## Detail"), len(spec_lines))
+    links = example_links(doc, spec_lines[:at])
+    tours = _phase_files(d / "tour")
+    for k, p in enumerate(reversed(tours)):
+        m = re.match(r"phase-(\d+)$", p.stem)
+        inner = _safe("This tour", render_tour, p, root, links,
+                      _reviewed_head(d, int(m.group(1))) if m else None)
+        title = "Tour %s" % p.stem.replace("-", " ")
+        page.section("%s--tour-%s" % (doc, slugify(p.stem)), title,
+                     inner if k == 0 else collapsed("Older tour, read when needed", inner))
     if spec.is_file():
-        md = _read(spec)
-        lines = md.splitlines()
-        at = next((k for k, ln in enumerate(lines) if ln.strip() == "## Detail"), len(lines))
-        page.markdown_sections(doc, "\n".join(lines[:at]))
+        lines = spec_lines
+        head, dlines, rest = split_reading_layer(lines[:at])
+        page.markdown_sections(doc, "\n".join(head))
+        if dlines is not None:
+            render_diagrams(page, doc, dlines, links)
+        page.markdown_sections(doc, "\n".join(rest))
         if at < len(lines):
             page.section(doc + "--detail", "Detail",
                          collapsed("Complete layer (blocks that land in current/)",
@@ -1527,12 +1955,12 @@ def render_living(page, specs, root):
 _ARCHIVE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-(.+)$")
 
 
-def render_archive(page, specs):
+def render_archive(page, specs, root):
     arch = specs / "archive"
     rows = []
     for d in (sorted(p for p in arch.iterdir() if p.is_dir()) if arch.is_dir() else []):
         m = _ARCHIVE_RE.match(d.name)
-        rows.append((m.group(1), m.group(2)) if m else ("?", d.name))
+        rows.append((m.group(1), m.group(2), d) if m else ("?", d.name, d))
     rows.sort(key=lambda r: r[0], reverse=True)
     page.tab("archive", "Archive (%d)" % len(rows))
     if not rows:
@@ -1540,7 +1968,19 @@ def render_archive(page, specs):
         return
     page.raw('<ul class="archive-list">%s</ul>' % "".join(
         '<li><code>%s</code><span>%s</span></li>' % (html.escape(dt), html.escape(nm))
-        for dt, nm in rows))
+        for dt, nm, _ in rows))
+    for dt, nm, d in rows:
+        tours = _phase_files(d / "tour")
+        if not tours:
+            continue
+        inner = []
+        for p in tours:
+            m = re.match(r"phase-(\d+)$", p.stem)
+            # Examples of an archived change have no section on this page: no links.
+            body = _safe("This tour", render_tour, p, root, {},
+                         _reviewed_head(d, int(m.group(1))) if m else None)
+            inner.append(collapsed("Tour %s" % p.stem.replace("-", " "), body))
+        page.section("archive--" + slugify(d.name), "%s %s" % (dt, nm), "".join(inner))
 
 
 def _guard(page, title, fn):
@@ -1566,7 +2006,7 @@ def render_specs_tree(specs, gloss, registry, nav, index, body):
     for c in changes:
         _guard(page, c["name"], lambda c=c: render_change(page, c, root))
     _guard(page, "Living spec", lambda: render_living(page, specs, root))
-    _guard(page, "Archive", lambda: render_archive(page, specs))
+    _guard(page, "Archive", lambda: render_archive(page, specs, root))
     body.append(page.html())
     return page.tabs
 
