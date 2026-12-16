@@ -1,0 +1,5 @@
+interface:
+  display_name: "Adopt"
+  short_description: "Set up the specs folder and agent rule block for the development flow"
+policy:
+  allow_implicit_invocation: false
