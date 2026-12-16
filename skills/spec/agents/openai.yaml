@@ -1,0 +1,5 @@
+interface:
+  display_name: "Spec"
+  short_description: "Write a change's examples and final spec blocks, then gate on approval"
+policy:
+  allow_implicit_invocation: false
