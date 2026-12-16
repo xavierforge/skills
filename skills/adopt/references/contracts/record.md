@@ -1,0 +1,80 @@
+# `record.md`
+Conventions shared by all contract files are in README.md in this folder.
+
+Purpose: the approved execution boundary, then the run log and the user's decision list in one append-only file. Writers: `plan` (contract and `Approved:`), `build` (entries and the answers to decisions), `verify` (entries), `review` (decisions it must ask the user, and their answers), `land` (closing `Acted: yes` decisions), `spec` (answers to verification decisions it closes). Readers: user (pending decisions only), `build`, `verify`, `review`, `retro`, progress script.
+```markdown
+# Record: <name>
+## Execution contract
+| Field | Value |
+| --- | --- |
+| Outcome | |
+| Done when | |
+| Invariants not to break | |
+| Decisions delegated to the agent | |
+| Decisions reserved for the user | |
+| Limits | spend <amount>, time <hours>, retries per example <n> |
+| When stuck | |
+Approved: <YYYY-MM-DD>
+## Entries
+```
+Entry formats:
+```markdown
+### R<n> | attempt | open
+- Date: <date> | Task: T<n>
+- Attempt: brief <b>, try <1|2>, <role>[, brief changed: <what and why>]
+- Tried:
+- Result:
+- Why it failed:
+- Evidence:
+### R<n> | assumption | open
+- Date: <date> | Task: T<n>
+- Assumed:
+- Basis:
+- Evidence:
+### R<n> | decision | pending
+- Date: <date> | Task: T<n>
+- Class: product behavior | system invariant
+- Found: <the spec said X, the run showed Y>
+- Options:
+- Recommendation:
+- Acted: yes, <what> | no, blocked <T ids> | no, blocked landing of phase <N>
+- Why:
+- Evidence:
+- Answer:
+- Written to:
+```
+Example:
+```markdown
+| Done when | Every approved example passes through the router's public API |
+| Limits | spend 5 USD, time 4 h, retries per example 2 |
+Approved: 2026-12-16
+### R11 | attempt | open
+- Date: 2026-12-16 | Task: T3
+- Attempt: brief 1, try 1, too-te
+- Tried: drop unsupported parameters in the request builder
+- Result: the gate passed, but the report's gaps named `n: 2`, which V1 does not settle and a caller can observe
+- Why it failed: the choice is a public response shape, so it became R12 instead of a second try
+- Evidence: verification/scratch/T3-attempt-1.patch
+### R12 | decision | pending
+- Date: 2026-12-16 | Task: T3
+- Class: product behavior
+- Found: V1 says `n` is dropped for Anthropic; the run showed a caller sending `n: 2` gets one choice and a 200
+- Options: (a) drop and report as V1 says; (b) reject with 400 when `n > 1`
+- Recommendation: (b), a caller asking for two answers silently gets one
+- Acted: no, blocked T3 and T5
+- Why: the response shape is a public contract; T5 builds on it
+- Evidence: tests/anthropic_n.rs, 3e5f7a2
+- Answer:
+- Written to:
+```
+Rules:
+- The contract is filled by `plan` from the spec and the plan it just wrote, with limits proposed from the size of the change; the user approves it together with scope and phase boundaries, and `plan` writes `Approved:` and commits it with `tasks.md`. `build` starts only when `Approved:` is present and never asks again. After `Approved:` a row changes only through re-planning the user approves; done conditions are never relaxed to declare completion.
+- States: attempt and assumption are `open` or `superseded`; decision is `pending` or `decided`. Entries are append-only. The only in-place edits: the state word in the heading; for a decision, `Answer` and `Written to` (the spec.md section where the conclusion now lives), and `land` rewriting the `Acted:` line of a decision the user objects to. A decision is `decided` only once `Written to` is filled. The skill that asked a decision closes it: `review` for the decisions it asked, `land` for `Acted: yes` decisions nobody objected to, `spec` for a verification decision answered "the spec is wrong", `build` for every other. A wrong entry is superseded by a new entry, never deleted.
+- A failed example in verification where the code is clearly wrong against an unambiguous example is an `attempt` entry (Tried: the example run; Result: the spec said X, the run showed Y) and the responsible task of the current phase goes back to `pending` for `build` (see `tasks.md`). When it is not clear whether the example or the code is wrong, it is a `decision` (`Acted: no, blocked T<n>`) and the task becomes `blocked (R<n>)`: answered "the code is wrong", `build` returns it to `pending` and runs it as its next counted try with the failure evidence; answered "the spec is wrong", `spec` edits the example and the task returns to `implemented` for `verify`.
+- Class: ask "if the user did not know this, would the system silently behave differently from what they believe?" Yes is `product behavior`, the only class that becomes a decision. A violated invariant is fixed, never deferred and never a decision; `system invariant` appears only when the agent asks to relax one. Implementation freedom is never recorded.
+- Attempts: `Attempt:` is written by `build` only. A brief gets at most two tries, try 1 by `too-te` (the default implementer role), try 2 by `sai-hu` (the stronger implementer role) with try 1's report and evidence; a task `plan` marked `migration` or `concurrent state` starts with `sai-hu`. The count is the failed `attempt` entries under the task's highest brief number. A brief changed after an answer takes the next number and says what changed; a failure caused by missing information becomes a `decision`, not a try. A stronger tier than `sai-hu` only through a decision the user answers. `verify` writes failed examples as `attempt` entries without an `Attempt:` line.
+- `Acted: yes` for observable behaviour the brief did not settle and that is cheap to reverse (nothing later builds on it); `Acted: no` and block the dependent tasks for an external format, contract, stored data shape or key invariant. A decision that blocks no task but must be answered before the phase lands (one `review` asks) reads `Acted: no, blocked landing of phase <N>`.
+- Closing at the phase boundary: an `Acted: no` decision needs the user's explicit answer. `Acted: yes` decisions still pending when the phase lands are listed by `land` in one compact list; unless the user objects, `land` closes them all with `Answer: accepted without objection (<YYYY-MM-DD>)` and the recommendation written to the spec, in the landing commit. An objected one has its `Acted:` line rewritten to `no, blocked landing of phase <N>` and is answered like any `Acted: no` decision. `Why` must be clear enough to judge by scanning.
+- Record: failed approaches and why; assumptions and their basis; flaky tests or tools; behaviour-level gaps (things dropped or not done, behaviour differing from spec or examples, trade-offs made for the user); when stuck, which condition failed, what was tried, what was learned.
+- Do not record: every action or tool call (the transcript has them); work that went to plan (task status and commits have it); pure implementation-freedom choices.
+- An entry is a few lines with evidence pointers: short enough to write during the run, concrete enough to resume without the conversation.

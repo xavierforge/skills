@@ -1,0 +1,46 @@
+# `specs/README.md`
+Conventions shared by all contract files are in README.md in this folder.
+
+Purpose: the single entry point; shows what the living spec covers and the progress of every active change. Writers: `adopt` creates it, `land` edits the hand part, the progress script owns the block between the markers. Readers: everyone.
+```markdown
+# Specs
+<hand-written: what this project is, one line>
+## Coverage
+| Domain | File | State |
+| --- | --- | --- |
+| <domain> | current/<domain>.md or none | <state> |
+<!-- progress:begin -->
+## Active changes
+### <name>
+Branch: <branch> | Tasks: <total> | Implemented: <n> | Verified: <n> | Blocked: <n> | Pending decisions: <n> | Spec phases landed: <n>/<total>
+
+| Phase | Total | Implemented | Verified | Blocked | Re-check at phase end |
+| --- | --- | --- | --- | --- | --- |
+| <N>: <title> | <n> | <n> | <n> | <n> | <E ids> |
+<!-- progress:end -->
+```
+Example:
+```markdown
+## Coverage
+| Domain | File | State |
+| --- | --- | --- |
+| invariants | current/invariants.md | landed |
+| routing | current/routing.md | imported, not verified |
+| billing | none | none (read the code) |
+<!-- progress:begin -->
+## Active changes
+### drop-unsupported-params
+Branch: feat/drop-unsupported-params | Tasks: 6 | Implemented: 1 | Verified: 2 | Blocked: 1 | Pending decisions: 1 | Spec phases landed: 1/2
+
+| Phase | Total | Implemented | Verified | Blocked | Re-check at phase end |
+| --- | --- | --- | --- | --- | --- |
+| 1: Thinnest path | 2 | 0 | 2 | 0 | E1 |
+| 2: Every provider | 4 | 1 | 0 | 1 | E2 |
+<!-- progress:end -->
+```
+Rules:
+- Coverage is a fixed heading with one row per `current/` file except `decisions.md`, plus each domain known to have no spec. State is exactly one of `landed` (every block in the file ends with `Since:`), `imported, not verified` (some block does not), `none (read the code)`. A domain or area missing from it means "not specified", never "no rules".
+- Counts come from `Status` in `tasks.md` (`Implemented` counts tasks whose status is `implemented`, not yet verified); `Pending decisions` counts `record.md` headings ending in `| decision | pending`; `Spec phases landed` counts `### Phase` headings under Detail in `spec.md` marked `(landed <date>)`, over all of them; the last column copies the phase's `Review at phase end:` line.
+- One `###` section per folder under `specs/changes/`, in folder-name order. With no active change the block holds the single line `No active changes.`
+- Nothing outside the markers is generated; nothing inside them is hand-edited. The script rewrites the whole block on every run.
+- Before writing, the script validates every change with the validator the merge script also uses (the `tasks.md` and `spec.md` rules, and the two against each other); on any error it prints `file:line` messages and writes nothing. The same run regenerates each change's `handoff.md` (see `handoff.md`). `--check` writes nothing and fails when the block or a `handoff.md` is stale.
