@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Assemble a self-contained HTML review page for one OpenSpec change.
+"""Assemble a self-contained HTML review page for one OpenSpec change, or
+for a whole specs/ tree (the development-flow layout: README.md, current/,
+changes/, archive/; detected automatically, see find_specs_root).
 
 Reads the fixed OpenSpec file set from a change directory (proposal.md,
 design.md, specs/**/*.md, tasks.md), converts a small Markdown subset to
@@ -28,6 +30,7 @@ import argparse
 import base64
 import hashlib
 import html
+import importlib.util
 import json
 import os
 import random
@@ -64,7 +67,14 @@ _LIST_RE = re.compile(r"^(\s*)([-*])\s+(\[([ xX])\]\s+)?(.*)$")
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
 
 
-def parse_blocks(md):
+def _is_table(line):
+    return line.strip().startswith("|")
+
+
+def parse_blocks(md, extended=False):
+    # extended (specs/ layout only): pipe tables, line breaks kept inside a
+    # paragraph, and a heading or table ends a list. The OpenSpec layout keeps
+    # the original behaviour byte for byte.
     lines = md.replace("\r\n", "\n").split("\n")
     blocks = []
     i, n = 0, len(lines)
@@ -88,6 +98,13 @@ def parse_blocks(md):
             blocks.append(("heading", len(h.group(1)), h.group(2).strip()))
             i += 1
             continue
+        if extended and _is_table(line):
+            rows = []
+            while i < n and _is_table(lines[i]):
+                rows.append(lines[i].strip())
+                i += 1
+            blocks.append(("table", rows))
+            continue
         if _LIST_RE.match(line):
             items = []
             while i < n:
@@ -101,6 +118,8 @@ def parse_blocks(md):
                     chk = None if m.group(3) is None else (m.group(4).lower() == "x")
                     items.append([indent, chk, m.group(5).strip()])
                     i += 1
+                elif extended and (_HEADING_RE.match(cur) or _is_table(cur)):
+                    break
                 elif items:
                     items[-1][2] += " " + cur.strip()  # wrapped continuation
                     i += 1
@@ -110,10 +129,11 @@ def parse_blocks(md):
             continue
         para = []
         while i < n and lines[i].strip() and not _HEADING_RE.match(lines[i]) \
-                and not _LIST_RE.match(lines[i]):
+                and not _LIST_RE.match(lines[i]) \
+                and not (extended and (_is_table(lines[i]) or lines[i].strip()[:3] in ("```", "~~~"))):
             para.append(lines[i].strip())
             i += 1
-        blocks.append(("para", " ".join(para)))
+        blocks.append(("lines", para) if extended else ("para", " ".join(para)))
     return blocks
 
 
@@ -174,7 +194,38 @@ def render_block(block):
         return _render_tree(_build_tree(block[1]))
     if block[0] == "code":
         return "<pre><code>%s</code></pre>" % html.escape(block[1], quote=False)
+    if block[0] == "lines":
+        return "<p>%s</p>" % "<br>".join(render_inline(ln) for ln in block[1])
+    if block[0] == "table":
+        return render_table(block[1])
     return ""
+
+
+_TABLE_SEP_RE = re.compile(r"^\|?\s*:?-{3,}")
+
+
+def _cells(row):
+    row = row.strip()
+    if row.startswith("|"):
+        row = row[1:]
+    if row.endswith("|"):
+        row = row[:-1]
+    return [c.strip() for c in row.split("|")]
+
+
+def render_table(rows):
+    head = None
+    if len(rows) > 1 and _TABLE_SEP_RE.match(rows[1]):
+        head, rows = rows[0], rows[2:]
+    out = ['<table class="md-table">']
+    if head is not None:
+        out.append("<thead><tr>%s</tr></thead>"
+                   % "".join("<th>%s</th>" % render_inline(c) for c in _cells(head)))
+    out.append("<tbody>")
+    for r in rows:
+        out.append("<tr>%s</tr>" % "".join("<td>%s</td>" % render_inline(c) for c in _cells(r)))
+    out.append("</tbody></table>")
+    return "".join(out)
 
 
 # --------------------------------------------------------------------------
@@ -195,8 +246,8 @@ def unique_id(registry, base):
     return cand
 
 
-def _split_sections(md):
-    blocks = parse_blocks(md)
+def _split_sections(md, extended=False):
+    blocks = parse_blocks(md, extended)
     sections, cur = [], None
     for b in blocks:
         if b[0] == "heading":
@@ -257,15 +308,18 @@ def _render_section(prefix, sec, gloss, registry, nav, index, out, diff_href=Non
         out.append(render_block(b))
     out.append("</div>")
 
+    out.append(gloss_aside(gloss, sid))
+    out.append("</section>")
+
+
+def gloss_aside(gloss, sid):
     g = gloss.get(sid)
     if isinstance(g, str) and g.strip():
         paras = "".join("<p>%s</p>" % render_inline(ln)
                         for ln in g.split("\n") if ln.strip())
-        out.append('<aside class="sec-gloss has-gloss">'
-                   '<span class="gloss-label">譯</span>%s</aside>' % paras)
-    else:
-        out.append('<aside class="sec-gloss"></aside>')
-    out.append("</section>")
+        return ('<aside class="sec-gloss has-gloss">'
+                '<span class="gloss-label">譯</span>%s</aside>' % paras)
+    return '<aside class="sec-gloss"></aside>'
 
 
 def render_spec_group(group_id, title, specs, gloss, registry, nav, index,
@@ -790,16 +844,11 @@ PAGE = """<!doctype html>
 <body class="__BODYCLASS__">
 <div class="topbar">
 <h1>__HEADING__</h1>
-<span class="sub">OpenSpec change review</span>
+<span class="sub">__SUB__</span>
 __DIFFLINK__
 __QUIZTOPBAR__
 <div class="legend">
-<span class="leg"><span class="chip chip-requirement">Req</span></span>
-<span class="leg"><span class="chip chip-scenario">Scn</span></span>
-<span class="leg"><span class="gwt gwt-when">WHEN</span></span>
-<span class="leg"><span class="gwt gwt-then">THEN</span></span>
-<span class="leg"><span class="sw" style="background:var(--done)"></span>done</span>
-<span class="leg"><span class="sw" style="border:1.5px solid var(--todo)"></span>todo</span>
+__LEGEND__
 </div>
 </div>
 __TABS__
@@ -812,6 +861,15 @@ __QUIZINIT__
 </body>
 </html>
 """
+
+
+OPENSPEC_SUB = "OpenSpec change review"
+OPENSPEC_LEGEND = """<span class="leg"><span class="chip chip-requirement">Req</span></span>
+<span class="leg"><span class="chip chip-scenario">Scn</span></span>
+<span class="leg"><span class="gwt gwt-when">WHEN</span></span>
+<span class="leg"><span class="gwt gwt-then">THEN</span></span>
+<span class="leg"><span class="sw" style="background:var(--done)"></span>done</span>
+<span class="leg"><span class="sw" style="border:1.5px solid var(--todo)"></span>todo</span>"""
 
 
 def render_tabs(tab_items):
@@ -947,6 +1005,574 @@ QUIZ_SHELL = """<div class="doc" id="quiz" hidden>
 
 
 # --------------------------------------------------------------------------
+# specs/ layout: the development-flow tree (README.md, current/, changes/,
+# archive/). Rendered as one page for the whole project, not one change.
+# tasks.md, record.md headings and spec.md Detail phases are parsed by the
+# adopt skill's progress.py, loaded from the sibling skill folder; without
+# it every file is still shown, as plain Markdown with a note.
+# --------------------------------------------------------------------------
+
+def _load_progress():
+    here = Path(__file__)
+    for base in (here.resolve().parent, here.parent):
+        cand = base.parent.parent / "adopt" / "scripts" / "progress.py"
+        if cand.is_file():
+            try:
+                spec = importlib.util.spec_from_file_location("adopt_progress", cand)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return mod
+            except Exception:  # a broken sibling must not take the page down
+                return None
+    return None
+
+
+PROGRESS = _load_progress()
+
+SPECS_SUB = "specs/ overview"
+SPECS_LEGEND = """<span class="leg"><span class="st st-verified">verified</span></span>
+<span class="leg"><span class="st st-implemented">implemented</span></span>
+<span class="leg"><span class="st st-pending">pending</span></span>
+<span class="leg"><span class="st st-blocked">blocked</span></span>"""
+
+SPECS_CSS = """
+.md-table{border-collapse:collapse;margin:.6rem 0;font-size:.86rem}
+.md-table th,.md-table td{border:1px solid var(--rule);padding:.3rem .6rem;
+text-align:left;vertical-align:top}
+.md-table th{background:var(--navbg);font-weight:650}
+.st{display:inline-block;font-size:.66rem;font-weight:700;letter-spacing:.04em;
+padding:.08em .5em;border-radius:20px;color:#fff;vertical-align:.12em;white-space:nowrap}
+.st-verified,.st-clean,.st-fixed{background:var(--done)}
+.st-implemented{background:var(--when)}
+.st-pending,.st-other,.st-acted-yes{background:var(--and)}
+.st-blocked,.st-open,.st-acted-no{background:var(--wrong)}
+.note{border-left:3px solid var(--wrong);background:var(--wrong-bg);
+padding:.5rem .8rem;border-radius:6px;font-size:.85rem;margin:.6rem 0}
+.muted{color:var(--muted);font-size:.85rem}
+.stats{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.86rem;margin:.3rem 0}
+.stats b{font-weight:700}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:8px;
+padding:.3rem 1rem .6rem;margin:.8rem 0}
+.card.acted-no{border-left:3px solid var(--wrong)}
+.card dl{margin:.3rem 0;display:grid;grid-template-columns:max-content 1fr;gap:.2rem .8rem}
+.card dt{font-weight:650}.card dd{margin:0}
+li.task>.chk-text{flex:1;min-width:0}
+.task-behavior{color:var(--muted);font-size:.9rem}
+details.more{margin:.2rem 0;font-size:.85rem}
+details.more>summary{cursor:pointer;color:var(--muted)}
+.md-h{margin:.9rem 0 .4rem}
+.archive-list{list-style:none;padding-left:0}
+.archive-list li{display:flex;gap:1rem}
+"""
+
+
+def find_specs_root(path):
+    """The specs/ folder this path belongs to, or None for the OpenSpec layout."""
+    def is_specs(d):
+        if not d.is_dir() or (d / "proposal.md").is_file():
+            return False
+        if (d / "current").is_dir():
+            return True
+        readme = d / "README.md"
+        if readme.is_file():
+            try:
+                text = readme.read_text(encoding="utf-8-sig")
+            except (OSError, UnicodeDecodeError):
+                return False
+            return "## Coverage" in text or "<!-- progress:begin -->" in text
+        return False
+
+    if is_specs(path):
+        return path
+    if is_specs(path / "specs"):
+        return path / "specs"
+    if path.parent.name == "changes" and is_specs(path.parent.parent) \
+            and not (path / "proposal.md").is_file():
+        return path.parent.parent
+    return None
+
+
+def _read(path):
+    return path.read_text(encoding="utf-8-sig")
+
+
+def md_html(md):
+    """Plain Markdown (specs/ flavour) with headings, no section ids or nav."""
+    out = []
+    for b in parse_blocks(md, extended=True):
+        if b[0] == "heading":
+            hl = {1: 3, 2: 4}.get(b[1], 5)
+            out.append('<h%d class="md-h">%s</h%d>' % (hl, render_inline(b[2]), hl))
+        else:
+            out.append(render_block(b))
+    return "".join(out)
+
+
+def note(text):
+    return '<div class="note">%s</div>' % render_inline(text)
+
+
+def raw_file(path, root, why):
+    """Fallback for a file the structured view could not use."""
+    rel = path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
+    try:
+        body = md_html(_read(path))
+    except (OSError, UnicodeDecodeError) as exc:
+        body = note("could not read the file: %s" % exc)
+    return note("%s: %s; shown as plain Markdown." % (rel, why)) + body
+
+
+def collapsed(summary, inner, open_=False):
+    return ('<details class="spec-toggle"%s><summary>%s</summary>'
+            '<div class="spec-toggle-body">%s</div></details>'
+            % (" open" if open_ else "", render_inline(summary), inner))
+
+
+def chip(word, cls=None):
+    return '<span class="st st-%s">%s</span>' % (cls or slugify(word), html.escape(word))
+
+
+class Page:
+    """Collects sections for one tab, keeping ids, nav and gloss consistent."""
+
+    def __init__(self, gloss, registry, nav, index):
+        self.gloss, self.registry, self.nav, self.index = gloss, registry, nav, index
+        self.body, self.tabs = [], []
+        self.cur = None
+
+    def tab(self, doc_id, title):
+        doc_id = unique_id(self.registry, doc_id)
+        self.nav.append({"id": doc_id, "title": title, "level": 0})
+        self.cur = ['<div class="doc" id="%s"%s>' % (doc_id, "" if not self.tabs else " hidden"),
+                    '<h1 class="doc-title">%s</h1>' % html.escape(title)]
+        self.tabs.append((doc_id, title))
+        self.body.append(self.cur)
+        return doc_id
+
+    def section(self, base, title, inner, level=2, cls=""):
+        sid = unique_id(self.registry, base)
+        self.index.append((sid, title))
+        self.nav.append({"id": sid, "title": title, "level": level, "kind": ""})
+        hl = min(max(level, 2), 4)
+        self.cur.append('<section id="%s" class="sec lvl-%d%s"><div class="sec-main">'
+                        '<h%d class="sec-h">%s</h%d>%s</div>%s</section>'
+                        % (sid, level, (" " + cls) if cls else "", hl, render_inline(title),
+                           hl, inner, gloss_aside(self.gloss, sid)))
+        return sid
+
+    def markdown_sections(self, prefix, md):
+        for sec in _split_sections(md, extended=True):
+            _render_section(prefix, sec, self.gloss, self.registry, self.nav, self.index, self.cur)
+
+    def raw(self, html_text):
+        self.cur.append(html_text)
+
+    def html(self):
+        return "\n".join("\n".join(parts) + "\n</div>" for parts in self.body)
+
+
+# ---- tasks.md -------------------------------------------------------------
+
+_TASK_TITLE_RE = re.compile(r"^- \[[ x]\] \*\*T\d+\*\*\s*(.*)$")
+
+
+def _status_word(status):
+    return "blocked" if status.startswith("blocked") else (
+        status if status in ("pending", "implemented", "verified") else "other")
+
+
+def _counts(tasks):
+    st = [t["status"] for t in tasks]
+    return (len(st), st.count("implemented"), st.count("verified"),
+            sum(1 for x in st if x.startswith("blocked")))
+
+
+def task_html(t, lines):
+    f = t["fields"]
+    title = ""
+    m = _TASK_TITLE_RE.match(lines[t["line"] - 1])
+    if m:
+        title = m.group(1)
+    status = t["status"]
+    head = "<strong>%s</strong> %s %s" % (t["id"], render_inline(title),
+                                           chip(status, _status_word(status)))
+    behavior = f.get("Behavior", ("", 0))[0]
+    rest = "".join("<div><strong>%s:</strong> %s</div>" % (k, render_inline(f[k][0]))
+                   for k in ("Depends", "Covers", "Files", "Evidence") if k in f)
+    state = "done" if t["checked"] else "todo"
+    return ('<li class="task %s"><span class="chk chk-%s" aria-hidden="true">%s</span>'
+            '<div class="chk-text">%s<div class="task-behavior">%s</div>'
+            '<details class="more"><summary>details</summary>%s</details></div></li>'
+            % (state, state, "✔" if t["checked"] else "", head,
+               render_inline(behavior), rest))
+
+
+def table_html(header, rows):
+    out = ['<table class="md-table"><thead><tr>']
+    out += ["<th>%s</th>" % html.escape(h) for h in header]
+    out.append("</tr></thead><tbody>")
+    for r in rows:
+        out.append("<tr>%s</tr>" % "".join("<td>%s</td>" % render_inline(str(c)) for c in r))
+    out.append("</tbody></table>")
+    return "".join(out)
+
+
+def load_change(d):
+    """Parsed state of one change folder; parse failures become notes."""
+    c = {"name": d.name, "dir": d, "header": {}, "phases": None, "notes": [],
+         "records": None, "pending": 0, "spec_phases": None, "lines": []}
+    if PROGRESS is None:
+        return c
+    rec = d / "record.md"
+    try:
+        c["records"] = PROGRESS.record_entries(str(rec))
+        c["pending"] = sum(1 for k, s in (c["records"] or {}).values()
+                           if (k, s) == ("decision", "pending"))
+    except Exception as exc:
+        c["notes"].append(("record.md", "could not parse (%s)" % exc))
+    tasks = d / "tasks.md"
+    if tasks.is_file():
+        try:
+            header, phases, errors = PROGRESS.parse_tasks(str(tasks), "tasks.md", c["records"])
+            if errors:
+                c["notes"].append(("tasks.md", "does not match the tasks contract (%s)"
+                                   % "; ".join(errors)))
+            else:
+                c["header"], c["phases"] = header, phases
+                c["lines"] = PROGRESS.read_lines(str(tasks))
+        except Exception as exc:
+            c["notes"].append(("tasks.md", "could not parse (%s)" % exc))
+    spec = d / "spec.md"
+    if spec.is_file():
+        try:
+            _, sp, errors = PROGRESS.parse_detail(str(spec), "spec.md")
+            c["spec_phases"] = sp
+            if errors:
+                c["notes"].append(("spec.md", "Detail section: %s" % "; ".join(errors)))
+        except Exception as exc:
+            c["notes"].append(("spec.md", "could not parse Detail (%s)" % exc))
+    return c
+
+
+def render_progress(page, changes, root):
+    page.tab("progress", "Progress")
+    if not changes:
+        page.raw('<p class="muted">No active changes.</p>')
+    for c in changes:
+        slug = slugify(c["name"])
+        parts = []
+        tasks_md = c["dir"] / "tasks.md"
+        if c["phases"] is None:
+            why = dict(c["notes"]).get("tasks.md")
+            if PROGRESS is None:
+                why = "the progress parser (adopt skill) is not installed"
+            if tasks_md.is_file():
+                parts.append(raw_file(tasks_md, root, why or "not parsed"))
+            else:
+                parts.append('<p class="muted">No tasks.md yet.</p>')
+            page.section("progress--" + slug, c["name"], "".join(parts))
+            continue
+        all_tasks = [t for p in c["phases"] for t in p["tasks"]]
+        n, i, v, b = _counts(all_tasks)
+        sp = c["spec_phases"] or []
+        landed = sum(1 for p in sp if p["landed"])
+        stats = [("Branch", c["header"].get("Branch", "-")), ("Tasks", n),
+                 ("Implemented", i), ("Verified", v), ("Blocked", b),
+                 ("Pending decisions", c["pending"]),
+                 ("Spec phases landed", "%d/%d" % (landed, len(sp)))]
+        parts.append('<div class="stats">%s</div>' % "".join(
+            "<span>%s: <b>%s</b></span>" % (k, render_inline(str(val))) for k, val in stats))
+        parts.append(progress_html(v, n))
+        parts.append(table_html(
+            ["Phase", "Total", "Implemented", "Verified", "Blocked", "Re-check at phase end"],
+            [["%d: %s" % (p["num"], p["title"]), *_counts(p["tasks"]), p["review"] or ""]
+             for p in c["phases"]]))
+        for fname, why in c["notes"]:
+            if fname != "tasks.md":
+                parts.append(note("%s: %s" % (fname, why)))
+        page.section("progress--" + slug, c["name"], "".join(parts))
+        for p in c["phases"]:
+            landed_mark = ""
+            for s in sp:
+                if s["num"] == p["num"] and s["landed"]:
+                    landed_mark = " (landed %s)" % s["landed"]
+            inner = "<ul>%s</ul>" % "".join(task_html(t, c["lines"]) for t in p["tasks"])
+            inner += '<p class="muted">Review at phase end: %s</p>' % render_inline(p["review"] or "")
+            page.section("progress--%s--phase-%d" % (slug, p["num"]),
+                         "Phase %d: %s%s" % (p["num"], p["title"], landed_mark), inner, level=3)
+
+
+# ---- record.md decisions --------------------------------------------------
+
+_FIELD_LINE_RE = re.compile(r"^- ([A-Z][\w ]*?):\s?(.*)$")
+
+
+def parse_record_entries(md):
+    """[{id, kind, state, fields}] for every R heading, plus stray R headings."""
+    entries, stray, cur = [], [], None
+    for line in md.splitlines():
+        if line.startswith("### "):
+            m = PROGRESS.RECORD_RE.match(line)
+            if m:
+                cur = {"id": m[1], "kind": m[2], "state": m[3], "fields": {}}
+                entries.append(cur)
+            else:
+                cur = None
+                if line.startswith("### R"):
+                    stray.append(line)
+            continue
+        if line.startswith("## "):
+            cur = None
+            continue
+        if cur is None:
+            continue
+        m = _FIELD_LINE_RE.match(line)
+        if m:
+            for piece in (m[1] + ": " + m[2]).split(" | "):
+                k, sep, v = piece.partition(": ")
+                if sep:
+                    cur["fields"][k.strip()] = v.strip()
+                else:
+                    cur["fields"][m[1]] = (m[2]).strip()
+        elif line.startswith("  ") and cur["fields"]:
+            last = list(cur["fields"])[-1]
+            cur["fields"][last] += " " + line.strip()
+    return entries, stray
+
+
+def render_decisions(page, changes, root):
+    found, notes = [], []
+    for order, c in enumerate(changes):
+        rec = c["dir"] / "record.md"
+        if not rec.is_file():
+            continue
+        if PROGRESS is None:
+            notes.append(raw_file(rec, root, "the progress parser (adopt skill) is not installed"))
+            continue
+        try:
+            entries, stray = parse_record_entries(_read(rec))
+        except Exception as exc:
+            notes.append(raw_file(rec, root, "could not parse (%s)" % exc))
+            continue
+        if stray:
+            notes.append(raw_file(rec, root, "entry headings do not match the record contract (%s)"
+                                  % "; ".join(stray)))
+        for e in entries:
+            if (e["kind"], e["state"]) == ("decision", "pending"):
+                acted_no = e["fields"].get("Acted", "").lower().startswith("no")
+                num = int(e["id"][1:]) if e["id"][1:].isdigit() else 0
+                found.append((0 if acted_no else 1, order, num, c["name"], e, acted_no))
+    found.sort(key=lambda x: x[:3])
+    page.tab("decisions", "Decisions (%d)" % len(found))
+    if not found:
+        page.raw('<p class="muted">No pending decisions.</p>')
+    for _, _, _, name, e, acted_no in found:
+        f = e["fields"]
+        acted = f.get("Acted", "")
+        head = '%s %s' % (chip("Acted: " + (acted or "?"), "acted-no" if acted_no else "acted-yes"),
+                          '<span class="muted">%s, task %s, %s</span>'
+                          % (html.escape(name), html.escape(f.get("Task", "-")),
+                             html.escape(f.get("Class", "-"))))
+        dl = "".join("<dt>%s</dt><dd>%s</dd>" % (k, render_inline(f.get(k, "")))
+                     for k in ("Found", "Options", "Recommendation", "Why"))
+        extra = "".join("<div><strong>%s:</strong> %s</div>" % (k, render_inline(f[k]))
+                        for k in ("Date", "Evidence") if f.get(k))
+        inner = ('<div class="card%s">%s<dl>%s</dl><details class="more"><summary>details'
+                 '</summary>%s</details></div>'
+                 % (" acted-no" if acted_no else "", head, dl, extra))
+        page.section("decisions--%s--%s" % (slugify(name), e["id"].lower()),
+                     "%s (%s)" % (e["id"], name), inner)
+    for n_html in notes:
+        page.raw(n_html)
+
+
+# ---- one change: spec reading layer, verification, review -----------------
+
+def _phase_files(folder):
+    def num(p):
+        m = re.match(r"phase-(\d+)$", p.stem)
+        return int(m.group(1)) if m else 10 ** 9
+    return sorted((p for p in folder.glob("phase-*.md")), key=lambda p: (num(p), p.name)) \
+        if folder.is_dir() else []
+
+
+def render_verification(path, root):
+    md = _read(path)
+    lines = md.splitlines()
+    try:
+        at = next(k for k, ln in enumerate(lines) if ln.strip() == "## Results")
+    except StopIteration:
+        return raw_file(path, root, "no '## Results' section yet")
+    results = "\n".join(lines[at + 1:])
+    steps = "\n".join(lines[:at])
+    return md_html(results) + collapsed("Steps for the user", md_html(steps))
+
+
+_FINDING_RE = re.compile(r"^### (F\d+) \| (\w+) \| (.+?)\s*$", re.M)
+
+
+def render_review(path, root):
+    md = _read(path)
+    head = {}
+    for ln in md.splitlines():
+        if ln.startswith("### "):
+            break
+        k, sep, v = ln.partition(": ")
+        if sep and k in ("Outcome", "Round", "Stage", "Reviewed head", "Fixed point"):
+            head[k] = v.strip()
+    outcome = head.get("Outcome")
+    if outcome not in ("clean", "fixed", "open"):
+        return raw_file(path, root, "no valid 'Outcome:' line")
+    findings = _FINDING_RE.findall(md)
+    by = {}
+    for _, sev, status in findings:
+        word = status.split(" ")[0]
+        by[word] = by.get(word, 0) + 1
+    summary = ('<div class="stats"><span>Outcome: %s</span><span>Round: <b>%s</b></span>'
+               '<span>Stage: <b>%s</b></span><span>Findings: <b>%s</b></span></div>'
+               % (chip(outcome), html.escape(head.get("Round", "-")),
+                  html.escape(head.get("Stage", "-")),
+                  html.escape(", ".join("%d %s" % (n, w) for w, n in sorted(by.items())) or "none")))
+    return summary + collapsed("Findings (%d)" % len(findings), md_html(md))
+
+
+def render_change(page, c, root):
+    d, name = c["dir"], c["name"]
+    doc = page.tab("change-" + slugify(name), name)
+    spec = d / "spec.md"
+    if spec.is_file():
+        md = _read(spec)
+        lines = md.splitlines()
+        at = next((k for k, ln in enumerate(lines) if ln.strip() == "## Detail"), len(lines))
+        page.markdown_sections(doc, "\n".join(lines[:at]))
+        if at < len(lines):
+            page.section(doc + "--detail", "Detail",
+                         collapsed("Complete layer (blocks that land in current/)",
+                                   md_html("\n".join(lines[at + 1:]))))
+    else:
+        page.raw('<p class="muted">No spec.md yet.</p>')
+    for p in _phase_files(d / "verification"):
+        page.section("%s--verification-%s" % (doc, slugify(p.stem)),
+                     "Verification %s" % p.stem.replace("-", " "), render_verification(p, root))
+    for p in _phase_files(d / "review"):
+        page.section("%s--review-%s" % (doc, slugify(p.stem)),
+                     "Review %s" % p.stem.replace("-", " "), render_review(p, root))
+    others = [f for f in ("design.md", "handoff.md", "record.md", "tasks.md") if (d / f).is_file()]
+    if others:
+        page.section(doc + "--files", "Other files",
+                     "".join(collapsed(f, md_html(_read(d / f))) for f in others))
+
+
+# ---- living spec and archive ----------------------------------------------
+
+_DEFERRED_RE = re.compile(r"^### (D\d+) \| (\w+)\s*$")
+
+
+def render_deferred(path, root):
+    md = _read(path)
+    head, entries, cur = [], [], None
+    for ln in md.splitlines():
+        if ln.startswith("### "):
+            m = _DEFERRED_RE.match(ln)
+            if not m:
+                return raw_file(path, root, "entry heading '%s' does not match the deferred contract" % ln)
+            cur = [m[2], [ln]]
+            entries.append(cur)
+        elif cur is None:
+            head.append(ln)
+        else:
+            cur[1].append(ln)
+    open_ = [e for e in entries if e[0] == "open"]
+    closed = [e for e in entries if e[0] != "open"]
+    out = ['<p class="muted">%d open, %d closed</p>' % (len(open_), len(closed))]
+    out.append(md_html("\n".join(ln for e in open_ for ln in e[1])))
+    if closed:
+        out.append(collapsed("Closed (%d)" % len(closed),
+                             md_html("\n".join(ln for e in closed for ln in e[1]))))
+    return "".join(out)
+
+
+def render_living(page, specs, root):
+    page.tab("living", "Living spec")
+    readme = specs / "README.md"
+    if readme.is_file():
+        lines = _read(readme).splitlines()
+        at = next((k for k, ln in enumerate(lines) if ln.strip() == "## Coverage"), None)
+        if at is None:
+            page.section("living--coverage", "Coverage", raw_file(readme, root, "no '## Coverage' section"))
+        else:
+            cov = []
+            for ln in lines[at + 1:]:
+                if ln.startswith("## ") or ln.strip() == "<!-- progress:begin -->":
+                    break
+                cov.append(ln)
+            page.section("living--coverage", "Coverage", md_html("\n".join(cov)))
+    current = specs / "current"
+    files = sorted(current.glob("*.md"), key=lambda p: (
+        {"invariants.md": 0, "decisions.md": 2}.get(p.name, 1), p.name)) if current.is_dir() else []
+    if files:
+        page.section("living--current", "current/",
+                     '<p class="muted">The living spec, one file per domain.</p>')
+        for p in files:
+            page.section("living--current-" + slugify(p.stem), "current/" + p.name,
+                         collapsed(p.name, md_html(_read(p))), level=3)
+    gl = specs / "glossary.md"
+    if gl.is_file():
+        page.section("living--glossary", "Glossary", collapsed("glossary.md", md_html(_read(gl))))
+    df = specs / "deferred.md"
+    if df.is_file():
+        page.section("living--deferred", "Deferred", render_deferred(df, root))
+
+
+_ARCHIVE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-(.+)$")
+
+
+def render_archive(page, specs):
+    arch = specs / "archive"
+    rows = []
+    for d in (sorted(p for p in arch.iterdir() if p.is_dir()) if arch.is_dir() else []):
+        m = _ARCHIVE_RE.match(d.name)
+        rows.append((m.group(1), m.group(2)) if m else ("?", d.name))
+    rows.sort(key=lambda r: r[0], reverse=True)
+    page.tab("archive", "Archive (%d)" % len(rows))
+    if not rows:
+        page.raw('<p class="muted">No archived changes.</p>')
+        return
+    page.raw('<ul class="archive-list">%s</ul>' % "".join(
+        '<li><code>%s</code><span>%s</span></li>' % (html.escape(dt), html.escape(nm))
+        for dt, nm in rows))
+
+
+def _guard(page, title, fn):
+    """Run one tab's renderer; any surprise becomes a note, never a crash."""
+    before = len(page.tabs)
+    try:
+        fn()
+    except Exception as exc:
+        if len(page.tabs) == before:
+            page.tab(slugify(title), title)
+        page.raw(note("%s could not be rendered: %s: %s" % (title, type(exc).__name__, exc)))
+
+
+def render_specs_tree(specs, gloss, registry, nav, index, body):
+    page = Page(gloss, registry, nav, index)
+    root = specs.parent
+    ch_dir = specs / "changes"
+    changes = [load_change(d) for d in sorted(ch_dir.iterdir()) if d.is_dir()] \
+        if ch_dir.is_dir() else []
+
+    _guard(page, "Progress", lambda: render_progress(page, changes, root))
+    _guard(page, "Decisions", lambda: render_decisions(page, changes, root))
+    for c in changes:
+        _guard(page, c["name"], lambda c=c: render_change(page, c, root))
+    _guard(page, "Living spec", lambda: render_living(page, specs, root))
+    _guard(page, "Archive", lambda: render_archive(page, specs))
+    body.append(page.html())
+    return page.tabs
+
+
+
+# --------------------------------------------------------------------------
 
 def collect_docs(change):
     # Doc prefixes are load-bearing ids (the tab's data-doc, the doc div id,
@@ -983,10 +1609,12 @@ def main(argv=None):
         except (AttributeError, ValueError):
             pass
 
-    ap = argparse.ArgumentParser(description="Render an OpenSpec change to one HTML page.")
-    ap.add_argument("change_dir", help="path to openspec/changes/<name>/")
-    ap.add_argument("--out", help="output HTML path (default: <change_dir>/review.html)")
-    ap.add_argument("--gloss", help="zh-TW gloss JSON (default: <change_dir>/gloss.zh-TW.json)")
+    ap = argparse.ArgumentParser(description="Render an OpenSpec change, or a specs/ tree, to one HTML page.")
+    ap.add_argument("change_dir", help="path to openspec/changes/<name>/, or a project, specs/ or "
+                                       "specs/changes/<name>/ directory in the specs/ layout")
+    ap.add_argument("--out", help="output HTML path (default: <change_dir>/review.html, "
+                                  "or specs/review.html in the specs/ layout)")
+    ap.add_argument("--gloss", help="zh-TW gloss JSON (default: gloss.zh-TW.json next to the default output)")
     ap.add_argument("--quiz", help="quiz JSON; when given, appends a Quiz tab after the last document")
     args = ap.parse_args(argv)
 
@@ -995,10 +1623,17 @@ def main(argv=None):
         print("error: not a directory: %s" % change, file=sys.stderr)
         return 2
 
-    docs = collect_docs(change)
-    if not docs:
-        print("error: no OpenSpec files found in %s" % change, file=sys.stderr)
-        return 2
+    # Layout detection: a specs/ tree (current/ or a README with Coverage)
+    # is rendered as a whole; anything else takes the OpenSpec path unchanged.
+    specs_root = find_specs_root(change)
+    docs = []
+    if specs_root is not None:
+        change = specs_root
+    else:
+        docs = collect_docs(change)
+        if not docs:
+            print("error: no OpenSpec files found in %s" % change, file=sys.stderr)
+            return 2
 
     gloss_path = Path(args.gloss) if args.gloss else change / "gloss.zh-TW.json"
     gloss = {}
@@ -1028,7 +1663,7 @@ def main(argv=None):
     # locations too; forward slashes keep it a valid URL on Windows.
     diff_page = change / "diff-review.html"
     diff_href = None
-    if diff_page.is_file():
+    if specs_root is None and diff_page.is_file():
         diff_href = Path(os.path.relpath(diff_page, out_path.parent)).as_posix()
 
     # Spec deltas: one tab each normally, but a change with several (each
@@ -1038,9 +1673,12 @@ def main(argv=None):
     # of collapsed toggles instead; a single spec file still gets its own
     # plain tab, unchanged.
     registry, nav, index, body = set(), [], [], []
+    tab_items = []
+    if specs_root is not None:
+        tab_items = render_specs_tree(specs_root, gloss, registry, nav, index, body)
     spec_docs = [d for d in docs if d[0].startswith("spec-")]
     grouped_specs = len(spec_docs) > 1
-    tab_items, spec_group_done, first_rendered = [], False, True
+    spec_group_done, first_rendered = False, True
     for prefix, title, path in docs:
         if grouped_specs and prefix.startswith("spec-"):
             if spec_group_done:
@@ -1065,6 +1703,10 @@ def main(argv=None):
         first_rendered = False
 
     name = change.name
+    sub, legend, css = OPENSPEC_SUB, OPENSPEC_LEGEND, CSS
+    if specs_root is not None:
+        name = specs_root.resolve().parent.name
+        sub, legend, css = SPECS_SUB, SPECS_LEGEND, CSS + SPECS_CSS
     # Substitute the fixed-template slots first and the document body last, so
     # a source document that literally contains a slot token (e.g. the text
     # "__TITLE__") cannot be rewritten by a later replace pass.
@@ -1102,7 +1744,9 @@ def main(argv=None):
             'Great work, full understanding of the first 8!</div>')
 
     page = (PAGE
-            .replace("__CSS__", CSS)
+            .replace("__CSS__", css)
+            .replace("__SUB__", sub)
+            .replace("__LEGEND__", legend)
             .replace("__JS__", JS)
             .replace("__QUIZINIT__", quiz_init_html)
             .replace("__QUIZTOPBAR__", quiz_topbar_html)
@@ -1117,17 +1761,23 @@ def main(argv=None):
     out_path.write_text(page, encoding="utf-8")
 
     # Report to stdout: the ids a gloss author keys on, and gloss coverage.
-    print("wrote %s (%d sections, %d docs)" % (out_path, len(index), len(docs)))
-    if diff_href:
-        print("diff page: linked (%s)" % diff_href)
+    if specs_root is not None:
+        print("wrote %s (%d sections, %d tabs, specs/ layout at %s)"
+              % (out_path, len(index), len(tab_items), specs_root))
+        if PROGRESS is None:
+            print("progress parser: not found (adopt skill missing); files shown as plain markdown")
     else:
-        print("diff page: none (looked for %s)" % diff_page)
-    if len(spec_docs) > 1:
-        print("specs: merged %d files into one tab" % len(spec_docs))
-    elif len(spec_docs) == 1:
-        print("specs: 1 file (own tab)")
-    else:
-        print("specs: none")
+        print("wrote %s (%d sections, %d docs)" % (out_path, len(index), len(docs)))
+        if diff_href:
+            print("diff page: linked (%s)" % diff_href)
+        else:
+            print("diff page: none (looked for %s)" % diff_page)
+        if len(spec_docs) > 1:
+            print("specs: merged %d files into one tab" % len(spec_docs))
+        elif len(spec_docs) == 1:
+            print("specs: 1 file (own tab)")
+        else:
+            print("specs: none")
     matched = sum(1 for sid, _ in index if sid in gloss)
     if gloss:
         print("gloss: %s (%d/%d sections matched)" % (gloss_path, matched, len(index)))

@@ -1,12 +1,17 @@
 ---
 name: spec-viewer
-description: Render one OpenSpec change into a single self-contained HTML review page with a built-in comprehension quiz, optionally with a zh-TW side gloss. Run manually to review a change fast instead of opening four Markdown files.
+description: Render one OpenSpec change, or a project's whole specs/ tree, into a single self-contained HTML review page. An OpenSpec change gets a built-in comprehension quiz and an optional zh-TW side gloss; a specs/ tree gets progress, pending decisions, spec examples, verification and review results and the living spec, with no model call. Run manually to review fast instead of opening many Markdown files.
 disable-model-invocation: true
 model: haiku
 effort: low
 ---
 
 # /spec-viewer: one-page OpenSpec change review
+
+The skill knows two layouts and picks one from the files, with no
+configuration. A project with a `specs/` tree in the development-flow shape
+(see *The specs/ layout* below) is rendered as a whole; anything else is an
+OpenSpec change and follows the steps after it, unchanged.
 
 Reviewing an OpenSpec change means reading four or more Markdown files
 (`proposal.md`, `design.md`, `specs/*/spec.md`, `tasks.md`) in an editor and
@@ -23,6 +28,31 @@ The skill is deliberately small. It dispatches one subagent to write a quiz
 question bank, runs one generator script, and optionally emits one gloss
 file. It does not diff changes, watch for edits, theme, or read a config
 file. That is the whole scope; do not add to it.
+
+## The specs/ layout
+
+When the target is a project root holding `specs/`, the `specs/` folder
+itself, or one `specs/changes/<name>/` folder, and that `specs/` has a
+`current/` folder or a `README.md` with a Coverage table or progress markers,
+run only the generator, then open the page; skip the quiz and the gloss steps
+unless the user asks for them:
+
+```
+uv run <skill-base>/scripts/generate.py <path-to-project>
+```
+
+The page is written to `specs/review.html` (or `--out PATH`). File formats
+are the adopt skill's contracts (`<skill-base>/../adopt/references/contracts/`),
+and `tasks.md`, `record.md` headings and `spec.md` phases are parsed by that
+skill's `scripts/progress.py`; if the adopt skill is not installed next to
+this one, every file is still shown, as plain Markdown with a note. Tabs, in
+order: Progress (per active change and phase, counts and tasks with their
+Behavior line), Decisions (pending `record.md` decisions, `Acted: no` first),
+one tab per active change (spec reading layer, Detail collapsed, verification
+results and review outcome per phase, other files collapsed), Living spec
+(Coverage, `current/` files, glossary, deferred list with open entries first)
+and Archive (names and dates). A file that does not match its contract is
+shown as plain Markdown with a visible note; it never fails the page.
 
 ## Invocation
 

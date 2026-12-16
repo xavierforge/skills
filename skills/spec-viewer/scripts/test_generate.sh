@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+# Test for generate.py in both layouts.
+#
+# OpenSpec layout: a small change renders as before (tabs, requirement and
+# scenario sections, tasks progress, no specs/ markup).
+# specs/ layout: a tree built from the adopt skill's contract examples renders
+# progress, pending decisions, the spec reading layer, verification and review
+# results, the living spec and the archive list; malformed files fall back to
+# plain Markdown with a note instead of failing the page.
+# Pure local filesystem, no network. Usage: test_generate.sh [--keep DIR]
+#   --keep DIR  build the fixtures and pages in DIR and leave them there.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GEN="$HERE/generate.py"
+CONTRACTS="$HERE/../../adopt/references/contracts"
+
+if [ "${1:-}" = "--keep" ]; then
+  WORK="$2"; rm -rf "$WORK"; mkdir -p "$WORK"
+else
+  WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
+fi
+
+pass=0
+fail=0
+check() {
+  local desc="$1" got="$2" want="$3"
+  if [ "$got" = "$want" ]; then
+    printf 'PASS: %s\n' "$desc"; pass=$((pass + 1))
+  else
+    printf 'FAIL: %s (got=%s want=%s)\n' "$desc" "$got" "$want"; fail=$((fail + 1))
+  fi
+}
+has() { case "$1" in *"$2"*) echo yes ;; *) echo no ;; esac; }
+# before <text> <a> <b>: "yes" when a occurs before b.
+before() { python3 -c 'import sys; t,a,b=sys.argv[1:]; i,j=t.find(a),t.find(b); print("yes" if 0<=i<j else "no")' "$1" "$2" "$3"; }
+# Nth fenced example (``` or `````, tagged markdown) of a contract file.
+fence() {
+  awk -v want="$2" '/^`{3,}markdown$/ { n++; inside = (n == want); next }
+    /^`{3,}$/ { inside = 0; next } inside' "$1"
+}
+run() {
+  set +e
+  OUT="$(python3 "$GEN" "$@" 2>"$WORK/stderr")"; RC=$?
+  set -e
+  ERR="$(cat "$WORK/stderr")"
+}
+
+# ---- OpenSpec layout -------------------------------------------------------
+
+OS="$WORK/openspec/changes/add-thing"
+mkdir -p "$OS/specs/thing"
+printf '# Proposal\n## Why\nBecause.\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n' > "$OS/proposal.md"
+printf '## ADDED Requirements\n### Requirement: Thing works\nIt works.\n#### Scenario: Happy\n- **WHEN** used\n- **THEN** it works\n' > "$OS/specs/thing/spec.md"
+printf '## 1. Build\n- [x] 1.1 First\n- [ ] 1.2 Second\n' > "$OS/tasks.md"
+run "$OS"
+PAGE="$(cat "$OS/review.html")"
+check "openspec: exits 0" "$RC" "0"
+check "openspec: requirement section id" "$(has "$PAGE" 'id="spec-thing--requirement-thing-works"')" "yes"
+check "openspec: scenario chip" "$(has "$PAGE" 'chip-scenario">Scenario')" "yes"
+check "openspec: tasks progress" "$(has "$PAGE" '1 / 2 tasks done (50%)')" "yes"
+check "openspec: subtitle unchanged" "$(has "$PAGE" 'OpenSpec change review')" "yes"
+check "openspec: tables stay as before (no table markup)" "$(has "$PAGE" '<table')" "no"
+check "openspec: no specs/ styles" "$(has "$PAGE" '.md-table')" "no"
+check "openspec: report names docs" "$(has "$OUT" 'sections, 3 docs)')" "yes"
+
+# ---- specs/ layout fixture from the contract examples ----------------------
+
+ROOT="$WORK/router"
+S="$ROOT/specs"
+CH="$S/changes/drop-unsupported-params"
+mkdir -p "$CH/verification" "$CH/review" "$S/current" "$S/archive/2026-11-02-request-tracing" \
+  "$S/archive/2026-12-01-alias-table"
+
+fence "$CONTRACTS/specs-readme.md" 2 | { printf '# Specs\nAn LLM router.\n'; cat; } > "$S/README.md"
+{ printf '# Spec: drop-unsupported-params\n'; fence "$CONTRACTS/spec.md" 2 | awk '/^## Detail$/ {
+    print "## Open questions"
+    print "- [ ] Q1 Should `n` be emulated for Anthropic? Options: emulate, drop. Recommendation: drop" }
+    1'; } > "$CH/spec.md"
+{ printf '# Tasks: drop-unsupported-params\n'; fence "$CONTRACTS/tasks.md" 2; } > "$CH/tasks.md"
+{ printf '# Record: drop-unsupported-params\n## Execution contract\n| Field | Value |\n| --- | --- |\n'
+  fence "$CONTRACTS/record.md" 3 | sed '/^### R12/i ## Entries\n### R11 | decision | pending\n- Date: 2026-12-15 | Task: T1\n- Class: product behavior\n- Found: the header name was not in the spec\n- Options: (a) x-router-dropped-params; (b) x-dropped\n- Recommendation: (a)\n- Acted: yes, used x-router-dropped-params\n- Why: local choice\n- Evidence: 7c21e0a\n- Answer:\n- Written to:\n### R10 | decision | decided\n- Date: 2026-12-14 | Task: T1\n- Found: settled already\n- Acted: yes, done'
+} > "$CH/record.md"
+{ printf '# Verification: phase 1\n\n'; fence "$CONTRACTS/verification-phase.md" 2
+  printf 'User re-check: 2026-12-16, no differences\n'; } > "$CH/verification/phase-1.md"
+fence "$CONTRACTS/review-phase.md" 2 > "$CH/review/phase-2.md"
+fence "$CONTRACTS/handoff.md" 2 > "$CH/handoff.md"
+{ printf '# Design: drop-unsupported-params\n'; fence "$CONTRACTS/design.md" 2; } > "$CH/design.md"
+fence "$CONTRACTS/spec.md" 3 > "$S/current/routing.md"
+{ printf '# Invariants\n'; fence "$CONTRACTS/spec.md" 4; } > "$S/current/invariants.md"
+{ printf '# Glossary\n\n'; fence "$CONTRACTS/glossary.md" 2; } > "$S/glossary.md"
+{ printf '# Deferred\n\n### D3 | done\n- Date: 2026-12-01 | Source: alias-table, review round 1\n- Finding: closed finding\n- Resolved: 1a2b3c4\n\n'
+  fence "$CONTRACTS/deferred.md" 2; } > "$S/deferred.md"
+
+run "$ROOT"
+PAGE="$(cat "$S/review.html")"
+check "specs: exits 0 from the project root" "$RC" "0"
+check "specs: written to specs/review.html" "$(has "$OUT" "wrote $S/review.html")" "yes"
+check "specs: subtitle" "$(has "$PAGE" 'specs/ overview')" "yes"
+check "specs: no OpenSpec legend" "$(has "$PAGE" 'chip-requirement">Req')" "no"
+
+# (a) progress
+check "progress: change header counts" "$(has "$PAGE" 'Tasks: <b>2</b>')" "yes"
+check "progress: verified count" "$(has "$PAGE" 'Verified: <b>1</b>')" "yes"
+check "progress: blocked count" "$(has "$PAGE" 'Blocked: <b>1</b>')" "yes"
+check "progress: pending decisions" "$(has "$PAGE" 'Pending decisions: <b>2</b>')" "yes"
+check "progress: spec phases landed" "$(has "$PAGE" 'Spec phases landed: <b>1/2</b>')" "yes"
+check "progress: phase table row" "$(has "$PAGE" '<td>1: Thinnest path</td><td>1</td><td>0</td><td>1</td><td>0</td><td>E1</td>')" "yes"
+check "progress: landed phase marked" "$(has "$PAGE" 'Phase 1: Thinnest path (landed 2026-12-16)')" "yes"
+check "progress: task title and state" "$(has "$PAGE" '<strong>T3</strong> Anthropic adapter parameter translation <span class="st st-blocked">blocked (R12)</span>')" "yes"
+check "progress: Behavior line shown" "$(has "$PAGE" 'task-behavior">Anthropic models accept OpenAI-format requests')" "yes"
+check "progress: verified task ticked" "$(has "$PAGE" '<li class="task done"><span class="chk chk-done"')" "yes"
+
+# (b) decisions
+check "decisions: tab counts pending only" "$(has "$PAGE" 'Decisions (2)')" "yes"
+check "decisions: Acted no comes first" "$(before "$PAGE" 'R12 (drop-unsupported-params)' 'R11 (drop-unsupported-params)')" "yes"
+check "decisions: decided entry hidden" "$(has "$PAGE" 'R10 (drop-unsupported-params)')" "no"
+check "decisions: Recommendation shown" "$(has "$PAGE" '<dt>Recommendation</dt><dd>(b), a caller asking for two answers silently gets one</dd>')" "yes"
+
+# (c) spec reading layer
+check "spec: example section id" "$(has "$PAGE" 'id="change-drop-unsupported-params--e1-dropped-parameter-is-reported"')" "yes"
+check "spec: variation table" "$(has "$PAGE" '<th>Parameter</th><th>OpenAI</th>')" "yes"
+check "spec: open question" "$(has "$PAGE" 'Q1 Should')" "yes"
+check "spec: Detail collapsed" "$(has "$PAGE" 'Complete layer (blocks that land in current/)')" "yes"
+
+# (d) verification and review
+check "verification: results row" "$(has "$PAGE" '<td>E2</td><td>no</td><td>inconclusive</td>')" "yes"
+check "verification: user re-check line" "$(has "$PAGE" 'User re-check: 2026-12-16, no differences')" "yes"
+check "verification: steps collapsed" "$(has "$PAGE" 'Steps for the user')" "yes"
+check "review: outcome chip" "$(has "$PAGE" 'Outcome: <span class="st st-open">open</span>')" "yes"
+check "review: findings counted" "$(has "$PAGE" 'Findings (5)')" "yes"
+
+# (e) living spec, (f) archive
+check "living: coverage table" "$(has "$PAGE" '<td>none (read the code)</td>')" "yes"
+check "living: invariants before routing" "$(before "$PAGE" 'current/invariants.md' 'current/routing.md')" "yes"
+check "living: glossary" "$(has "$PAGE" '<strong>Dropped parameter</strong>:')" "yes"
+check "living: open deferred before closed" "$(before "$PAGE" 'D4 | open' 'D3 | done')" "yes"
+check "living: deferred counts" "$(has "$PAGE" '1 open, 1 closed')" "yes"
+check "archive: newest first with dates" "$(before "$PAGE" '2026-12-01</code><span>alias-table' '2026-11-02</code><span>request-tracing')" "yes"
+
+# Same page from specs/ itself and from the change folder.
+cp "$S/review.html" "$WORK/from-root.html"
+run "$S"
+check "specs: specs/ argument gives the same page" "$(cmp -s "$S/review.html" "$WORK/from-root.html" && echo same)" "same"
+run "$CH"
+check "specs: change folder argument gives the same page" "$(cmp -s "$S/review.html" "$WORK/from-root.html" && echo same)" "same"
+
+# ---- Malformed input falls back to plain Markdown --------------------------
+
+cp -r "$ROOT" "$WORK/broken"
+B="$WORK/broken/specs/changes/drop-unsupported-params"
+sed -i 's/Status: verified/Status: done/' "$B/tasks.md"
+sed -i 's/^### R12 | decision | pending/### R12 decision pending/' "$B/record.md"
+sed -i '/^Outcome:/d' "$B/review/phase-2.md"
+sed -i '/^## Results/d' "$B/verification/phase-1.md"
+printf '### D9 oops\n' >> "$WORK/broken/specs/deferred.md"
+run "$WORK/broken" --out "$WORK/broken.html"
+PAGE="$(cat "$WORK/broken.html")"
+check "malformed: exits 0" "$RC" "0"
+check "malformed: tasks note" "$(has "$PAGE" "unknown Status 'done'")" "yes"
+check "malformed: tasks shown raw" "$(has "$PAGE" 'specs/changes/drop-unsupported-params/tasks.md: does not match the tasks contract')" "yes"
+check "malformed: record note" "$(has "$PAGE" 'entry headings do not match the record contract')" "yes"
+check "malformed: review note" "$(has "$PAGE" "no valid 'Outcome:' line")" "yes"
+check "malformed: verification note" "$(has "$PAGE" "no '## Results' section yet")" "yes"
+check "malformed: deferred note" "$(has "$PAGE" 'does not match the deferred contract')" "yes"
+
+# ---- Without the adopt skill every file is still shown ---------------------
+
+mkdir -p "$WORK/lone/spec-viewer/scripts"
+cp "$GEN" "$WORK/lone/spec-viewer/scripts/"
+set +e
+OUT="$(python3 "$WORK/lone/spec-viewer/scripts/generate.py" "$ROOT" --out "$WORK/lone.html" 2>&1)"; RC=$?
+set -e
+PAGE="$(cat "$WORK/lone.html")"
+check "no adopt: exits 0" "$RC" "0"
+check "no adopt: report says so" "$(has "$OUT" 'progress parser: not found')" "yes"
+check "no adopt: tasks shown raw with a note" "$(has "$PAGE" 'the progress parser (adopt skill) is not installed')" "yes"
+check "no adopt: spec still rendered" "$(has "$PAGE" 'E1 Dropped parameter is reported')" "yes"
+
+printf '\n%d passed, %d failed\n' "$pass" "$fail"
+[ "$fail" -eq 0 ]
