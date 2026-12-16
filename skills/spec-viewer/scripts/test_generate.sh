@@ -88,7 +88,7 @@ fence "$CONTRACTS/spec.md" 3 > "$WORK/diagrams.md"
   fence "$CONTRACTS/record.md" 3 | sed '/^### R12/i ## Entries\n### R11 | decision | pending\n- Date: 2026-12-15 | Task: T1\n- Class: product behavior\n- Found: the header name was not in the spec\n- Options: (a) x-router-dropped-params; (b) x-dropped\n- Recommendation: (a)\n- Acted: yes, used x-router-dropped-params\n- Why: local choice\n- Evidence: 7c21e0a\n- Answer:\n- Written to:\n### R10 | decision | decided\n- Date: 2026-12-14 | Task: T1\n- Found: settled already\n- Acted: yes, done'
 } > "$CH/record.md"
 { printf '# Verification: phase 1\n\n'; fence "$CONTRACTS/verification-phase.md" 2
-  printf 'User re-check: 2026-12-16, no differences\n'; } > "$CH/verification/phase-1.md"
+  printf 'User re-check: 2026-12-16, run-2 at 7c21e0a, verification.md at 3b9d2f1, no differences\n'; } > "$CH/verification/phase-1.md"
 fence "$CONTRACTS/review-phase.md" 2 > "$CH/review/phase-2.md"
 fence "$CONTRACTS/handoff.md" 2 > "$CH/handoff.md"
 { printf '# Design: drop-unsupported-params\n'; fence "$CONTRACTS/design.md" 2; } > "$CH/design.md"
@@ -134,8 +134,8 @@ check "spec: open question" "$(has "$PAGE" 'Q1 Should')" "yes"
 check "spec: Detail collapsed" "$(has "$PAGE" 'Complete layer (blocks that land in current/)')" "yes"
 
 # (d) verification and review
-check "verification: results row" "$(has "$PAGE" '<td>E2</td><td>no</td><td>inconclusive</td>')" "yes"
-check "verification: user re-check line" "$(has "$PAGE" 'User re-check: 2026-12-16, no differences')" "yes"
+check "verification: results row" "$(has "$PAGE" '<td>V1#2</td><td>no</td><td>inconclusive</td>')" "yes"
+check "verification: user re-check line" "$(has "$PAGE" 'User re-check: 2026-12-16, run-2 at 7c21e0a, verification.md at 3b9d2f1, no differences')" "yes"
 check "verification: steps collapsed" "$(has "$PAGE" 'Steps for the user')" "yes"
 check "review: outcome chip" "$(has "$PAGE" 'Outcome: <span class="st st-open">open</span>')" "yes"
 check "review: findings counted" "$(has "$PAGE" 'Findings (5)')" "yes"

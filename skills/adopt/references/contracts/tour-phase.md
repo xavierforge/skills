@@ -5,6 +5,7 @@ Purpose: a picture-first tour of how one reviewed phase works in the code, so th
 ````markdown
 # Tour: <name> phase <N>
 Head: <full sha the pointers refer to: the Reviewed head of review/phase-<N>.md>
+[Replaces: <the Reviewed head, gone from the repo>, confirmed by the user <YYYY-MM-DD>]
 ## What changed
 <one sentence>
 - <behaviour, at most three bullets>
@@ -84,7 +85,7 @@ INV-1 No parameter is dropped silently; enforced at src/adapters/anthropic.rs:52
 Rules:
 - The sections are fixed and come in the order above; the whole file stays within about 60 lines. One file per phase, rewritten whole when the code changes after review; it is not a log.
 - Pictures first, prose only to label them. Do not restate the spec: name the example id (`E1`) instead of repeating its rule.
-- Every code pointer is `path:line` as of `Head:`, which equals the `Reviewed head` of `review/phase-<N>.md`; the viewer warns when they differ, since line numbers may have moved.
+- Every code pointer is `path:line` as of `Head:`, which equals the `Reviewed head` of `review/phase-<N>.md`; the viewer warns when they differ, since line numbers may have moved. When that head no longer exists (an archived change after a squash merge), `Head:` may be a replacement the user confirmed (usually the squash commit), and the optional `Replaces:` line records the original; the viewer's warning then stays.
 - `Path of one request` names one example id and follows that example only: one `sequenceDiagram` or `flowchart` of the modules it passes through, at most 8 boxes, changed parts highlighted, then numbered steps of `path:line` plus one line each, in the order the request meets them.
 - `What decides` is the one place that owns the phase's important decision; a diagram appears only when that decision branches.
 - `What guards it` names the invariant (`INV-<n>`, or the rule in one line when it has no id), where it is enforced (`path:line`) and the test that would fail if the guard were removed (name plus `path:line` or the command).

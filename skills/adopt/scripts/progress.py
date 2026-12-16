@@ -3,6 +3,7 @@
 handoff.md from specs/changes/*.
 
 Usage: progress.py [--root DIR] [--check]
+       progress.py [--root DIR] --gate CHANGE --phase N
 
 Validates every change first (validate_change: tasks.md against the tasks
 contract, spec.md's Detail section, and the two against each other); any
@@ -10,8 +11,11 @@ problem is printed to stderr as file:line and nothing is written (exit 1).
 --check writes nothing and exits 1 when the block or a handoff.md is stale or
 a change is invalid; the Date and HEAD lines of handoff.md never make it
 stale. The date written is SPECS_DATE (YYYY-MM-DD) when set, otherwise today.
-The next step reads `verify <N>` when code outside specs/ changed since the
-phase's Verified head (git diff; skipped when git or the sha is unavailable).
+--gate writes nothing and checks one phase's verification gate (gate_failures:
+task states, result rows, evidence on disk, Verified head freshness, the
+owner's replay);
+it prints one line per failure to stderr and exits 1, or exits 0. The Next step
+of handoff.md reuses the same checks, so it never disagrees with the gate.
 The parsers and the validator here are shared with merge.py.
 """
 import argparse
@@ -28,7 +32,8 @@ TASK_RE = re.compile(r"^- \[([ x])\] \*\*(T\d+)\*\* \S")
 FIELD_RE = re.compile(r"^\s+- (\w+):(.*)$")
 REVIEW_RE = re.compile(r"^Review at phase end:(.*)$")
 STATUS_RE = re.compile(r"^(pending|implemented|verified|blocked \((R\d+)\))$")
-FIELDS = ("Behavior", "Depends", "Covers", "Files", "Status", "Evidence")
+FIELDS = ("Behavior", "Depends", "Covers", "Files", "Tests", "Status", "Evidence")
+FOCUSED_RE = re.compile(r"focused `[^`]+`")
 RECORD_RE = re.compile(r"^### (R\d+) \| (\w+) \| (\w+)\s*$")
 DETAIL_PHASE_RE = re.compile(r"^### Phase (\d+)(?: \(landed (\d{4}-\d{2}-\d{2})\))?\s*$")
 BLOCK_RE = re.compile(r"^#### (\S+) \| (Add|Replace|Remove) \| (.+?)\s*$")
@@ -80,6 +85,18 @@ def record_details(path):
         if m and cur is not None:
             cur.setdefault(m[1], m[2].strip())
     return details
+
+
+def kept_failures(details):
+    """Task ids whose latest `Attempt:` entry was rejected (by verify or by an
+    answer "the code is wrong"), discarded or failed, no try after it: a kept
+    code failure or no accepted try, which sends the task to pending (tasks.md)."""
+    latest = {}
+    for r, e in details.items():
+        m = r and "Attempt" in e and re.search(r"\bTask: (T\d+)", e.get("Date", ""))
+        if m:
+            latest[m[1]] = e.get("Result", "").startswith(("rejected by verify", "discarded", "failed"))
+    return {t for t, kept in latest.items() if kept}
 
 
 def parse_tasks(path, label, record_ids=None):
@@ -144,6 +161,9 @@ def parse_tasks(path, label, record_ids=None):
             missing = [f for f in FIELDS if f not in t["fields"]]
             if missing:
                 err(t["line"], f"{t['id']} is missing {', '.join(missing)}")
+            tests, tn = t["fields"].get("Tests", ("", t["line"]))
+            if "Tests" in t["fields"] and not FOCUSED_RE.search(tests):
+                err(tn, f"{t['id']} Tests names no focused `<command>`")
             status, sn = t["fields"].get("Status", ("", t["line"]))
             t["status"] = status
             m = STATUS_RE.match(status)
@@ -278,6 +298,10 @@ def validate_change(root, name):
     if c["has_tasks"]:
         c["header"], c["phases"], errs = parse_tasks(tasks_path, f"{rel}/tasks.md", c["records"])
         c["errors"] += errs
+        kept = kept_failures(record_details(os.path.join(d, "record.md")))
+        c["errors"] += [f"{rel}/tasks.md:{t['fields']['Status'][1]}: {t['id']} is implemented but keeps a code "
+                        "failure or has no accepted try (latest attempt rejected, discarded or failed); the result precedence of tasks.md returns it to pending"
+                        for p in c["phases"] for t in p["tasks"] if t["status"] == "implemented" and t["id"] in kept]
     if c["has_spec"]:
         c["unassigned"], c["spec_phases"], errs = parse_detail(spec_path, f"{rel}/spec.md")
         c["errors"] += errs
@@ -344,45 +368,250 @@ def shorten(text, width=80):
     return text if len(text) <= width else text[:width - 3].rstrip() + "..."
 
 
-def code_changed_since(root, sha):
-    """True when code outside specs/ differs between sha and HEAD, False when it
-    does not, None when git or the sha is unavailable."""
+def git_run(root, *args):
+    """git -C root args, or None when git is missing."""
     try:
-        r = subprocess.run(["git", "-C", root, "diff", "--quiet", sha, "HEAD", "--", ".", ":(exclude)specs"],
-                           capture_output=True, text=True)
+        return subprocess.run(["git", "-C", root, *args], capture_output=True, text=True)
     except OSError:
         return None
-    return {0: False, 1: True}.get(r.returncode)
 
 
-def next_step(c, phase, runnable, review, decisions, stale=False):
-    """The skill to run next, from the state of the current phase."""
+def git_ok(root, *args):
+    r = git_run(root, *args)
+    return bool(r) and r.returncode == 0
+
+
+def spec_view(root, rev, rel_spec, num):
+    """The approved spec content of phase num in spec.md at rev (the working tree
+    when rev is None), as the spec_view of verification-phase.md: everything
+    outside Detail plus the '### Phase <num>' blocks, the landed mark dropped.
+    None when git cannot show the file."""
+    if rev is None:
+        path = os.path.join(root, rel_spec)
+        text = read_text(path) if os.path.exists(path) else None
+    else:
+        r = git_run(root, "show", f"{rev}:./{rel_spec}")
+        text = r.stdout if r and r.returncode == 0 else None
+    if text is None:
+        return None
+    out, detail, own = [], False, False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            detail = line == "## Detail"
+        if line.startswith("### "):
+            own = re.match(rf"^### Phase {num}( |$)", line) is not None
+        if not detail or own:
+            out.append(re.sub(r" \(landed [0-9-]+\)$", "", line))
+    return out
+
+
+def same_code_and_spec(root, a, b, rel_spec, num):
+    """True when a and b hold the same code outside specs/ and the same approved
+    spec content of phase num (the freshness check); False otherwise, an
+    unavailable git or sha included. b None is HEAD for code and the working
+    tree's spec.md, so an uncommitted spec edit already reads as stale."""
+    if not git_ok(root, "diff", "--quiet", a, b or "HEAD", "--", ".", ":(exclude)specs"):
+        return False
+    view = spec_view(root, a, rel_spec, num)
+    return view is not None and view == spec_view(root, b, rel_spec, num)
+
+
+RESULT_ROW_RE = re.compile(r"^\|([^|]*)\|([^|]*)\|([^|]*)\|(.*)\|\s*$")
+RECHECK_RE = re.compile(r"^User re-check: \d{4}-\d{2}-\d{2}, run-(\d+) at ([0-9a-f]{7,40}), "
+                        r"verification\.md at ([0-9a-f]{7,40}), (.+?)\s*$")
+SHA_RE = re.compile(r"^(?=.*\d)[0-9a-f]{7,40}$")
+HEX_RE = re.compile(r"^[0-9a-f]{7,40}$")  # a task's Evidence: commit context, letters-only ids too
+
+
+def read_phase_file(path):
+    """(Verified head, Results rows as [id, precondition, result, evidence], User re-check lines)."""
+    head, rows, rechecks, inside = None, [], [], False
+    for line in read_lines(path):
+        m = re.match(r"^Verified head: (\S+)", line)
+        if m and head is None:
+            head = m[1]
+        if line.startswith("## "):
+            inside = line.strip() == "## Results"
+        elif inside and line.startswith("User re-check:"):
+            rechecks.append(line)
+        elif inside and RESULT_ROW_RE.match(line):
+            cells = [x.strip() for x in RESULT_ROW_RE.match(line).groups()]
+            if cells[0] != "Example" and not set(cells[0]) <= set("-: "):
+                rows.append(cells)
+    return head, rows, rechecks
+
+
+def variation_rows(path):
+    """{V id: number of data rows in its table} from spec.md outside Detail."""
+    rows, cur, sep, section = {}, None, False, None
+    for line in read_lines(path):
+        if line.startswith("## "):
+            section, cur = line.strip(), None
+        elif section == "## Detail":
+            continue
+        elif line.startswith("#"):
+            m = SPEC_ID_RE.match(line)
+            cur, sep = (m[1] if m and m[1].startswith("V") else None), False
+            if cur:
+                rows[cur] = 0
+        elif cur and line.startswith("|"):
+            if re.match(r"^\|\s*:?-{3}", line):
+                sep = True
+            elif sep:
+                rows[cur] += 1
+    return rows
+
+
+def evidence_targets(text, sha=SHA_RE):
+    """The pointers in an Evidence cell or field that name a file or a commit."""
+    out = []
+    for tok in re.split(r"[,;\s]+", text):
+        tok = re.sub(r"(:\d+)?[.:]?$", "", tok.strip("`()"))
+        if sha.match(tok) or "/" in tok:
+            out.append(tok)
+    return out
+
+
+def task_commit(root, c, tid):
+    """True when a commit after Baseline carries exactly the parsed trailer
+    Task: <tid>; None when Baseline does not resolve (never all of history)."""
+    base = c["header"].get("Baseline", "")
+    if not base or not git_ok(root, "cat-file", "-e", f"{base}^{{commit}}"):
+        return None
+    r = git_run(root, "log", "--format=%(trailers:key=Task,valueonly,separator=%x2C)", f"{base}..HEAD")
+    return bool(r) and r.returncode == 0 and tid in [l.strip() for l in r.stdout.splitlines()]
+
+
+def replay_failure(root, rechecks, latest, head, rel_spec, num):
+    """Why the owner's replay does not hold for this run, or None. A line counts
+    while specs/verification.md is unchanged since it and it was made on the
+    latest run at the Verified head, or on code and approved spec content equal
+    to it (carried forward); the last line that counts is the verdict."""
+    counted = []
+    for line in rechecks:
+        m = RECHECK_RE.match(line)
+        if not m or not git_ok(root, "diff", "--quiet", m[3], "HEAD", "--", "specs/verification.md"):
+            continue
+        if (int(m[1]) == latest and head.startswith(m[2])) or same_code_and_spec(root, m[2], head, rel_spec, num):
+            counted.append(m[4])
+    if not counted:
+        return f"no User re-check line counts for run-{latest} at {head[:7]} (first use needs the owner's replay)"
+    if counted[-1] != "no differences":
+        return f"the latest User re-check reports a difference: {counted[-1]}"
+    return None
+
+
+def gate_failures(root, c, num):
+    """[(kind, message)] for phase num of a validated change, empty when the gate
+    holds; kind is "replay" for the owner's replay, "check" for the rest."""
+    phase = next((p for p in c["phases"] if p["num"] == num), None)
+    if phase is None:
+        return [("check", f"{c['rel']}/tasks.md has no Phase {num}")]
+    rel_vf = f"{c['rel']}/verification/phase-{num}.md"
+    if not os.path.exists(os.path.join(root, rel_vf)):
+        return [("check", f"{rel_vf} does not exist")]
+    fails = [("check", f"{c['rel']}/tasks.md {t['id']}: Status is {t['status']}, not implemented or verified")
+             for t in phase["tasks"] if t["status"] not in ("implemented", "verified")]
+    head, rows, rechecks = read_phase_file(os.path.join(root, rel_vf))
+    vrows = variation_rows(os.path.join(c["dir"], "spec.md"))
+    ids = [i for t in phase["tasks"] for i in id_list(t["fields"].get("Covers", ("",))[0])]
+    expected = []
+    for i in dict.fromkeys(ids + id_list(phase["review"] or "")):
+        if i.startswith("V") and not vrows.get(i):
+            fails.append(("check", f"{c['rel']}/spec.md: {i} has no variation table data rows"))
+        expected += [f"{i}#{r}" for r in range(1, vrows.get(i, 0) + 1)] if i.startswith("V") else [i]
+    present = {r[0] for r in rows}
+    fails += [("check", f"{rel_vf}: no Results row for {i}") for i in expected + ["suite", "counterexample"]
+              if i not in present]
+    fails += [("check", f"{rel_vf}: {r[0]} is {r[2] or 'empty'}, not passed") for r in rows if r[2] != "passed"]
+    fails += [("check", f"{rel_vf}: {r[0]} is passed although its precondition was not met")
+              for r in rows if r[2] == "passed" and r[1] == "no"]
+    latest = max((int(k) for r in rows for k in re.findall(rf"phase-{num}/run-(\d+)/", r[3])), default=None)
+    run_dir = os.path.realpath(os.path.join(c["dir"], "verification", f"phase-{num}", f"run-{latest}"))
+    for r in rows:
+        paths = [p for tok in evidence_targets(r[3]) if not SHA_RE.match(tok)
+                 for p in (os.path.join(c["dir"], tok.split("#")[0]), os.path.join(root, tok.split("#")[0]))]
+        if latest is None or not any(os.path.isfile(p) and os.path.realpath(p).startswith(run_dir + os.sep)
+                                     for p in paths):
+            fails.append(("check", f"{rel_vf}: {r[0]} names no evidence file in "
+                                   f"verification/phase-{num}/run-{latest or '<k>'}/ (the latest run)"))
+    in_git = git_ok(root, "rev-parse", "--git-dir")
+    sources = [(f"{rel_vf} {r[0]}", r[3], None) for r in rows] + \
+        [(f"{c['rel']}/tasks.md {t['id']}", t["fields"].get("Evidence", ("",))[0], t["id"]) for t in phase["tasks"]]
+    for where, text, tid in sources:
+        sha = HEX_RE if tid else SHA_RE
+        for tok in evidence_targets(text, sha):
+            if sha.match(tok):
+                ok = not in_git or git_ok(root, "cat-file", "-e", f"{tok}^{{commit}}")
+                found = None if ok or tid is None else task_commit(root, c, tid)
+                if not ok and tid is not None and found is None:
+                    fails.append(("check", f"{where}: Evidence {tok} does not exist and Baseline "
+                                           f"{c['header'].get('Baseline') or '(empty)'} does not resolve, so no Task: {tid} commit is searched"))
+                    continue
+                ok = ok or bool(found)
+            else:
+                path = tok.split("#")[0]
+                ok = os.path.exists(os.path.join(c["dir"], path)) or os.path.exists(os.path.join(root, path))
+            if not ok:
+                fails.append(("check", f"{where}: Evidence {tok} does not exist"
+                                       + (f" and no commit carries the trailer Task: {tid}" if tid and sha.match(tok) else "")))
+    rel_spec = f"{c['rel']}/spec.md"
+    if not head:
+        fails.append(("check", f"{rel_vf}: no Verified head"))
+    elif not same_code_and_spec(root, head, None, rel_spec, num):
+        fails.append(("check", f"{rel_vf}: Verified head {head[:7]} is stale (code or phase {num}'s approved spec changed, or git cannot compare)"))
+    archive = os.path.join(root, "specs", "archive")
+    first_use = not (os.path.isdir(archive) and any(os.path.isdir(os.path.join(archive, e)) for e in os.listdir(archive)))
+    if head and first_use:
+        why = replay_failure(root, rechecks, latest, head, rel_spec, num)
+        if why:
+            fails.append(("replay", f"{rel_vf}: {why}"))
+    return fails
+
+
+def held_tasks(decisions):
+    """Task ids a pending `Acted: no, blocked <T ids>` decision names."""
+    return {t for d in decisions.values() if d.get("Acted", "").startswith("no")
+            for t in re.findall(r"\bT\d+\b", d["Acted"])}
+
+
+def next_step(c, phase, runnable, review, decisions, gate=None, review_covers=False, asked=()):
+    """The skill to run next, from the state of the current phase; gate is
+    gate_failures of the phase once every task is implemented or verified."""
     if not c["has_spec"]:
         return "spec"
     if not c["has_tasks"] or not c["phases"]:
         return "plan"
     if phase is None:
         return "land"
-    st = [t["status"] for t in phase["tasks"]]
+    num, st = phase["num"], [t["status"] for t in phase["tasks"]]
+    blockers = {s[len("blocked ("):-1] for s in st if s.startswith("blocked")}
     acted_no = {r for r, d in decisions.items() if d.get("Acted", "").startswith("no")}
-    if {s[len("blocked ("):-1] for s in st if s.startswith("blocked")} & acted_no:
+    held = {t["id"] for t in phase["tasks"] if t["status"] in ("pending", "implemented")} & held_tasks(decisions)
+    if blockers & acted_no or held:
         return "answer decisions, then build"
+    spent = sorted(r for r in blockers if (c["records"] or {}).get(r, ("",))[0] == "attempt")
+    if spent:
+        return f"owner decides a new approach or a stronger tier ({', '.join(spent)}), then build"
     if runnable:
         # A landed phase may still wait on its pull request; files cannot tell merged from unmerged.
-        landed = [p["num"] for p in c["spec_phases"] if p["landed"] and p["num"] < phase["num"]]
+        landed = [p["num"] for p in c["spec_phases"] if p["landed"] and p["num"] < num]
         if landed and all(s == "pending" for s in st):
-            return f"confirm phase {max(landed)} is merged (land {max(landed)}), then build {phase['num']}"
+            return f"confirm phase {max(landed)} is merged (land {max(landed)}), then build {num}"
         return "build"
+    replay_only = bool(gate) and all(kind == "replay" for kind, _ in gate)
     if all(s in ("implemented", "verified") for s in st) and "implemented" in st:
-        return "verify"
+        return f"user re-check of phase {num}, then verify {num}" if replay_only else "verify"
     if all(s == "verified" for s in st):
-        if stale:
-            return f"verify {phase['num']}"
-        if review not in ("clean", "fixed"):
+        if gate:
+            return f"user re-check of phase {num}, then verify {num}" if replay_only else f"verify {num}"
+        if set(asked) & set(decisions):
+            return f"answer decisions, then review {num}"
+        if review not in ("clean", "fixed") or not review_covers:
             return "review"
-        hold = f"blocked landing of phase {phase['num']}"
+        hold = f"blocked landing of phase {num}"
         if any(hold in decisions[r].get("Acted", "") for r in acted_no):
-            return "answer decisions, then land"
+            return "answer decisions, then build"
         return "land"
     return "build"
 
@@ -406,24 +635,28 @@ def render_handoff(c, date, head):
     lines += [f"- Baseline: {c['header'].get('Baseline', 'none')}",
               f"- Goal: {details[None] or 'none'}"]
 
-    runnable, review, tasks, stale = [], None, [], False
+    runnable, review, tasks, gate, covers, asked = [], None, [], None, False, ()
     if phase is None:
         lines.append("- Current phase: " + ("none, every phase landed" if c["phases"] else "none"))
     else:
         num, tasks = phase["num"], phase["tasks"]
-        review = first_match(os.path.join(d, "review", f"phase-{num}.md"), r"^Outcome: (clean|fixed|open)\b")
+        root = os.path.dirname(os.path.dirname(os.path.dirname(d)))
+        review_path = os.path.join(d, "review", f"phase-{num}.md")
+        review = first_match(review_path, r"^Outcome: (clean|fixed|open)\b")
+        reviewed_head = first_match(review_path, r"^Reviewed head: (\S+)")
+        covers = bool(reviewed_head) and git_ok(root, "diff", "--quiet", reviewed_head, "HEAD", "--", ".", ":(exclude)specs")
+        asked = re.findall(r"\| asked \((R\d+)\)", read_text(review_path))
         verified_head = first_match(os.path.join(d, "verification", f"phase-{num}.md"), r"^Verified head: (\S+)")
-        if verified_head:
-            root = os.path.dirname(os.path.dirname(os.path.dirname(d)))
-            stale = code_changed_since(root, verified_head) is True
         verified = all(t["status"] == "verified" for t in tasks)
+        if all(t["status"] in ("implemented", "verified") for t in tasks):
+            gate = gate_failures(root, c, num)
         state = "reviewed" if verified and review in ("clean", "fixed") else "verified" if verified else "in progress"
         lines.append(f"- Current phase: {num} ({phase['title']}), {state} "
                      f"| Verified head: {verified_head or 'none'} | Review: {review or 'none'}")
         for t in tasks:
             deps = t["fields"].get("Depends", ("none",))[0]
             deps = [] if deps == "none" else id_list(deps)
-            if t["status"] == "pending" and all(status.get(i) in ("implemented", "verified") for i in deps):
+            if t["status"] == "pending" and t["id"] not in held_tasks(decisions) and all(status.get(i) in ("implemented", "verified") for i in deps):
                 runnable.append(t)
     for p in c["phases"]:
         n, i, v, b = counts(p["tasks"])
@@ -449,7 +682,7 @@ def render_handoff(c, date, head):
     lines.append("- Open assumptions: " + items(
         f"{r} {shorten(e.get('Assumed', ''))}".rstrip() for r, e in assumptions.items()))
     lines.append("- Runnable: " + items(f"{t['id']} {t['title']}" for t in runnable))
-    lines.append(f"- Next step: {next_step(c, phase, runnable, review, decisions, stale)}")
+    lines.append(f"- Next step: {next_step(c, phase, runnable, review, decisions, gate, covers, asked)}")
 
     reads = [f"{rel}/{f}" for f in ("spec.md", "tasks.md", "record.md") if os.path.exists(os.path.join(d, f))]
     if phase is not None:
@@ -483,7 +716,22 @@ def main():
     ap = argparse.ArgumentParser(description="Regenerate the progress block in specs/README.md and every handoff.md.")
     ap.add_argument("--root", default=".")
     ap.add_argument("--check", action="store_true", help="write nothing; exit 1 if stale or invalid")
+    ap.add_argument("--gate", metavar="CHANGE", help="write nothing; check the verification gate of one phase")
+    ap.add_argument("--phase", type=int, help="the phase --gate checks")
     args = ap.parse_args()
+    if args.gate:
+        if args.phase is None:
+            ap.error("--gate needs --phase")
+        if not os.path.isdir(os.path.join(args.root, "specs", "changes", args.gate)):
+            print(f"gate: no change folder specs/changes/{args.gate}", file=sys.stderr)
+            return 1
+        c = validate_change(args.root, args.gate)
+        fails = c["errors"] + [msg for _, msg in gate_failures(args.root, c, args.phase)]
+        for f in fails:
+            print(f"gate: {f}", file=sys.stderr)
+        if not fails:
+            print(f"gate holds: {args.gate} phase {args.phase}")
+        return 1 if fails else 0
 
     changes_dir = os.path.join(args.root, "specs", "changes")
     names = sorted(e for e in os.listdir(changes_dir) if os.path.isdir(os.path.join(changes_dir, e))) \

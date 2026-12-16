@@ -71,6 +71,7 @@ Branch: feat/$1
   - Depends: none
   - Covers: E1
   - Files: src/a.rs
+  - Tests: either order, focused \`make test\`, imitate tests/a.rs
   - Status: $2
   - Evidence:$ev1
 
@@ -82,6 +83,7 @@ Review at phase end: E1
   - Depends: T1
   - Covers: E2
   - Files: src/b.rs
+  - Tests: either order, focused \`make test\`, imitate tests/b.rs
   - Status: $3
   - Evidence:$ev2
 
@@ -170,9 +172,9 @@ refuse() {
   commit "test: restore"
 }
 sed -i 's/^  - Evidence: 7c21e0a$/  - Evidence:/' "$CH/tasks.md"
-refuse "case 1c (verified task without Evidence)" "tasks.md:12: T1 is verified but its Evidence is empty"
+refuse "case 1c (verified task without Evidence)" "tasks.md:13: T1 is verified but its Evidence is empty"
 sed -i 's/^## Phase 2: Every provider$/## Phase 1: Every provider/' "$CH/tasks.md"
-refuse "case 1d (second Phase 1 with a pending task)" "tasks.md:15: duplicate Phase 1 (first at line 4)"
+refuse "case 1d (second Phase 1 with a pending task)" "tasks.md:16: duplicate Phase 1 (first at line 4)"
 sed -i 's/^#### current\/routing.md | Remove | Legacy retries$/#### current\/routing.md | Delete | Legacy retries/' "$CH/spec.md"
 refuse "case 1e (malformed Detail block)" "spec.md:11: malformed or misplaced block heading"
 
@@ -191,11 +193,24 @@ Since: drop-unsupported-params
 Each provider's support follows the V1 table.
 Since: drop-unsupported-params"
 check "case 2: phase heading marked landed" "$(grep -c '^### Phase 1 (landed 2026-12-16)$' "$CH/spec.md")" "1"
-commit "docs(specs): land phase 1"
+cp "$REPO/specs/current/routing.md" "$WORK/routing.landed"
+g diff > "$WORK/landing.diff"
+merge drop-unsupported-params --phase 1
+check "case 2 (retry after an interruption before the land commit): exits 1" "$RC" "1"
+check "case 2: the retry changes nothing" "$(g diff | cmp -s - "$WORK/landing.diff" && echo same)" "same"
+commit "docs(specs): land drop-unsupported-params phase 1"
 
 merge drop-unsupported-params --phase 1
 check "case 2: landing phase 1 again exits 1" "$RC" "1"
 check "case 2: says already landed" "$(has "$ERR" 'Phase 1 already landed on 2026-12-16')" "yes"
+
+# A pushed landing undone by a revert lands again as if it never happened.
+g -c core.editor=true revert --no-edit HEAD >/dev/null
+check "case 2 (after a revert): phase 1 is no longer marked landed" "$(grep -c '^### Phase 1$' "$CH/spec.md")" "1"
+merge drop-unsupported-params --phase 1
+check "case 2 (land again after the revert): exits 0" "$RC" "0"
+check "case 2: the second landing equals the first" "$(cmp -s "$REPO/specs/current/routing.md" "$WORK/routing.landed" && echo same)" "same"
+commit "docs(specs): land drop-unsupported-params phase 1"
 
 # ---- Case 3: dry run ----------------------------------------------------------
 
@@ -260,6 +275,11 @@ check "case 6b: folder moved to archive" \
   "$([ -f "$REPO/specs/archive/2026-12-16-drop-unsupported-params/spec.md" ] && [ ! -e "$CH" ] && echo moved)" "moved"
 check "case 6b: move staged as a git rename" \
   "$(g status --porcelain | grep -c '^R  specs/changes/drop-unsupported-params/spec.md -> specs/archive/2026-12-16-drop-unsupported-params/spec.md')" "1"
+g status --porcelain > "$WORK/archive.status"
+merge drop-unsupported-params --archive
+check "case 6b (retry after an interruption before the commit): exits 1" "$RC" "1"
+check "case 6b: the retry says the change folder is gone" "$(has "$ERR" 'no change folder specs/changes/drop-unsupported-params')" "yes"
+check "case 6b: the retry changes nothing" "$(g status --porcelain | cmp -s - "$WORK/archive.status" && echo same)" "same"
 
 # Outside git: a plain move.
 PLAIN="$WORK/plain"

@@ -53,7 +53,7 @@ specs/
 | `tasks.md` | `plan`, `build`, `verify`, `spec` (fields in `tasks.md`) | progress and merge scripts, `build`, `verify`, `review` |
 | `record.md` | `build`, `verify`, `review`, `land`; answers by `build`, or `review`, `land` and `spec` for the decisions they close | user, `build`, `review`, `retro`, progress script |
 | `handoff.md` | progress script (run by `plan`, `build`, `verify`, `review`, `land`) | the next session |
-| `verification/phase-<N>.md` | `verify` | user, `review`, `land` (gates on `Verified head`) |
+| `verification/phase-<N>.md` | `verify` | user, `review`, `land` (its gate through the progress script's `--gate`) |
 | `review/phase-<N>.md` | `review` | `land`, `retro`, `review` |
 | `tour/phase-<N>.md` | `tour` | user, through `spec-viewer` |
 | `AGENTS.md` rule block | `adopt` | every agent |

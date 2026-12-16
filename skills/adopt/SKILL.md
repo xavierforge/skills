@@ -69,7 +69,7 @@ Write `specs/verification.md` per `verification-instructions.md`, every section 
 2. **Ready means usable.** Launch ends with the concrete readiness check and a check that the running instance is this build with this config, not only that a process answers.
 3. **Teardown is explicit.** Cleanup stops what the run started by the PID or handle it recorded, never by process name (a name match kills the user's own instances), and leaves evidence in place.
 4. **Ask only for what cannot be derived.** Where credentials come from and the spend cap per run are asked once, together. Never print or store a secret; Authorization shows how to check a key without printing it. A command that spends money runs only after the user has named the cap.
-5. **Record what cannot be reached.** A section that cannot be completed states the concrete prerequisite and the command attempted, for example `Not yet runnable: needs a staging API key from <source>; tried <command>, got 401.` Greenfield with nothing to launch writes that each section is established by the first change that adds a real interface; `verify` updates the file then.
+5. **Record what cannot be reached.** A section that cannot be completed states the concrete prerequisite and the command attempted, for example `Not yet runnable: needs a staging API key from <source>; tried <command>, got 401.` Greenfield with nothing to launch writes that each section is established by the first change that adds a real interface; `verify` bootstraps it then, with this same run-before-writing procedure.
 
 ## Step 7. Rule block
 

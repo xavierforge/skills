@@ -39,6 +39,7 @@ Ship review of phase <N> of change <name> at stage <stage>: `git diff <fixed poi
 Check only these aspects: <aspect list for the stage>. Security (input at boundaries, secrets in code, logs and traces, auth) and resource limits (spend, memory, unbounded loops or fetches, timeouts) apply at every stage.
 Invariants: specs/current/invariants.md and the INV lines of specs/changes/<name>/spec.md. A diff that can break one is Critical.
 Test evidence: run <gate command>. For each condition the diff adds that a covered example depends on, propose a mutation that inverts it (drop a negation, swap a comparison) under `## Commands to run`: the path:line, the exact edit, and <gate command>; the orchestrator applies each, runs it and restores the file. At most five, on the conditions that guard an invariant first.
+Safety assumption: name the one assumption the phase's safety rests on (an input bound, an ordering, a caller that always validates) and show the test or evidence that proves it holds; with no proof, that is a Required finding.
 
 <shared finding format>
 ```

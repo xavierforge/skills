@@ -14,8 +14,8 @@ The format is not restated here. Read `<skill-base>/../adopt/references/contract
 
 1. Find the change from the branch `<type>/<name>` (`specs/changes/<name>/`), or from the argument, which may name an archived change under `specs/archive/<date>-<name>/`. No `specs/`: stop and point to `adopt`.
 2. Pick the phase: the argument, else the newest phase with a `review/phase-<N>.md`. No review file, or `Outcome: open`: stop and point to `review`.
-3. `Head` is the review's `Reviewed head`. If `git diff --quiet <Reviewed head> HEAD -- . ':(exclude)specs'` fails, say the code moved after review and tour the current head only when the user confirms; otherwise read and run at `Head` (a throwaway `git worktree` when HEAD differs). A `Head` missing from the repo (a squash merge dropped it) gets the same question.
-4. For an active change, the land commit `docs(specs): land <name> phase <N>` in `git log <default branch>..HEAD` means the phase is prepared and its pull request not merged: stop, since a commit after it makes `land` undo the landing. Run `tour` before `land`, or after the merge.
+3. `Head` is the review's `Reviewed head`. If `git diff --quiet <Reviewed head> HEAD -- . ':(exclude)specs'` fails, say the code moved after review and tour the current head only when the user confirms; otherwise read and run at `Head` (a throwaway `git worktree` when HEAD differs). A `Head` missing from the repo (a squash merge dropped it): ask the user to confirm a replacement head (usually the squash commit on the default branch); `Head:` is then that commit and `Replaces:` records the original, as the contract shows.
+4. For an active change, an effective landing commit for phase N (`land`'s Invocation defines it) means the phase is prepared and its pull request not merged: stop, since a commit after it makes `land` undo the landing. Run `tour` before `land`, or after the merge.
 
 ## Step 2. Gather facts cheaply
 
@@ -49,7 +49,7 @@ Pick one example that exercises the changed path, preferring the one with the mo
 Write `tour/phase-<N>.md` in the change folder (for an archived change, in its `specs/archive/<date>-<name>/` folder), then check it:
 
 1. Every `path:line` resolves at `Head`: `git show <Head>:<path>` has that line, and the line is the one the step describes.
-2. Run the viewer generator, `uv run <skill-base>/../spec-viewer/scripts/generate.py <project root>`, and search the page it writes for `Diagram not drawn` and `Larger than the diagram rule`; fix and rerun until neither appears and the tour shows no contract note (missing section, order, head mismatch). An archived change's tours are checked the same way: the page shows them in that change's Archive section, collapsed.
+2. Run the viewer generator, `uv run <skill-base>/../spec-viewer/scripts/generate.py <project root>`, and search the page it writes for `Diagram not drawn` and `Larger than the diagram rule`; fix and rerun until neither appears and the tour shows no contract note (missing section, order, head mismatch; a confirmed replacement head keeps its mismatch warning). An archived change's tours are checked the same way: the page shows them in that change's Archive section, collapsed.
 3. The file stays within the contract's length limit.
 
 For an active change, commit the tour file alone: `docs(specs): add tour of <name> phase <N>`. It touches only `specs/`, so the review still covers the code. For an archived change leave it uncommitted for the user. Never push.

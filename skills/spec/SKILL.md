@@ -82,7 +82,7 @@ Stop after asking. Do not start planning, write tasks, or touch code in the same
 
 ## Answering a verification decision
 
-When the user answers a decision `verify` recorded with "the spec is wrong", skip Steps 1 to 6: edit the example, table row or not yet landed Detail block as the answer says (the "Allowed edits after approval" rule of `spec.md`), fill `Answer` and `Written to`, set the heading to `decided`, set each task `blocked (R<n>)` on it back to `implemented`, run `python3 <skill-base>/../adopt/scripts/progress.py --root <project root>`, and commit as `docs(specs): answer R<n> for <name>`. The next step is `verify <N>`.
+When the user answers a decision `verify` recorded with "the spec is wrong", skip Steps 1 to 6: edit the example, table row or not yet landed Detail block as the answer says (the "Allowed edits after approval" rule of `spec.md`), fill `Answer` and `Written to`, set the heading to `decided`, set each task it names to the state the result precedence of `tasks.md` gives, run `python3 <skill-base>/../adopt/scripts/progress.py --root <project root>`, and commit as `docs(specs): answer R<n> for <name>`. The next step is the one the regenerated `handoff.md` names.
 
 ## Hand off
 

@@ -49,11 +49,12 @@ run() {
 }
 
 # task <id> <box> <status> [covers] [depends] [title] [files]: one task in the
-# contract's shape; a verified task gets Evidence, any other an empty one.
+# contract's shape; a verified task gets Evidence ($EVID when set), any other
+# an empty one.
 task() {
   local evidence=''
-  [ "$3" = verified ] && evidence=' 7c21e0a, verification/phase-1.md'
-  printf -- '- [%s] **%s** %s\n  - Behavior: b\n  - Depends: %s\n  - Covers: %s\n  - Files: %s\n  - Status: %s\n  - Evidence:%s\n\n' \
+  [ "$3" = verified ] && evidence="${EVID:- 7c21e0a, verification/phase-1.md}"
+  printf -- '- [%s] **%s** %s\n  - Behavior: b\n  - Depends: %s\n  - Covers: %s\n  - Files: %s\n  - Tests: either order, focused `make test`, imitate tests/a.rs\n  - Status: %s\n  - Evidence:%s\n\n' \
     "$2" "$1" "${6:-Title of $1}" "${5:-none}" "${4:-E1}" "${7:-src/a.rs}" "$3" "$evidence"
 }
 
@@ -143,7 +144,7 @@ invalid() {
 }
 
 sed -i 's/^- \[ \] \*\*T4\*\*/- [x] **T4**/' "$CH/tasks.md"
-invalid "case 3a (checkbox [x], Status implemented)" "tasks.md:32: T4 checkbox is [x] but Status is 'implemented'"
+invalid "case 3a (checkbox [x], Status implemented)" "tasks.md:35: T4 checkbox is [x] but Status is 'implemented'"
 sed -i 's/^- \[x\] \*\*T2\*\*/- [ ] **T2**/' "$CH/tasks.md"
 invalid "case 3b (checkbox [ ], Status verified)" "T2 checkbox is [ ] but Status is 'verified'"
 sed -i 's/Status: blocked (R12)/Status: blocked (R99)/' "$CH/tasks.md"
@@ -160,32 +161,32 @@ invalid "case 3g (missing field)" "tasks.md:5: T1 is missing Covers"
 # ---- Case 5: tasks.md checked against spec.md ------------------------------
 
 sed -i 's/Covers: E2, V1, INV-1, INV-3/Covers: E2, V1, INV-1, INV-3, E9/' "$CH/tasks.md"
-invalid "case 5a (Covers names an id the spec lacks)" "tasks.md:27: T3 covers E9, which spec.md does not have"
+invalid "case 5a (Covers names an id the spec lacks)" "tasks.md:29: T3 covers E9, which spec.md does not have"
 sed -i 's/Covers: E2, V1, INV-1, INV-3/Covers: E2, INV-1, INV-3/' "$CH/tasks.md"
 invalid "case 5b (spec variation covered by no task)" "spec.md:18: V1 is not in any task's Covers"
 sed -i 's/Covers: E2, V1, INV-1, INV-3/Covers: E2, V1, INV-1/' "$CH/tasks.md"
 invalid "case 5b (new invariant covered by no task)" "INV-3 is not in any task's Covers"
 sed -i 's/Depends: T1, T3/Depends: T1, T5/' "$CH/tasks.md"
-invalid "case 5c (Depends on a later task)" "tasks.md:34: T4 depends on T5, which is not an earlier task"
+invalid "case 5c (Depends on a later task)" "tasks.md:37: T4 depends on T5, which is not an earlier task"
 sed -i 's/Depends: T1, T3/Depends: T1, T42/' "$CH/tasks.md"
 invalid "case 5c (Depends on a missing task)" "T4 depends on T42, which is not an earlier task"
 sed -i 's/Review at phase end: E2$/Review at phase end: E2, E4/' "$CH/tasks.md"
-invalid "case 5d (review line names an id the spec lacks)" "tasks.md:56: Phase 2 reviews E4, which spec.md does not have"
+invalid "case 5d (review line names an id the spec lacks)" "tasks.md:62: Phase 2 reviews E4, which spec.md does not have"
 sed -i 's/^### Phase 2$/### Unassigned/' "$CH/spec.md"
 invalid "case 5e (block left under Unassigned)" "block 'Parameter support per provider' is still under Unassigned"
 printf '## Phase 3: Later\n\n' >> "$CH/tasks.md"
 task T7 ' ' pending E1 >> "$CH/tasks.md"
 printf 'Review at phase end: E1\n' >> "$CH/tasks.md"
-invalid "case 5f (phase without a Detail phase)" "tasks.md:57: Phase 3 has no '### Phase 3' under Detail in spec.md"
+invalid "case 5f (phase without a Detail phase)" "tasks.md:63: Phase 3 has no '### Phase 3' under Detail in spec.md"
 
 # ---- Case 6: shared validator rules ------------------------------------------
 
 sed -i '/\*\*T2\*\*/,/Evidence/ s/Evidence: .*/Evidence:/' "$CH/tasks.md"
-invalid "case 6a (verified task with empty Evidence)" "tasks.md:19: T2 is verified but its Evidence is empty"
+invalid "case 6a (verified task with empty Evidence)" "tasks.md:21: T2 is verified but its Evidence is empty"
 sed -i 's/^## Phase 2: Every provider$/## Phase 1: Every provider/' "$CH/tasks.md"
-invalid "case 6b (duplicate tasks phase)" "tasks.md:22: duplicate Phase 1 (first at line 3)"
+invalid "case 6b (duplicate tasks phase)" "tasks.md:24: duplicate Phase 1 (first at line 3)"
 sed -i 's/^## Phase 1: Thinnest path$/## Phase 3: Thinnest path/' "$CH/tasks.md"
-invalid "case 6c (tasks phases not ascending)" "tasks.md:22: Phase 2 comes after Phase 3; phase numbers must ascend"
+invalid "case 6c (tasks phases not ascending)" "tasks.md:24: Phase 2 comes after Phase 3; phase numbers must ascend"
 sed -i 's/^### Phase 2$/### Phase 1/' "$CH/spec.md"
 invalid "case 6d (duplicate Detail phase)" "duplicate '### Phase 1' under Detail"
 printf '### Phase 3\n#### current/routing.md | Add | Later\nx\n' >> "$CH/spec.md"
@@ -212,10 +213,10 @@ cp "$ROOT/specs/README.md" "$WORK/readme.before"
 cp "$HANDOFF" "$WORK/handoff.before"
 baseline 'Temperature is rejected (baseline)'
 sed -i 's/Covers: E2, V1, INV-1, INV-3/Covers: E2, V1, INV-1, INV-3, E4/' "$CH/tasks.md"
-invalid "case 6h (Covers names a baseline example)" "tasks.md:27: T3 covers E4, which is a baseline example (spec.md:"
+invalid "case 6h (Covers names a baseline example)" "tasks.md:29: T3 covers E4, which is a baseline example (spec.md:"
 baseline 'Temperature is rejected (baseline)'
 sed -i 's/Review at phase end: E2$/Review at phase end: E2, E4/' "$CH/tasks.md"
-invalid "case 6h (review line names a baseline example)" "tasks.md:56: Phase 2 reviews E4, which is a baseline example"
+invalid "case 6h (review line names a baseline example)" "tasks.md:62: Phase 2 reviews E4, which is a baseline example"
 baseline 'Temperature is rejected (existing)'
 invalid "case 6i (uncovered existing example)" "E4 is not in any task's Covers"
 
@@ -283,17 +284,18 @@ rm "$CH/record.md"
 one_task implemented
 check "case 8e (all implemented): next step" "$(step)" "verify"
 one_task verified
-check "case 8f (all verified, no review): next step" "$(step)" "review"
+check "case 8f (all verified, no verification file): next step" "$(step)" "verify 1"
 mkdir -p "$CH/review" "$CH/verification"
 printf '# Review: one phase 1\nOutcome: open\n' > "$CH/review/phase-1.md"
 printf '# Verification: phase 1\n\nVerified head: abc1234\n' > "$CH/verification/phase-1.md"
-check "case 8g (review open): next step" "$(step)" "review"
+check "case 8g (Verified head not a commit): next step" "$(step)" "verify 1"
 check "case 8g: phase line shows state, verified head and review" \
   "$(grep -c '^- Current phase: 1 (Only), verified | Verified head: abc1234 | Review: open$' "$HANDOFF")" "1"
-sed -i 's/^Outcome: open/Outcome: clean/' "$CH/review/phase-1.md"
-check "case 8h (reviewed): next step" "$(step)" "land"
-printf '# Record: one\n## Entries\n### R2 | decision | pending\n- Found: f\n- Acted: no, blocked landing of phase 1\n' > "$CH/record.md"
-check "case 8i (decision blocks landing): next step" "$(step)" "answer decisions, then land"
+printf '# Record: one\n## Entries\n### R1 | attempt | open\n- Attempt: brief 1, try 2, sai-hu\n' > "$CH/record.md"
+one_task 'blocked (R1)'
+check "case 8h (task out of tries): next step is the owner's, not build" "$(step)" \
+  "owner decides a new approach or a stronger tier (R1), then build"
+one_task verified
 rm "$CH/record.md"
 sed -i 's/^### Phase 1$/### Phase 1 (landed 2026-12-16)/' "$CH/spec.md"
 check "case 8j (every phase landed): next step" "$(step)" "land"
@@ -331,29 +333,257 @@ check "case 9a: current phase is phase 2" "$(grep -c '^- Current phase: 2 (Secon
 two_phases ' ' implemented
 check "case 9b (phase 2 started): next step is build" "$(step)" "build"
 
-# ---- Case 10: code changed after verification sends the phase back --------
+# ---- Case 10: the gate, and next steps that reuse it -----------------------
 
 ROOT="$WORK/fresh"
 CH="$ROOT/specs/changes/one"
 HANDOFF="$CH/handoff.md"
-mkdir -p "$CH/review" "$CH/verification" "$ROOT/src"
+VF="$CH/verification/phase-1.md"
+mkdir -p "$CH/review" "$CH/verification/phase-1/run-1" "$ROOT/src" "$ROOT/specs/archive/2026-01-01-old"
 git init --quiet "$ROOT"
 echo a > "$ROOT/src/a.rs"
-printf '# Spec: one\n## Examples\n### E1 One\n- Rule: r\n## Detail\n### Phase 1\n#### current/a.md | Add | A\nx\n' > "$CH/spec.md"
-one_task verified
-printf '# Review: one phase 1\nOutcome: clean\n' > "$CH/review/phase-1.md"
+printf '# Verification\n## Launch\nrun it\n' > "$ROOT/specs/verification.md"
+printf '# Spec: one\n## Examples\n### E1 One\n- Rule: r\n### V1 Two rows\n| In | Out |\n| --- | --- |\n| a | b |\n| c | d |\n## Detail\n### Phase 1\n#### current/a.md | Add | A\nx\n' > "$CH/spec.md"
+one_task implemented
 g add -A && g commit -q -m code
-printf '# Verification: phase 1\n\nVerified head: %s\n' "$(g rev-parse HEAD)" > "$CH/verification/phase-1.md"
+CODE="$(g rev-parse HEAD)"
+EVID=" ${CODE:0:7}, verification/phase-1.md#E1" one_task verified
+sed -i 's/Covers: E1$/Covers: E1, V1/' "$CH/tasks.md"
+for f in e1 v1-1 v1-2 suite cx1; do echo ok > "$CH/verification/phase-1/run-1/$f.txt"; done
+# vfile <head> [run]: a phase file whose every row passed, evidence in run-<run>.
+vfile() {
+  local k="${2:-1}"
+  { printf '# Verification: phase 1\n\nVerified head: %s\nChange kind: behavior change\n## Results\n' "$1"
+    printf '| Example | Precondition held | Result | Evidence |\n| --- | --- | --- | --- |\n'
+    printf '| E1 | yes | passed | verification/phase-1/run-%s/e1.txt |\n' "$k"
+    printf '| V1#1 | yes | passed | verification/phase-1/run-%s/v1-1.txt |\n' "$k"
+    printf '| V1#2 | yes | passed | verification/phase-1/run-%s/v1-2.txt |\n' "$k"
+    printf '| suite | n/a | passed | verification/phase-1/run-%s/suite.txt |\n' "$k"
+    printf '| counterexample | yes | passed | `a` twice, verification/phase-1/run-%s/cx1.txt |\n' "$k"
+    printf 'Verifier: invariant none traced\n'; } > "$VF"
+}
+vfile "$CODE"
+printf '# Review: one phase 1\nReviewed head: %s\nOutcome: clean\n' "$CODE" > "$CH/review/phase-1.md"
 g add -A && g commit -q -m verified
-check "case 10a (verified head covers the code): next step" "$(step)" "land"
+gate() { run --gate one --phase 1; }
+gate
+check "case 10a (every row passed, fresh head): gate exits 0" "$RC" "0"
+check "case 10a: next step" "$(step)" "land"
+sed -i 's/^- Rule: r$/- Rule: r, answered/' "$CH/spec.md"
+check "case 10y (uncommitted answer in the approved spec): next step is verify, not land" "$(step)" "verify 1"
+g checkout -q -- "$CH/spec.md"
 echo note >> "$CH/review/phase-1.md"
 g add -A && g commit -q -m specs-only
-check "case 10b (only specs/ changed since): next step" "$(step)" "land"
+check "case 10b (only bookkeeping changed since): next step" "$(step)" "land"
+printf '# Record: one\n## Entries\n### R2 | decision | pending\n- Found: f\n- Acted: no, blocked landing of phase 1\n' > "$CH/record.md"
+check "case 10c (objection blocks landing): next step routes the answer to build" "$(step)" "answer decisions, then build"
+g add -A && g commit -q -m objection
+run --check
+check "case 10c: objection committed with its regenerated outputs passes --check" "$RC" "0"
+g reset -q HEAD~1
+printf '### F1 | Optional | asked (R2)\n' >> "$CH/review/phase-1.md"
+check "case 10d (review asked a decision): next step routes the answer to review" "$(step)" "answer decisions, then review 1"
+sed -i 's/^### R2 | decision | pending$/### R2 | decision | decided/' "$CH/record.md"
+sed -i 's/^Outcome: clean$/Outcome: fixed/; s/^### F1 | Optional | asked (R2)$/### F1 | Required | fixed/' "$CH/review/phase-1.md"
+printf -- '- Action: answered by R2, no code change\n' >> "$CH/review/phase-1.md"
+check "case 10x (Required finding answered with no code change): next step" "$(step)" "land"
+g checkout -q -- "$CH/review/phase-1.md" && rm "$CH/record.md"
+
+# gate_case <desc> <want>: the gate fails naming <want>, and the next step is verify 1.
+gate_case() {
+  gate
+  check "$1: gate exits 1" "$RC" "1"
+  check "$1: gate says '$2'" "$(has "$ERR" "$2")" "yes"
+  check "$1: next step" "$(step)" "verify 1"
+  vfile "$CODE"
+}
+sed -i '/^| E1 |/d' "$VF"
+gate_case "case 10e (missing row)" "verification/phase-1.md: no Results row for E1"
+sed -i '/^| V1#2 |/d' "$VF"
+gate_case "case 10f (variation row missing)" "no Results row for V1#2"
+sed -i 's/^| E1 | yes | passed |/| E1 | no | inconclusive |/' "$VF"
+gate_case "case 10g (result not passed)" "E1 is inconclusive, not passed"
+sed -i 's#run-1/e1.txt#run-1/missing.txt#' "$VF"
+gate_case "case 10h (evidence file missing)" "E1: Evidence verification/phase-1/run-1/missing.txt does not exist"
+sed -i "s/Evidence: ${CODE:0:7}/Evidence: 1234abc/" "$CH/tasks.md"
+gate_case "case 10i (evidence commit missing)" "tasks.md T1: Evidence 1234abc does not exist"
+gate_case "case 10i (Baseline unresolved)" "Baseline 4b8e2d1c9a7f3e6b5d0c2a1f8e7d6c5b4a3f2e1d does not resolve"
+sed -i "s/^Baseline: .*/Baseline: $CODE/" "$CH/tasks.md"
+g commit -q --allow-empty -m t10 -m 'Task: T10'
+sed -i "s/Evidence: ${CODE:0:7}/Evidence: 1234abc/" "$CH/tasks.md"
+gate_case "case 10i (stale sha, only another task's trailer)" "Evidence 1234abc does not exist and no commit carries the trailer Task: T1"
+g commit -q --allow-empty -m t1 -m 'Task: T1'
+gate
+check "case 10i (stale sha, the task's trailer on the branch): gate exits 0" "$RC" "0"
+sed -i 's/^Baseline: .*/Baseline: 4b8e2d1c9a7f3e6b5d0c2a1f8e7d6c5b4a3f2e1d/' "$CH/tasks.md"
+gate_case "case 10w (trailer on the branch, Baseline unresolved): fails closed" "does not resolve, so no Task: T1 commit is searched"
+sed -i "s/Evidence: 1234abc/Evidence: ${CODE:0:7}/" "$CH/tasks.md"
+sed -i "s/Evidence: ${CODE:0:7}/Evidence: ${CODE:0:7}, deadbeef/" "$CH/tasks.md"
+gate_case "case 10z (letters-only commit id in a task's Evidence)" "tasks.md T1: Evidence deadbeef does not exist"
+sed -i 's/, deadbeef,/,/' "$CH/tasks.md"
+sed -i 's#| `a` twice, #| `a` twice, deadbeef abcdefa, #' "$VF"
+gate
+check "case 10z (letters-only words in a Results row stay prose): gate exits 0" "$RC" "0"
+vfile "$CODE"
+sed -i 's#| verification/phase-1/run-1/e1.txt |#| |#' "$VF"
+gate_case "case 10t (empty evidence)" "E1 names no evidence file in verification/phase-1/run-1/"
+sed -i 's#| verification/phase-1/run-1/e1.txt |#| checked by hand, looked fine |#' "$VF"
+gate_case "case 10t (prose evidence)" "E1 names no evidence file"
+sed -i 's#| verification/phase-1/run-1/e1.txt |#| e1.txt |#' "$VF"
+gate_case "case 10t (bare filename)" "E1 names no evidence file"
+mkdir -p "$CH/verification/phase-1/run-2" && echo ok > "$CH/verification/phase-1/run-2/suite.txt"
+sed -i 's#run-1/suite.txt#run-2/suite.txt#' "$VF"
+gate_case "case 10t (evidence from an earlier run)" "E1 names no evidence file in verification/phase-1/run-2/"
+rm -r "$CH/verification/phase-1/run-2"
+sed -i 's/^| E1 | yes | passed |/| E1 | no | passed |/' "$VF"
+gate_case "case 10u (passed with an unmet precondition)" "E1 is passed although its precondition was not met"
+sed -i '/^| [ac] | [bd] |$/d' "$CH/spec.md"
+gate_case "case 10u (variation table without data rows)" "spec.md: V1 has no variation table data rows"
+g checkout -q -- "$CH/spec.md"
+printf '# Record: one\n## Entries\n### R1 | decision | pending\n- Found: f\n- Acted: no, blocked T1\n' > "$CH/record.md"
+sed -i 's/^- \[x\] \*\*T1\*\*/- [ ] **T1**/; s/Status: verified/Status: blocked (R1)/' "$CH/tasks.md"
+gate
+check "case 10v (verifier question blocked a task, rows passed): gate exits 1" "$RC" "1"
+check "case 10v: gate names the blocked task" "$(has "$ERR" 'tasks.md T1: Status is blocked (R1), not implemented or verified')" "yes"
+check "case 10v: next step" "$(step)" "answer decisions, then build"
+g checkout -q -- "$CH/tasks.md" && rm "$CH/record.md"
+sed -i '/^Verified head:/d' "$VF"
+gate_case "case 10j (no Verified head)" "no Verified head"
+BASE="$(g rev-parse HEAD)"
+sed -i 's/^- Rule: r$/- Rule: r, changed/' "$CH/spec.md"
+g commit -q -am spec
+gate_case "case 10k (approved spec text changed)" "is stale"
+g reset -q --hard "$BASE"
+printf '#### current/b.md | Add | B\ny\n' > "$WORK/b" && sed -i '/^### Phase 1$/r '"$WORK/b" "$CH/spec.md"
+sed -i 's/^### Phase 1$/### Phase 1 (landed 2026-12-16)/' "$CH/spec.md"
+g commit -q -am spec
+gate
+check "case 10l (landed mark and an added block): gate exits 1" "$RC" "1"
+g reset -q --hard "$BASE"
+sed -i 's/^### Phase 1$/### Phase 1 (landed 2026-12-16)/' "$CH/spec.md"
+g commit -q -am mark
+gate
+check "case 10l: the landed mark alone keeps the gate" "$RC" "0"
+g reset -q --hard "$BASE"
 echo b > "$ROOT/src/a.rs"
 g add -A && g commit -q -m fix
-check "case 10c (code changed since the verified head): next step" "$(step)" "verify 1"
-sed -i 's/^Outcome: clean/Outcome: open/' "$CH/review/phase-1.md"
-check "case 10d (stale and review open): next step" "$(step)" "verify 1"
+gate_case "case 10m (code changed since the verified head)" "is stale"
+g reset -q --hard "$BASE"
+
+# Owner replay: required while specs/archive/ holds no change.
+mv "$ROOT/specs/archive/2026-01-01-old" "$WORK/old-archive"
+VSHA="$(g log -1 --format=%h -- specs/verification.md)"
+gate
+check "case 10n (first use, no replay): gate exits 1" "$RC" "1"
+check "case 10n: gate names the replay" "$(has "$ERR" 'no User re-check line counts for run-1')" "yes"
+check "case 10n: next step asks the owner first" "$(step)" "user re-check of phase 1, then verify 1"
+sed -i 's/^- \[x\] \*\*T1\*\*/- [ ] **T1**/; s/Status: verified/Status: implemented/' "$CH/tasks.md"
+check "case 10n (tasks still implemented, only the replay owed): next step asks the owner, not verify" "$(step)" "user re-check of phase 1, then verify 1"
+g checkout -q -- "$CH/tasks.md"
+recheck() { printf 'User re-check: 2026-12-16, run-%s at %s, verification.md at %s, %s\n' "$1" "${2:0:7}" "$VSHA" "$3" >> "$VF"; }
+recheck 1 "$CODE" 'no differences'
+gate
+check "case 10o (replay of this run): gate exits 0" "$RC" "0"
+recheck 1 "$CODE" 'E1: header missing (agent run caught it: no)'
+gate
+check "case 10p (later replay found a difference): gate exits 1" "$RC" "1"
+check "case 10p: the latest verdict counts" "$(has "$ERR" 'latest User re-check reports a difference: E1: header missing')" "yes"
+vfile "$CODE"
+recheck 1 "$CODE" 'no differences'
+echo b > "$ROOT/src/a.rs"
+g add -A && g commit -q -m fix
+NEW="$(g rev-parse HEAD)"
+cp -r "$CH/verification/phase-1/run-1" "$CH/verification/phase-1/run-2"
+sed -i "s/^Verified head: .*/Verified head: $NEW/; s#/run-1/#/run-2/#" "$VF"
+gate
+check "case 10q (replay of an older run on other code): gate exits 1" "$RC" "1"
+check "case 10q: the stale replay does not count" "$(has "$ERR" 'no User re-check line counts for run-2')" "yes"
+g reset -q --hard "$BASE"
+echo note >> "$CH/review/phase-1.md"
+g commit -q -am bookkeeping
+vfile "$(g rev-parse HEAD)" 2
+recheck 1 "$CODE" 'no differences'
+gate
+check "case 10r (older run, same code and spec): the replay carries forward" "$RC" "0"
+printf '## Drive\nsend it\n' >> "$ROOT/specs/verification.md"
+g commit -q -am instructions
+gate
+check "case 10s (instructions changed since the replay): gate exits 1" "$RC" "1"
+g reset -q --hard "$BASE"
+mv "$WORK/old-archive" "$ROOT/specs/archive/2026-01-01-old"
+
+# ---- Case 11: Tests is a required field with a focused command -------------
+
+ROOT="$WORK/tests-field"
+CH="$ROOT/specs/changes/one"
+mkdir -p "$CH"
+printf '# Spec: one\n## Examples\n### E1 One\n- Rule: r\n## Detail\n### Phase 1\n#### current/a.md | Add | A\nx\n' > "$CH/spec.md"
+one_task pending
+sed -i '/  - Tests: /d' "$CH/tasks.md"
+run
+check "case 11a (no Tests): exits 1" "$RC" "1"
+check "case 11a: names the field" "$(has "$ERR" 'T1 is missing Tests')" "yes"
+one_task pending
+sed -i 's/  - Tests: .*/  - Tests: red first, imitate tests\/a.rs/' "$CH/tasks.md"
+run
+check "case 11b (Tests without a focused command): exits 1" "$RC" "1"
+check "case 11b: names the missing command" "$(has "$ERR" 'T1 Tests names no focused `<command>`')" "yes"
+
+# ---- Case 12: an undecided decision outranks pending and implemented --------
+
+ROOT="$WORK/precedence"
+CH="$ROOT/specs/changes/one"
+HANDOFF="$CH/handoff.md"
+mkdir -p "$CH"
+printf '# Spec: one\n## Examples\n### E1 One\n- Rule: r\n## Detail\n### Phase 1\n#### current/a.md | Add | A\nx\n' > "$CH/spec.md"
+printf '# Record: one\n## Entries\n### R1 | attempt | open\n- Date: d | Task: T1\n- Tried: E1\n- Result: the spec said X, the run showed Y\n### R2 | decision | pending\n- Found: f\n- Acted: no, blocked T1\n' > "$CH/record.md"
+one_task pending
+check "case 12a (pending task a decision names): next step answers first" "$(step)" "answer decisions, then build"
+check "case 12a: the task is not runnable" "$(grep -c '^- Runnable: none$' "$HANDOFF")" "1"
+one_task implemented
+check "case 12b (implemented task a decision names): next step answers first, not verify" "$(step)" "answer decisions, then build"
+sed -i 's/^### R2 | decision | pending$/### R2 | decision | decided/' "$CH/record.md"
+one_task pending
+check "case 12c (decision answered, failure kept): build redoes the task" "$(step)" "build"
+# A mixed task (a question plus a code failure) answered "the spec is wrong":
+# the kept failure still sends it to build, never back to implemented.
+printf '# Record: one\n## Entries\n### R1 | attempt | open\n- Date: d | Task: T1\n- Attempt: brief 1, try 1, too-te\n- Result: rejected by verify, R2\n### R2 | attempt | open\n- Date: d | Task: T1\n- Tried: E1\n- Result: the spec said X, the run showed Y\n### R3 | decision | decided\n- Found: f\n- Acted: no, blocked T1\n- Answer: the spec is wrong\n- Written to: E1\n' > "$CH/record.md"
+one_task implemented
+run
+check "case 12d (spec repaired, failure kept, task set implemented): exits 1" "$RC" "1"
+check "case 12d: names the kept failure" "$(has "$ERR" 'T1 is implemented but keeps a code failure')" "yes"
+one_task pending
+check "case 12d (spec repaired, failure kept): next step is build, not verify" "$(step)" "build"
+printf -- '- Result: accepted 1234abc\n' > "$WORK/r" && sed -i '/^- Tried: E1$/r '"$WORK/r" "$CH/record.md"
+sed -i 's/^- Tried: E1$/- Attempt: brief 1, try 2, sai-hu/' "$CH/record.md"
+one_task implemented
+run
+check "case 12d (a new try was accepted after the rejection): implemented is valid" "$RC" "0"
+# Pending tasks and an unanswered decision on another task: decisions first.
+sed -i 's/^### R3 | decision | decided$/### R3 | decision | pending/; s/blocked T1$/blocked T2/' "$CH/record.md"
+{ printf 'Baseline: 4b8e2d1c9a7f3e6b5d0c2a1f8e7d6c5b4a3f2e1d\nBranch: feat/one\n## Phase 1: Only\n\n'
+  task T1 ' ' pending; task T2 ' ' 'blocked (R3)'
+  printf 'Review at phase end: E1\n'; } > "$CH/tasks.md"
+check "case 12e (T1 pending, T2 blocked by a decision): decisions first" "$(step)" "answer decisions, then build"
+check "case 12e: T1 stays runnable" "$(grep -c '^- Runnable: T1 Title of T1$' "$HANDOFF")" "1"
+
+# Two decisions on one task, answered "the code is wrong" then "the spec is
+# wrong", and the mirror order: the confirmed failure survives either way.
+rec() { printf '# Record: one\n## Entries\n### R1 | attempt | open\n- Date: d | Task: T1\n- Attempt: brief 1, try 1, too-te\n- Result: %s\n### R3 | decision | %s\n- Found: f\n- Acted: no, blocked T1\n### R4 | decision | %s\n- Found: g\n- Acted: no, blocked T1\n' "$@" > "$CH/record.md"; }
+for order in code-first spec-first; do
+  if [ "$order" = code-first ]; then rec 'rejected by verify, R3' decided pending; one_task 'blocked (R4)'
+  else rec 'accepted 1234abc' pending decided; one_task 'blocked (R3)'; fi
+  check "case 12f ($order, one answered): the other decision first" "$(step)" "answer decisions, then build"
+  rec 'rejected by verify, R3' decided decided
+  one_task pending
+  check "case 12f ($order, both answered): next step is build" "$(step)" "build"
+  one_task implemented
+  run
+  check "case 12f ($order, both answered, task set implemented): names the kept failure" "$(has "$ERR" 'T1 is implemented but keeps a code failure')" "yes"
+done
+rec 'discarded, R3' decided decided
+run
+check "case 12g (decision build raised, attempt discarded, task set implemented): exits 1" "$RC" "1"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
