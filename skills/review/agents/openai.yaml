@@ -1,0 +1,5 @@
+interface:
+  display_name: "Review"
+  short_description: "Review a verified phase, fix confirmed findings, and record the outcome for land"
+policy:
+  allow_implicit_invocation: false
