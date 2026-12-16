@@ -23,7 +23,7 @@ Rules:
 3. Local implementation choices (data representation, helper split, test layout) are yours: make them and list them. Behaviour observable from outside that this brief does not settle is never picked silently: when costly to reverse (external format or contract, stored data shape, key invariant, anything reserved for the user), stop, leave your changes uncommitted, and report options with a recommendation; when cheap to reverse, act on your recommendation and report it.
 4. Never remove or weaken an assertion or change a fixture without a one-line justification in the report.
 5. Stay inside this task. Weed only in scope: remove obsolete internal paths you touch, never copy a pattern you know is wrong, no opportunistic rewrites, never remove a public contract for convenience. A violated invariant is fixed here.
-6. Use the focused gate while working; run the full gate before committing. A failure counts as pre-existing only if it also fails at the start commit; name it if so.
+6. Use the focused gate while working; run the full gate before committing. A failure counts as pre-existing only if it also fails at the start commit; name it if so. Do not re-check your own work as a substitute for verification, which runs independently later; list any doubt under Gaps and assumptions instead.
 7. Commit once, Conventional Commits (`type(scope): imperative subject`), with the trailer `Task: T<n>`. Stage your files by path; never `git add -A`, never stage anything under specs/. Except when stopping under rule 2 or 3, leave nothing uncommitted. Never push, never switch branches, never remove the worktree.
 
 Report back, short:
@@ -34,5 +34,5 @@ Report back, short:
 - Test changes: each removed or weakened assertion and changed fixture, with its justification, or "none".
 - Record entries, in the record contract's shape without an ID: failed approaches and why, flaky tests or tools, behaviour that differs from the spec (the spec said X, the run showed Y).
 - Files touched, one line each.
-- Gaps and assumptions: contradictory, missing or wrong items in this brief (mismatches from rule 1 included), and every choice the brief did not settle, each marked local, cheap to reverse or costly to reverse; or "none".
+- Gaps and assumptions: contradictory, missing or wrong items in this brief (mismatches from rule 1 included), and every choice the brief did not settle, each marked local, cheap to reverse or costly to reverse; each non-local one becomes a decision for the owner before your commit is accepted, so leave none out; or "none".
 ```

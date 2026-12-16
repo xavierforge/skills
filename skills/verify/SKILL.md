@@ -58,6 +58,9 @@ Dispatch one fresh `kiam-tsa` with paths only: the phase's E, V and INV ids in `
 2. **Tests relied upon.** For each test an example's evidence rests on, whether its assertion could fail if the behaviour were wrong; one that could not proves nothing, and its example is `inconclusive`.
 3. **One invariant traced** across every caller that reaches it, naming the guard on each path.
 4. **One counterexample of its own choosing** against the phase's rules, run and recorded as the `counterexample` row. A test it writes for this runs in an isolated checkout (`git worktree add --detach <temp dir>/verify-<N> <Verified head>`, removed afterwards), never the main one; its patch goes to `verification/scratch/`.
+5. **Regression probe.** For each path the phase's diff touches, compare behaviour at the merge base with the default branch (the code before this phase) and at the Verified head, even where the spec is silent, each in an isolated checkout like the one above; tests miss exactly these. A difference no spec line asks for is a regression: the `counterexample` row is `failed` and names it. The paths compared go on the `Verifier:` line.
+
+Every finding cites a spec line (example, table row, invariant, Detail block) or such a regression. A concern that rests on behaviour the spec does not settle is not a failure to fix: it is reported as a question for the owner.
 
 ## Step 6. Write the phase file
 
@@ -78,7 +81,7 @@ Gate holds: every task of the phase becomes `verified`, checkbox `[x]`, with the
 - A `failed` example becomes a `record.md` entry in the example's own form: the spec said X, the run showed Y, with the evidence path (the `run-<k>/` folder, which stays on disk after later runs). When the code is wrong, it is an `attempt` entry for the task, and the task goes back to `pending` (checkbox cleared, result path appended to Evidence) so `build` picks it up with that entry. When it is not clear whether the example or the code is wrong (the example may ask for behaviour that cannot or should not hold), it is a `decision | pending` for the user, class `product behavior`, `Acted: no, blocked <T id>`, with options and a recommendation, and the task becomes `blocked (R<n>)` with the result path appended; never re-specify silently.
 - A failed re-check of an earlier, landed phase's example is a regression of this phase: the `attempt` entry goes to the task of this phase whose change touches that behaviour (when unclear, the most recently implemented task of the phase), and that task returns to `pending`. A landed phase's task is never reopened.
 - Otherwise (`inconclusive` or `blocked`) Status stays `implemented` and the result path is appended to Evidence; Evidence is append-only.
-- A failed `suite` or `counterexample` row is an `attempt` entry for the task whose change it implicates, handled like a failed example. An `inconclusive` result after the retry limit is recorded with what was tried, so the next run does not repeat it.
+- A failed `suite` or `counterexample` row is an `attempt` entry for the task whose change it implicates, handled like a failed example. A verifier question about unsettled behaviour is a `decision | pending` (`Acted: no, blocked <T id>`), never an `attempt`: a "risk" handed to an implementer as a fix regresses what works, so no code changes until the owner answers. An `inconclusive` result after the retry limit is recorded with what was tried, so the next run does not repeat it.
 
 ## Step 8. Fix the verification instructions, only on failure
 

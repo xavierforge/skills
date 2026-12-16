@@ -16,7 +16,7 @@ Report each finding as:
 - Fix: <the change you recommend, or "no recommendation">
 
 Severity: Critical is broken behaviour, data loss, a security hole or a violated invariant. Required is any other defect you can show, or a breach of a rule the project wrote down (cite the file and line). Optional is anything else: a smell, a possible simplification, a judgement call; label it as a possibility.
-A claim of wrong behaviour needs a command that shows it. Check each finding against the callers, guards and tests that reach the code before reporting it, and drop it if they rule it out. Say whether a defect predates the diff. Skip what a linter or formatter already enforces. Zero findings is a valid report; do not invent one. Order by severity. Under 500 words.
+A claim of wrong behaviour needs a command that shows it, and cites either a spec line (example, table row, invariant, Detail block) or a regression: behaviour at <fixed point> the diff changed with no spec line asking for it. A concern resting on behaviour the spec does not settle is not a defect: report it as Optional with `Fix: no recommendation` and the question the owner must answer. Check each finding against the callers, guards and tests that reach the code before reporting it, and drop it if they rule it out. Say whether a defect predates the diff. Skip what a linter or formatter already enforces. Zero findings is a valid report; do not invent one. Order by severity. Under 500 words.
 Before running anything, confirm `git status --short` is empty and `git rev-parse HEAD` is <head>. Do not edit files, and run nothing that changes a file in the working tree; list such a command (a mutation, a formatter, a generator) under `## Commands to run`, with the exact edit, and the orchestrator runs it after you return.
 ```
 
@@ -27,7 +27,7 @@ Review the diff of phase <N> of change <name>: `git diff <fixed point> <head>`, 
 
 Two axes, reported under separate headings `## Standards` and `## Spec`; do not rank one against the other.
 - Standards: does the diff follow the project's written rules (<AGENTS.md or CLAUDE.md, CONTRIBUTING.md, other paths found>), its existing structure and conventions? Code smells (duplicated logic, feature envy, mysterious names, primitive obsession, a conditional bolted onto an unrelated flow) are Optional unless a written rule forbids them; where a written rule and a smell disagree, the rule wins.
-- Spec: does the diff do what the phase's spec items say? Read specs/changes/<name>/spec.md for <E, V, INV ids> (existing invariants in specs/current/invariants.md). Report what is missing or half built, what is built wrongly (with a command), and behaviour nobody asked for. Then read the `### Phase <N>` blocks under Detail: they land in specs/current/ verbatim, so report any sentence that does not describe what the code does.
+- Spec: does the diff do what the phase's spec items say? Read specs/changes/<name>/spec.md for <E, V, INV ids> (existing invariants in specs/current/invariants.md). Report what is missing or half built, what is built wrongly (with a command), and behaviour nobody asked for. For each path the diff touches, compare behaviour at <fixed point> (in `git worktree add --detach <temp dir> <fixed point>`, removed afterwards) and <head> even where the spec is silent: a regression the tests miss is Required. Then read the `### Phase <N>` blocks under Detail: they land in specs/current/ verbatim, so report any sentence that does not describe what the code does.
 
 <shared finding format>
 ```

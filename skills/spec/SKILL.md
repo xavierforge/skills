@@ -15,7 +15,7 @@ The file formats are not restated here. Read `<skill-base>/../adopt/references/c
 - **Examples, not prose.** People skim rule lists and notice problems in examples. Each rule the user must agree to gets an example, a table row, or a counterexample; the reading layer stays short so it is actually read.
 - **One example, three uses.** The same example is read before building, turned into a test in `build`, and re-checked on the real interface in `verify`. So every example is executable: concrete input, concrete expected output, sent through the interface `specs/verification.md` describes. "Works correctly" is not an expected output.
 - **Name the proof.** A claim is only as good as where it is observed. A 200 response does not prove a parameter was dropped; the captured upstream request does.
-- **Surface, do not fill in.** A silently assumed requirement is the most expensive misunderstanding. Assumptions and open questions go to the user before the spec is final.
+- **Settle what only the owner can decide.** The spec settles what only the owner can decide and leaves to the implementer what careful reading of the code can determine; it needs no pointers to code seams. A silently assumed requirement is the most expensive misunderstanding, so assumptions and open questions go to the user before the spec is final.
 - **Look up before asking.** Questions this repo can answer go to `Explore` (the read-only lookup role, local reads only), and ones that need the web or a command go to `too-te` (the role for fully specified mechanical work, which can run commands), not to the user. The user answers only what is a choice.
 - **Read narrowly.** Load only the `current/` files the change touches, plus `glossary.md` and `current/invariants.md`. Never the whole `current/` tree, never `archive/`.
 - **What is written is what lands.** Detail blocks move into `current/` without rewording, so write them in final form now.
@@ -71,6 +71,8 @@ Under `## Detail`, write every block once, in final form, under `### Unassigned`
 - Block text never refers to an example or table by id ("follows the V1 table"): the reading layer does not land. State the actual values, as a table when the behaviour is tabular.
 
 ## Step 6. Approval gate
+
+First run the owner check of the `spec.md` contract: for each question that applies (how money, quota or counts are charged, retries and recovery included; what happens to existing data or state when a rule or option changes, mid-session included; which rule wins when two apply, and in what order; what the caller observes on each failure path; which default changes existing behaviour; what must stay unchanged), point to the example or table row that settles it, or add it as an open `Q<n>` with options and a recommendation.
 
 Tell the user exactly what to read: the Diagrams if any, the Examples, the Variations tables, the Invariants and the Open questions. The Detail layer need not be read; it restates the same behaviour in final form for later agents and lands verbatim.
 

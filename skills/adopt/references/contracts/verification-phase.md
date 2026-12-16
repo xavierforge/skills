@@ -26,7 +26,7 @@ When done: paste back the output of steps <n>; on failure also attach <what>.
 | --- | --- | --- | --- |
 | suite | n/a | <result> | verification/phase-<N>/run-<k>/suite.txt |
 | counterexample | <yes, no, n/a> | <result> | <what was tried>, verification/phase-<N>/run-<k>/<file> |
-Verifier: invariant <INV id> traced through <callers>; tests that could not fail: <names, or none>
+Verifier: invariant <INV id> traced through <callers>; tests that could not fail: <names, or none>; regression probe: <paths compared with the code before this phase>
 `````
 Example:
 `````markdown
@@ -76,7 +76,7 @@ When done: paste back steps 2 to 4; on failure also attach the trace file.
 | E2 | no | inconclusive | verification/phase-1/run-2/e2.txt |
 | suite | n/a | passed | verification/phase-1/run-2/suite.txt |
 | counterexample | yes | passed | `temperature` and `top_k` together, both listed, verification/phase-1/run-2/cx1.txt |
-Verifier: invariant INV-1 traced through the chat and tool-call handlers; tests that could not fail: none
+Verifier: invariant INV-1 traced through the chat and tool-call handlers; tests that could not fail: none; regression probe: src/adapters/anthropic.rs, src/trace.rs
 `````
 Rules:
 - Result is one of `passed` (ran against the declared environment, matched), `failed` (ran, contradicted), `blocked` (missing key or authorization; other checks still run, remaining steps are left for the user), `inconclusive` (ran, but cannot prove the claim).
@@ -91,4 +91,5 @@ Rules:
 - The gate (`verify` Step 7, re-checked by `land` from this file; a missing row fails it): a `passed` row for every E, V and INV id in the phase's tasks' `Covers` and its `Review at phase end:` line, `passed` `suite` and `counterexample` rows, and, while the flow is in first use (`specs/archive/` holds no change yet), a `User re-check:` line ending `no differences`.
 - Steps have no blanks to fill and are self-contained: they launch their own instance, check it is ready and is this build, read every observation point the example names (filtered only by this run's own request id, never by field, so status and trace stay visible; a launched service's PID is captured from the service itself, not from a compound command), and end with teardown. The agent's cleanup stops only its own instance and leaves everything the steps use in place.
 - Evidence files go in `verification/phase-<N>/run-<k>/`, where `k` counts the runs of that phase, redacted, committed; scratch goes in `verification/scratch/`, which is git-ignored. Results shows the latest run; an earlier failing run stays on disk and the `record.md` entry that reported it points to its folder.
+- A verifier finding cites a spec line (example, table row, invariant, Detail block) or a regression: behaviour of a path the phase touched that differs from the merge base with the default branch with no spec line asking for it. The verifier probes those paths even where the spec is silent; a regression fails the `counterexample` row. A concern resting on behaviour the spec does not settle is a `decision` entry for the owner, never an `attempt`, and no code changes until it is answered.
 - `Change kind` only distinguishes the two; a `performance claim` is an experiment conclusion that passing tests cannot prove.

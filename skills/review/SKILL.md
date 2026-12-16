@@ -52,7 +52,7 @@ Record `git rev-parse HEAD` as the round-1 head. Dispatch two fresh `kiam-tsa` r
 ## Step 4. Confirm every finding
 
 1. After every reviewer has returned, write one script with every command the reviewers cite or listed to run (each tree-changing one restores the files it changed before the next runs) and dispatch `too-te` to run it at the round-1 head, in order, and report each result in one line. A proposed mutation that stays green is a Required finding naming the missing test. Same failure: Evidence `reproduced`. No failure: Evidence `not reproduced`, severity drops to `Optional`, and the finding is kept with the reason, because a silently dropped finding hides the reviewer's miss.
-2. A finding without a command is confirmed by reading its cited lines (both ends, rule and hunk) yourself or through `Explore`. A claim of wrong behaviour without a command cannot be Critical or Required.
+2. A finding without a command is confirmed by reading its cited lines (both ends, rule and hunk) yourself or through `Explore`. A claim of wrong behaviour without a command cannot be Critical or Required, and neither can one that cites no spec line (example, table row, invariant, Detail block) and no regression against the fixed point: that one rests on behaviour the spec does not settle and is asked (Step 6).
 3. A command that cannot run here (missing toolchain, offline) keeps the finding as reported and notes `not run (<reason>)` in Evidence.
 
 ## Step 5. Repetition
@@ -69,8 +69,9 @@ Before filing, compare each confirmed finding with the `Finding` lines of earlie
 | Speculative improvement, new abstraction without a present use (`Optional`) | `dismissed`, or `deferred (D<n>)` with a concrete `Revisit when` |
 | Fix would change expected behaviour (any severity) | ask |
 | Blocking finding with `Fix: no recommendation` | ask |
+| Rests on behaviour the spec does not settle, no regression (any severity) | ask; no code changes until answered |
 
-The user is asked in only those two cases. Each question becomes a `decision | pending` entry in `record.md` per its contract: Class `product behavior`, Found in example form (the spec said X, the code does Y), options, your recommendation, `Acted: no, blocked landing of phase <N>`. The finding's status is `asked (R<n>)`. A violated invariant is never asked about; only relaxing one is.
+The user is asked in only those three cases; a "risk" with neither a spec line nor a regression is never handed to a fix agent, since such fixes break what works. Each question becomes a `decision | pending` entry in `record.md` per its contract: Class `product behavior`, Found in example form (the spec said X, the code does Y), options, your recommendation, `Acted: no, blocked landing of phase <N>`. The finding's status is `asked (R<n>)`. A violated invariant is never asked about; only relaxing one is.
 
 ## Step 7. Fix in small batches
 
