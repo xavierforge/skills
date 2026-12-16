@@ -33,7 +33,7 @@ If neither fits (no repeated finding exists, and the user did not ask for a mile
 1. Identify the main harness's family, then pick a reviewer from the other family. Two ways to reach it, in this order:
    - **Roster**: a role whose rendering runs in the other family and that this harness can dispatch. In the stock roster each harness's roles run in that harness's own family, so this usually does not apply.
    - **Command-line tool**: the other vendor's agent CLI, run non-interactively from the repo root in a read-only sandbox, with the brief as its prompt and its final message written to a file outside the repo.
-2. Repeated mistake mode uses that family's ordinary review tier. Milestone weeding uses its strongest model at its highest reasoning effort: take the model the other family's rendering of `sai-hu` (the judgment-heavy role) pins in the roster, and pass it explicitly, since an unpinned call inherits whatever the CLI defaults to.
+2. Both modes use the other family's ordinary review setting: pass no model or effort override. This session runs in its own model; lookups go to `Explore`.
 3. Run a one-line smoke prompt first. If the CLI is missing, not logged in, rate limited or refuses the model, stop and report exactly what failed and the command tried. Do not substitute a main-family agent; the run is only worth its cost because the family differs.
 
 ## Step 3. Brief and report
@@ -62,7 +62,7 @@ The brief names paths and asks questions; it never pastes file contents, because
 - `Check`: for a new check, the exact command and how to make it fail on the original mistake (the commit before the fix, or a minimal fixture).
 - `Behaviour change`: yes or no, and the trade-off if any.
 
-When the report returns, verify every evidence pointer exists (dispatch `Explore` for more than a handful). Drop a finding whose evidence does not hold, and say so.
+When the report returns, verify every evidence pointer exists: file pointers through `Explore` when there are more than a handful, commit shas with `git cat-file -e` here, since `Explore` cannot run commands. Drop a finding whose evidence does not hold, and say so.
 
 ## Step 4. Order of prevention
 
@@ -84,7 +84,7 @@ Then stop and wait. Do not touch code, tests, instruction files or `deferred.md`
 
 ## Step 6. Carry out the ruling
 
-1. **Accepted, small and mechanical** (fully specified, a few files, no design choice left): dispatch `too-te` (the role for fully specified mechanical work) on a `<type>/<kebab-case-description>` branch, with the exact files, the change, the check's failing and passing commands, and the instruction to commit the fix with its check in one commit and not push.
+1. **Accepted, small and mechanical** (fully specified, a few files, no design choice left): dispatch `too-te` (the default implementer role, for one fully specified task) on a `<type>/<kebab-case-description>` branch, with the exact files, the change, the check's failing and passing commands, and the instruction to commit the fix with its check in one commit and not push.
 2. **Accepted, anything larger**: it becomes a change through the normal flow. Write a one-paragraph seed (finding, evidence, chosen prevention) for `design`, or for `spec` when the approach is already settled.
 3. **Prove every new check.** Before a check counts as accepted, run it on the original mistake (a throwaway worktree at the commit before the fix, or a minimal fixture) and see it fail, then run it on the current tree and see it pass. A check that cannot be made to fail is not added; report it back to the user as unproven.
 4. **Update `specs/deferred.md`** per its contract, editing only the status word and `Resolved`: `done` with the commit sha once the fix is committed; `dropped` with the reason for rejected items and for entries the sweep found obsolete. Entries whose fix goes through a change stay `open` until it lands. Backlog items keep their entry, or get a new `D<n>` entry with a concrete `Revisit when`.
