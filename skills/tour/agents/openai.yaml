@@ -1,0 +1,5 @@
+interface:
+  display_name: "Tour"
+  short_description: "Write a picture-first tour of a reviewed phase for the owner"
+policy:
+  allow_implicit_invocation: false
