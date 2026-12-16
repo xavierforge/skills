@@ -4,23 +4,54 @@
 
 ## Why this exists
 
-In short: when most Skills in this repo hand out work, they get better results
-by dispatching to three custom sub-agents:
+In short: when the Skills in this repo hand out work, they dispatch to four
+custom sub-agents, each pinned to a model tier:
 
-- **`explore` (read-only recon)**: finds files, traces code, and works out
-  "where is this and how does it work". Its conclusions come with file and
-  line numbers (file:line citations), and it never touches the code.
-- **`too-te` (mechanical execution)**: handles tasks that are already fully
-  specified, such as bulk edits, checklist-driven review, or data extraction,
-  provided it is given an explicit goal, scope, and done-criteria.
-- **`sai-hu` (main implementer)**: work that needs judgment goes here! That
-  covers new features, bug fixes, refactors, and any hard problem `too-te`
-  has stalled on twice in a row.
+| Role | Tier | Job |
+|---|---|---|
+| `Explore` (read-only recon) | smallest | Local lookups: files, symbols, sweeps. Conclusions come with file:line citations; it never touches the code and has no web or shell access. |
+| `too-te` (apprentice) | smallest | The default implementer: one task from a complete brief, local implementation choices made freely and reported. Also mechanical runs: test runs, bulk edits, data extraction, web lookups, cloning and small experiments. |
+| `sai-hu` (master) | mid-small | The second attempt after a failed `too-te` attempt, integration across tasks, diagnosis of failures, and the first choice for migrations and genuinely concurrent state transitions. |
+| `kiam-tsa` (inspector) | middle | The independent verifier and reviewer: reads and runs anything, writes only its own verification and review files and scratch tests, never edits source. |
 
 The point of this setup: a `SKILL.md` only ever names roles, so later swaps of
 model or platform never touch a written `SKILL.md`. `agents/claude/` and
 `agents/codex/` are just this contract implemented on each platform; the core
 rules are identical, only the config format differs.
+
+## Routing
+
+- **Lookups**: reading this repo or this machine goes to `Explore`; anything
+  that needs the network or a shell (web search, docs fetch, cloning a
+  library, a small experiment) goes to `too-te`.
+- **Implementation, two attempts**: every task gets at most two attempts, one
+  per tier. Attempt 1 goes to `too-te`; if it fails, attempt 2 goes to a fresh
+  `sai-hu` together with the first report and the failure evidence. A task
+  marked as a migration or a concurrent state transition starts at `sai-hu`.
+  When a failure shows the brief lacked information, it goes back to planning
+  instead of to a second attempt.
+- **No automatic escalation to the top tier**: when `sai-hu` also fails, the
+  task stops and goes to the user as a recorded decision. A stronger model is
+  used only when the user decides it.
+- **Independent verification**: `kiam-tsa` never verifies its own work and
+  never trusts a summary, a worker's or a script's; it opens the decisive
+  evidence itself, judges whether each relied-upon assertion could fail,
+  traces one invariant across callers and tries one counterexample of its
+  own. Each verification or review pass is a fresh `kiam-tsa` that did not
+  build or verify the same phase.
+- **Sessions**: planning (`design`, `spec`, `plan`) runs in the main session
+  on the top tier, since its mistakes cost the most downstream. `build`,
+  `verify`, `review` and `land` mostly dispatch and read reports, so the
+  session itself can run on a middle model.
+
+## Choosing tiers
+
+The pins are a starting point, not a measurement: small experiments with
+complete briefs showed the smallest tier solving whole features, while real
+work with incomplete specs and traps is still being measured. To change a
+role's tier, edit one line: `model:` in the role's `agents/claude/*.md`
+frontmatter, or `model` and `model_reasoning_effort` in its
+`agents/codex/*.toml`. No `SKILL.md` changes.
 
 ## Installation
 
@@ -67,41 +98,42 @@ routing in a global CLAUDE.md or AGENTS.md. Write one line in a script,
   actually summons a role; just naming a task or subagent after a role does
   nothing.
 
-Whoever dispatches, `too-te` and `sai-hu` work the same way on the worker
-side: they never ask a person and never wait for a reply, since a leaf has no
-one to answer it. They finish, or end the run with a report, stopping only for
-a failing check or an irreversible action the brief did not authorize. Every
-final message ends with an `Assumptions` heading (or `none`), which the
-dispatcher records; in this repo's pipeline those become `[assumed]` lines in
-the change's `decisions.md`.
+Whoever dispatches, every role is a leaf: it never asks a person, never waits
+for a reply and never delegates further. It finishes, or ends the run with a
+report, stopping only for a failing check, a choice its brief marks as costly
+to reverse, or an irreversible action the brief did not authorize. Implementer
+reports end with a `Gaps and assumptions` heading (or `none`): every mismatch
+with the brief and every choice the brief did not settle, marked local, cheap
+to reverse or costly to reverse. The dispatcher reads it before accepting the
+work and records it in the change's record.
 
 ## Known platform differences (Codex degraded mode)
 
 No sugarcoating here: Codex's config cannot yet reach full parity with Claude
 Code:
 
-- **No hard turn ceiling**: `too-te` has `maxTurns: 100` as a forced brake on
-  the Claude Code side, but Codex has no such feature, so "100 turns" can
-  only be written into the prompt as self-restraint; the system will not cut
-  the line for us. The fallback is the contract's wind-down rule: as the
-  budget runs low, it must stop itself at a clean breakpoint and report its
-  progress as a breakpoint write-up.
+- **No hard turn ceiling**: `too-te` has `maxTurns: 80` as a forced brake on
+  the Claude Code side, but Codex has no such feature, so the budget can only
+  be written into the prompt as self-restraint; the system will not cut the
+  line for us. The fallback is the contract's rule to stop early and report
+  what is done, the next step and where the work sits.
 - **No precise tool restriction (Tool Blocklist)**: Claude Code can pin roles
   down to leaf nodes in config (`disallowedTools: Agent, Workflow` on
-  `too-te` and `sai-hu`) or restrict `explore` to reading. Codex currently
-  has no such denylist mechanism. That said, testing shows subagents spawned
-  on the current version cannot reach any multi-agent tools in the first
-  place, so "no further delegation" is natively guaranteed for now; the
-  `[agents] enabled = false` and written rules in the Codex rendering are
-  insurance against a future release opening up nested spawning. What truly
-  stays on the honor system is the finer tool restriction, such as requiring
-  `explore` to use only read tools, which has no counterpart in Codex.
+  `too-te` and `sai-hu`), restrict `Explore` to reading, and withhold Edit
+  from `kiam-tsa`. Codex currently has no such denylist mechanism. That said,
+  testing shows subagents spawned on the current version cannot reach any
+  multi-agent tools in the first place, so "no further delegation" is
+  natively guaranteed for now; the `[agents] enabled = false` and written
+  rules in the Codex rendering are insurance against a future release
+  opening up nested spawning. What truly stays on the honor system is the
+  finer tool restriction, such as requiring `explore` to use only read tools,
+  which has no counterpart in Codex.
 - **Coarser sandbox permissions**: Codex's sandbox is a three-way switch
   (read-only, workspace-write, danger-full-access); we set `explore` to
-  read-only and the other two to write. Compared with Claude Code's ability
-  to restrict specific tools directly, that is still a gap; moreover, the
-  sandbox governs filesystem and execution permissions, not which tools a
-  role actually reaches for.
+  read-only and the other three to write. `kiam-tsa` needs write to run
+  builds and save its reports, so its no-source-edit rule is prompt-only on
+  Codex. Even on Claude Code it is only partly enforced: without Edit it
+  cannot patch a file in place, but Write and Bash can still change any file.
 
 To sum up, this repo provides basic dual-platform support. If you need
 hardened safety guarantees (such as a strict forced stop or tool lockdown),
