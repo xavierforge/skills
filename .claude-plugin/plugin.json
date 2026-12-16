@@ -1,7 +1,7 @@
 {
   "name": "xavierforge-skills",
   "version": "0.1.0",
-  "description": "A disciplined agent delivery pipeline from spec to merged PR, with role-tiered dispatch, layered review gates, and eval-measured skills (begin, section, factory, preflight, land, cross-check, spec-viewer, vibe-diff), plus a grill front door and a retro learning loop; works best on an OpenSpec project, most skills also run standalone.",
+  "description": "A spec-first development flow for coding agents (adopt, design, spec, plan, build, verify, review, tour, land, retro): one phase per pull request, a living spec kept in plain Markdown by two standard-library scripts, role-tiered dispatch and a spec viewer; also ships the previous OpenSpec-based pipeline (grill, begin, factory, section, cross-check, vibe-diff, preflight, land-old, retro-old).",
   "author": {
     "name": "Xavier Yen"
   },
@@ -9,7 +9,8 @@
   "repository": "https://github.com/xavierforge/skills",
   "license": "MIT",
   "keywords": [
-    "openspec",
+    "spec-first",
+    "living-spec",
     "skills",
     "claude-code",
     "workflow",
@@ -17,15 +18,25 @@
     "tdd"
   ],
   "skills": [
+    "./skills/adopt",
+    "./skills/design",
+    "./skills/spec",
+    "./skills/plan",
+    "./skills/build",
+    "./skills/verify",
+    "./skills/review",
+    "./skills/tour",
+    "./skills/land",
+    "./skills/retro",
+    "./skills/spec-viewer",
     "./skills/begin",
     "./skills/cross-check",
     "./skills/factory",
     "./skills/grill",
-    "./skills/land",
+    "./skills/land-old",
     "./skills/preflight",
-    "./skills/retro",
+    "./skills/retro-old",
     "./skills/section",
-    "./skills/spec-viewer",
     "./skills/vibe-diff"
   ]
 }

@@ -3,15 +3,16 @@
   "owner": {
     "name": "Xavier Yen"
   },
-  "description": "Xavier's agent delivery pipeline, from spec to merged PR, as an installable Claude Code plugin.",
+  "description": "Xavier's spec-first development flow for coding agents, one phase per pull request with a living spec, as an installable Claude Code plugin.",
   "plugins": [
     {
       "name": "xavierforge-skills",
       "source": "./",
-      "description": "A disciplined agent delivery pipeline from spec to merged PR, best on an OpenSpec project, most skills also run standalone.",
+      "description": "A spec-first development flow (adopt, design, spec, plan, build, verify, review, tour, land, retro) with a living spec kept by two standard-library scripts; also ships the previous OpenSpec-based pipeline.",
       "category": "workflow",
       "keywords": [
-        "openspec",
+        "spec-first",
+        "living-spec",
         "skills",
         "workflow",
         "code-review"
