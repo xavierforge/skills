@@ -1,0 +1,5 @@
+interface:
+  display_name: "Verify"
+  short_description: "Prove a phase's examples on the real interface and hand the user re-check steps"
+policy:
+  allow_implicit_invocation: false
