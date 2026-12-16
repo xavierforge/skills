@@ -1,0 +1,5 @@
+interface:
+  display_name: "Plan"
+  short_description: "Break an approved spec into phases and tasks, with the one approval build runs on"
+policy:
+  allow_implicit_invocation: false
