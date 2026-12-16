@@ -1,5 +1,0 @@
-interface:
-  display_name: "Retro"
-  short_description: "Trace repeated mistakes and weed the repo through another model family"
-policy:
-  allow_implicit_invocation: false

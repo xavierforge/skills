@@ -51,7 +51,7 @@ announced when the skill is invoked); never assume an install location such as
 `~/.claude/skills/`:
 
 ```
-<skill-base>/../land/scripts/sync-base.sh
+<skill-base>/../land-old/scripts/sync-base.sh
 ```
 
 It is pure git (no gh needed) and owns the mechanical half of this step: detect

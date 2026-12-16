@@ -6,7 +6,7 @@
 # same way, so that logic lives here once instead of drifting between two skills.
 #
 # The begin skill reaches this file as a sibling
-# (<begin-skill-base>/../land/scripts/sync-base.sh); the canonical copy lives
+# (<begin-skill-base>/../land-old/scripts/sync-base.sh); the canonical copy lives
 # here and only here.
 #
 # Usage: sync-base.sh

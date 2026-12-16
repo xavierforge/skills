@@ -1,140 +1,105 @@
 ---
 name: retro
-description: Learning loop for the delivery pipeline that turns a repeated mistake into enforced structure instead of more prose. Gathers evidence from a landed change's artifacts, records every occurrence in a tracked lessons ledger, and for a mistake class seen twice proposes the strongest enforcer that can hold it, applying only what the user approves. Run manually as /retro after /land, or when the same mistake happened again; works in any repo, with or without OpenSpec.
+description: Weeds the repo through a reviewer from a different model family than the main harness, either tracing why a repeated review finding keeps recurring and proposing structural prevention, or sweeping the deferred list and cross-module structure when a stretch of work is finished. Changes nothing until the user rules on each proposal. Run manually after a review marks a finding as repeated, or when a milestone is done.
 disable-model-invocation: true
 ---
 
-# /retro: turn repeated mistakes into structure
+# /retro: stop repeated mistakes and weed the repo
 
-A lesson written as one more sentence of prose gets re-learned; a lesson turned into a script, a check, or a test stays learned. This skill exists to make that conversion, and to refuse it when the evidence is thin, so the rule files every later session loads only grow when something actually recurred.
+A bad pattern left in the repo gets copied by the next agent that reads it, so weeding cannot wait for a cleanup day. This skill covers the two weeding moments that need a fresh pair of eyes: a mistake class that review caught more than once, and the cross-module drift that no single diff shows. It is the last skill of the set (`adopt`, `design`, `spec`, `plan`, `build`, `verify`, `review`, `land`, `retro`).
 
-## Hard gates
+The file formats are not restated here. Read `<skill-base>/../adopt/references/contracts/README.md` first, then `deferred.md` (the deferred list and which fields this skill may edit), `review-phase.md` (review findings and their `Repeated:` field) and `record.md` (the run log of a change). When this skill and a contract disagree, the contract wins.
 
-These are the places an agent is tempted to cut a corner. Each one is absolute.
+## Principles
 
-- **No evidence, no candidate.** A lesson with no artifact or transcript line behind it is dropped, however plausible it sounds; a remembered mistake is a guess.
-- **A first occurrence is recorded and nothing else happens.** No proposal, no rule, no "just a small note" in a skill. One occurrence is an incident; two make a class worth enforcing.
-- **Prose is the last rung.** Writing a sentence when a script, check, or test could hold the lesson is the failure this skill exists to stop; every prose item names each higher rung and why it cannot hold.
-- **Nothing is applied before the user approves.** This skill edits the rules every later session loads; the only pre-approval write is occurrence lines in the lessons ledger.
-- **A check never seen failing is unproven.** A check that was never run against the original mistake may be checking nothing.
-- **Never edit an installed copy** (plugin caches, `~/.claude/skills`, `~/.codex`): it is overwritten on the next install and diverges from its source.
+- **Another family does the analysis.** A reviewer from a different family than the main harness sees what the main family systematically misses; the main family reviewing its own output repeats its own blind spots. Never fall back silently to the main family.
+- **Evidence first.** Every finding and every proposal points at a file and line, a commit, or a review finding. A mistake remembered from the session or claimed without a pointer is a lead to check, not evidence.
+- **Prevent by structure, document last.** Prose is the only enforcer nothing fails on; an agent that skips it gets no error. The order is in Step 4.
+- **A check never seen failing is unproven.** A new check counts only after it has failed on the original mistake; otherwise it may be checking nothing.
+- **Nothing changes before the user rules.** This skill proposes; the user accepts, rejects or backlogs each item. The only writes come after that ruling.
+- **Keep this session small.** The orchestrating session writes a brief of paths, not pasted content, and reads back a structured report. Lookups go to `Explore` (the read-only lookup role).
 
-## The lessons ledger
+## Step 1. Choose the mode
 
-`docs/lessons.md` at the repo root, a tracked file, created on first use with a one-line `# Lessons ledger` heading. It lives outside any change directory because recurrence is counted across changes, and change directories get archived. One line per observed occurrence or ruling:
+Take the mode from the argument (`repeated` or `milestone`) or from what the user asks.
 
-```text
-- 2026-11-26 [seen] leftover-debug-output: print() left in src/cli.py, removed after review (evidence: .review/feat-cli-json/review-verdict.json)
-- 2026-12-03 [seen] leftover-debug-output: dbg! left in src/loader.rs (evidence: commit 3f2a9c1)
-- 2026-12-04 [acted] leftover-debug-output: rung b, diff-scan core pattern, proven failing (supersedes: 2026-12-03 [seen])
+- **Repeated mistake**: a `review/phase-<N>.md` has a finding with `Repeated: yes`. Take the change and finding IDs from the user, or from the latest review file with such a finding.
+- **Milestone weeding**: a stretch of work is finished (several changes landed, a release, the end of a project phase). The scope is the whole repo.
+
+If neither fits (no repeated finding exists, and the user did not ask for a milestone sweep), say so and stop.
+
+## Step 2. Reach the other-family reviewer
+
+1. Identify the main harness's family, then pick a reviewer from the other family. Two ways to reach it, in this order:
+   - **Roster**: a role whose rendering runs in the other family and that this harness can dispatch. In the stock roster each harness's roles run in that harness's own family, so this usually does not apply.
+   - **Command-line tool**: the other vendor's agent CLI, run non-interactively from the repo root in a read-only sandbox, with the brief as its prompt and its final message written to a file outside the repo.
+2. Repeated mistake mode uses that family's ordinary review tier. Milestone weeding uses its strongest model at its highest reasoning effort: take the model the other family's rendering of `sai-hu` (the judgment-heavy role) pins in the roster, and pass it explicitly, since an unpinned call inherits whatever the CLI defaults to.
+3. Run a one-line smoke prompt first. If the CLI is missing, not logged in, rate limited or refuses the model, stop and report exactly what failed and the command tried. Do not substitute a main-family agent; the run is only worth its cost because the family differs.
+
+## Step 3. Brief and report
+
+The brief names paths and asks questions; it never pastes file contents, because the reviewer reads the repo itself and pasted excerpts bias it toward what the orchestrator already saw.
+
+**Repeated mistake brief**:
+
+1. The repeated finding: its file path and `F<n>` ID.
+2. Where to find earlier occurrences: every `specs/changes/*/review/phase-*.md` and `specs/archive/*/review/phase-*.md`, `specs/deferred.md`, the `record.md` of each change involved, and the commits that fixed each occurrence (`git log` over the files the findings cite).
+3. The questions: which earlier findings and deferred entries belong to the same class; why the class recurs (what in the code, its examples or its instructions invites the wrong form); which prevention stops it, at the highest level of Step 4 that can hold.
+
+**Milestone weeding brief**:
+
+1. Start from the `open` entries of `specs/deferred.md`: for each, is it still real, did it grow, was it fixed in passing, does its `Revisit when` now hold. Starting here is cheaper and better aimed than a blank scan; most of what a sweep finds was already seen once and deferred.
+2. Then look across modules for what a single diff cannot show: architecture drift from `specs/current/decisions.md` and the domain specs, accumulated exceptions and special cases, duplicated patterns that should have one owner, old internal paths still being copied.
+3. `specs/current/invariants.md` and the project's agent instruction file, so findings are judged against the rules the project already holds.
+
+**Report shape**, required in the brief for both modes. One block per finding, ranked by impact:
+
+- `Finding`: one sentence naming the class, not the instance.
+- `Evidence`: `file:line` pointers, finding IDs, deferred IDs or commit shas; at least one per finding.
+- `Deferred`: the `D<n>` entries it covers, or `none`.
+- `Cause` (repeated mode): why it recurs.
+- `Prevention`: the level from Step 4, the concrete change, and one clause per higher level saying why it cannot hold.
+- `Check`: for a new check, the exact command and how to make it fail on the original mistake (the commit before the fix, or a minimal fixture).
+- `Behaviour change`: yes or no, and the trade-off if any.
+
+When the report returns, verify every evidence pointer exists (dispatch `Explore` for more than a handful). Drop a finding whose evidence does not hold, and say so.
+
+## Step 4. Order of prevention
+
+Prefer the highest level that can actually hold the class:
+
+1. **Architecture** that makes the wrong form impossible to write: one owner per piece of state, one supported way per task, internals hidden so the wrong import fails, hand-synced lists replaced by one source of truth, old ways deleted so no agent copies them.
+2. **Types** so the bad state cannot be constructed.
+3. **Lint or CI check** whose error names the file, type or function to use instead. When the pattern is already common, fail only on new occurrences.
+4. **Behavioural test** that reproduces the mistake through the behaviour, not the internals.
+5. **Documentation or an agent rule**, last, only for judgment that cannot be checked mechanically.
+
+Deleting an old interface once its callers have moved applies only to internal interfaces. An external compatibility contract (a public API, wire format, stored data shape, config key) stays until the user decides to break it.
+
+## Step 5. Propose, then stop
+
+Present one short list, ranked, each item with its finding, evidence, prevention level, the change, the covered `D<n>` entries, and a recommendation (accept, reject or backlog, with one clause why). Mark items that change behaviour or need a trade-off as the user's decision, with the options; propose the rest with a recommendation the user can confirm in bulk.
+
+Then stop and wait. Do not touch code, tests, instruction files or `deferred.md` before the user rules on each item. Sort the ruled items into **Accepted**, **Rejected** (with the reason) and **Backlog** (real but not now, with what it waits on).
+
+## Step 6. Carry out the ruling
+
+1. **Accepted, small and mechanical** (fully specified, a few files, no design choice left): dispatch `too-te` (the role for fully specified mechanical work) on a `<type>/<kebab-case-description>` branch, with the exact files, the change, the check's failing and passing commands, and the instruction to commit the fix with its check in one commit and not push.
+2. **Accepted, anything larger**: it becomes a change through the normal flow. Write a one-paragraph seed (finding, evidence, chosen prevention) for `design`, or for `spec` when the approach is already settled.
+3. **Prove every new check.** Before a check counts as accepted, run it on the original mistake (a throwaway worktree at the commit before the fix, or a minimal fixture) and see it fail, then run it on the current tree and see it pass. A check that cannot be made to fail is not added; report it back to the user as unproven.
+4. **Update `specs/deferred.md`** per its contract, editing only the status word and `Resolved`: `done` with the commit sha once the fix is committed; `dropped` with the reason for rejected items and for entries the sweep found obsolete. Entries whose fix goes through a change stay `open` until it lands. Backlog items keep their entry, or get a new `D<n>` entry with a concrete `Revisit when`.
+5. **Record enforced rules.** For each rule that gained an enforcer, add or update a row in a `## Rule enforcement` table in the project's agent instruction file (`AGENTS.md`, or `CLAUDE.md` when only that exists), outside the `<!-- dev-flow:begin -->` block, since `adopt` replaces that block whole:
+
+```markdown
+| Rule | Enforced by |
+| --- | --- |
+| Adapters never keep their own unsupported-parameter list | `params::unsupported()` is the only source; `scripts/lint-params.sh` fails on a local list |
 ```
 
-- Tags: `[seen]` (one occurrence), `[acted]` (an approved enforcer was applied), `[rejected]` (a filter or the user turned it down, with the reason), `[backlog]` (real and recurring, enforcer not buildable now, with what blocks it).
-- The class is a kebab-case slug naming the kind of error, not the instance. Before minting a new slug, read every existing slug and reuse one that fits; a near-duplicate slug silently resets the count to one.
-- The evidence field names one artifact: a repo path, a commit SHA, a PR URL, or `session` followed by the quoted transcript line when the session is the only evidence.
-- Append only. A changed status is a new line that names what it supersedes, never an edit, so the history of a class stays readable.
-- The occurrence count of a class is its number of `[seen]` lines. A `[seen]` dated after an `[acted]` means the enforcer leaked: the class goes straight to Step 5 as a failed enforcer, and the new rung must sit at or above the old one.
+An existing row is updated in place when its enforcer moves up a level. A rule whose mistake can no longer be written loses its row.
 
-## Step 1. Resolve the change and its artifact directory
+This skill never pushes. The `deferred.md` and rule table edits stay uncommitted for the user; say where each accepted item now sits.
 
-Take the change from the user's words: the branch or change just landed, or the mistake they say happened again. If neither names one, use the most recently merged branch (`git log --merges -1` on the default branch) and say which you picked.
+## Hand off
 
-Resolve the artifact directory with the **artifact directory rule** the neighbor skills share: the single active change under `openspec/changes/` (excluding `archive/`) when exactly one exists; otherwise `.review/<slug>/` at the repo root, where `<slug>` is the branch name with `/` turned into `-`. A change already landed is often archived, so when that rule finds nothing for it, also look under `openspec/changes/archive/*<name>/`. With no `openspec/` directory at all, the `.review/<slug>/` tier is the only one, and git history plus the PR carry the rest.
-
-Done when you have named the change, the artifact directory (or stated that none exists), and the commit range (`<base>..<branch tip>`, or the merge commit's parents).
-
-## Step 2. Gather evidence, artifacts first
-
-Read the durable record before the session, because the session's memory of what went wrong is the least reliable source here:
-
-1. `decisions.md` in the artifact directory: `[caveat]`, `[reversal→*]`, and `[included]` lines are rulings that cost a round, and so is an `[assumed]` line the user later overturned, since that call had to be redone.
-2. `review-verdict.json` and `diff-review.json` there: every finding with `actioned: true` was a mistake that reached review.
-3. Preflight's closing status lines, read from `preflight-status.md` in the artifact directory first, and `/land`'s reconciliation lines, found in the PR body's Testing and Notes sections (`gh pr view <n> --json body` when `gh` is available): `not run` and `pending` lines are skipped layers.
-4. The branch's corrective commits: `fixup!`/`squash!` subjects and review-driven fixes in the commit range. After `/land` autosquashes they are gone from the log, so also read the PR's review threads and `git reflog` for the branch when it still exists.
-5. The session, last: a tool output or exchange in this session that shows the mistake happening, quoted verbatim. A user saying a mistake happened is a pointer to go find its evidence, not the evidence itself.
-
-Each candidate is one sentence naming what went wrong, plus the one artifact that shows it.
-
-Done when every candidate carries an evidence pointer, and every lesson you considered but could not point to is listed as dropped for lack of evidence.
-
-## Step 3. Group into classes and record occurrences
-
-Group candidates by the kind of error, matching existing ledger slugs first (the ledger section's rule). Several candidates of one class in the same change count as one occurrence, since one change repeating a slip is one lapse.
-
-Append one `[seen]` line per class occurrence to the ledger now, without asking: occurrence lines are observations, not rules, and recording them is what makes "twice" checkable next session. When the user says a mistake happened before and points at an artifact for that earlier time (a commit, a history entry, an old PR), record that occurrence too, dated by its artifact; a claim of "before" with no artifact stays unrecorded.
-
-Done when the ledger carries one new `[seen]` line per class occurrence this run found, and no other line was changed.
-
-## Step 4. Filter
-
-Apply both filters and report what each removed, class by class:
-
-- **Recurrence**: a class with one `[seen]` line stops here. Report it as recorded, first occurrence. Do not propose anything for it, not even prose.
-- **Durability**: keep a class only if it will still hold in six months (not tied to one file, one dependency version, or a migration already finished) and is not already enforced. Check "already enforced" mechanically: the rule-to-enforcer table (Step 8), the repo's scripts, CI workflows, lint config, and eval cases. A class whose only enforcer is prose that it recurred through is not enforced; that is the signal to climb the ladder. A class removed here gets a `[rejected]` ledger line with the reason.
-
-Done when every class is either removed with a stated filter and reason, or passed to Step 5.
-
-## Step 5. Choose the rung
-
-For each surviving class, pick the highest rung that can actually hold it, and justify each rung above the chosen one in one clause:
-
-- **(a) Structure** removes the possibility: a script owns the step, an artifact is generated instead of hand-written, a template field forces the value.
-- **(b) Mechanical check** fails loudly: a lint rule, a CI check, a gate command, a schema, a scan pattern.
-- **(c) Test or eval case** reproduces the mistake.
-- **(d) Prose** in a skill, AGENTS.md, or CLAUDE.md. Last resort only; "a check is more work" is not a clause that justifies skipping rung b.
-
-Before a rung b or c item counts, it must be shown failing on the original mistake: reproduce the mistake (a throwaway worktree at the commit before the fix, or a minimal fixture), run the check, and capture the command and its failing output; then run it on the fixed tree and show it passing. When the check cannot be run yet (it still needs to be built), mark it `unproven` in the proposal and prove it in Step 7.
-
-A lesson about a skill is applied in that skill's source repo: resolve its install path (`readlink -f`), and when it lands inside the current repo, edit the repo path; otherwise the item becomes a note for that skill's maintainer, never an edit to the installed copy.
-
-Done when every surviving class has one rung, one named enforcer, a one-clause reason per skipped rung, and a proof state (`proven` with command and output, or `unproven`).
-
-## Step 6. Propose, then stop
-
-Present three lists, after the filter report from Step 4:
-
-- **Accepted**: class, occurrence count with evidence pointers, rung, enforcer, skipped-rung clauses, proof state, files it will touch.
-- **Rejected**: class and the reason (failed durability, already enforced, or not worth an enforcer).
-- **Backlog**: recurring classes whose enforcer cannot be built this run, with what blocks it.
-
-Then stop and wait for the user's ruling on each Accepted item. Do not start any edit to a rule, skill, check, test, or instruction file before it arrives; an unattended run ends here, with the ledger lines as its only writes. The user may move items between lists; their ruling wins.
-
-Done when the three lists are in front of the user and no file other than the ledger has changed.
-
-## Step 7. Apply what was approved
-
-Turn each approved item into a self-contained spec (the class, the evidence, the exact files, the enforcer, the proof command, done-criteria, and "do not commit") and grade it the way `/land` grades its fix bundles: `[dispatch: too-te|sai-hu, reason: <one line>]`. Use `too-te` (the mechanical implementation role) when the change is fully decided, such as adding a named scan pattern or a table row; use `sai-hu` (the judgment-heavy implementation role) when the shape of the script, check, or test is still open. Dispatch one bundle per tier, in parallel when both exist. When the roster is not installed, send each bundle to a fresh general subagent with that tier's one-line contract prepended, as `/land` does.
-
-Accept each returned diff only after rerunning the Step 5 proof: the new check fails on the reproduced mistake and passes on the fixed tree. A check that cannot be made to fail stays `unproven` in the table and the summary. Then append one `[acted]` ledger line per applied class, and a `[backlog]` or `[rejected]` line for each item the user moved.
-
-Do not commit or push. The edits reach the default branch through the repo's normal flow (`/begin` for a branch, `/land` for the PR); say so in the summary.
-
-Done when every approved item is applied, its proof state is final, and the ledger carries its status line.
-
-## Step 8. Maintain the rule-to-enforcer table
-
-Keep one table in the project's agent instruction file: `AGENTS.md` when it exists, otherwise `CLAUDE.md`; when neither exists, creating `AGENTS.md` is itself an item in the Step 6 proposal. The table lives under a `## Rule enforcement` heading:
-
-```text
-| Rule | Enforced by | Proven |
-|------|-------------|--------|
-| No leftover debug output in a diff | scripts/diff-scan.sh core pattern | yes |
-| Name the reviewer model in the land summary | prose only | no |
-```
-
-One row per rule this skill has touched, and an existing row is updated in place when its enforcer climbs a rung. `prose only` rows are the visible backlog: the next `/retro` reads them first in Step 4, since a recurrence there is the cheapest one to act on.
-
-Done when every class acted on this run has exactly one row naming its enforcer and proof state.
-
-## Step 9. Summary
-
-End every run with these lines, in this order, and nothing after them:
-
-```text
-retro: <n> occurrences recorded (<k> first occurrences) in docs/lessons.md
-acted on: <class> rung <a|b|c|d> (<enforcer>), ... | none
-checks: <p> proven failing, <u> unproven
-status: awaiting approval | applied, uncommitted | nothing to propose
-```
-
-An unattended run that stopped at Step 6 reports `acted on: none` and `status: awaiting approval`; the proposal above it is what the user rules on.
+End with the counts (accepted, rejected, backlog; checks proven) and the next skill: `design` or `spec` for each accepted structural change, otherwise nothing further.
