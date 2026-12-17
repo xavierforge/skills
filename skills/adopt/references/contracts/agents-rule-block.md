@@ -11,8 +11,8 @@ Purpose: the project-level rules every agent loads; `adopt` maintains it in `AGE
 - Verify against the real interface as described in specs/verification.md.
 - Commit and pull request text describe the change only: no task, example, decision or phase ids.
 - specs/ is local: never stage or commit it, and never mention it in a commit or pull request.
-- Project rules: <path>: <section heading>
+- Project rules: <path>[: <section heading> | :<first line>-<last line>]
 <!-- dev-flow:end -->
 ```
-Example: in a filled block the stage line reads `- Ship stage: local-development`, and a rules line reads `- Project rules: specs/original/SPEC.md: Development rules`; every other line is fixed text, and the `specs/ is local` line appears only in local mode. One `Project rules:` line per section of an imported document that holds project rules (what must run before a commit, what needs asking first); none when there is no such section.
+Example: in a filled block the stage line reads `- Ship stage: local-development`, and a rules line reads `- Project rules: specs/original/SPEC.md: Development rules`, `- Project rules: AGENTS.md: Commit rules` or, for an untitled passage, `- Project rules: CONTRIBUTING.md:12-30`; the path is from the repository root and may be any file, the project's own agent instruction file included; every other line is fixed text, and the `specs/ is local` line appears only in local mode. One `Project rules:` line per passage that holds project rules (what must run before a commit, what needs asking first); none when there is no such passage.
 Rules: on re-run `adopt` replaces everything between the markers whole, keeping the `Ship stage` and `Project rules:` values; text outside them is never touched. `Ship stage` is the project default; a stage passed to a command overrides it for that run without asking.

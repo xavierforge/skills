@@ -15,11 +15,11 @@ The file formats are not restated here. They live in `<skill-base>/references/co
 ## Principles
 
 - **Import whole, never split.** Existing spec documents, and documents an earlier process left (plans, task lists, merged delta specs, design notes), move verbatim and whole into `specs/original/` (local mode: stay where they are, registered by path). Sorting a document into domains needs the context of a concrete change, and at adoption nobody has it; `specify` moves a section into `current/` the first time a change touches it. Never infer a spec from code: it would describe what the code does, bugs included, as intended behaviour.
-- **One source of truth.** A document is moved with `git mv`, never copied, and every path reference to it moves in the same commit. Two copies drift apart.
+- **One source of truth.** A document is moved with `git mv`, never copied, and its content is never edited: only files outside the moved set get their path references updated, in the same commit (links between moved documents stay valid, since relative paths are kept). Two copies drift apart.
 - **Only what git tracks.** Untracked and ignored files are never read, moved or listed: they are someone's local material.
 - **One confirmation, not a questionnaire.** A case this skill does not cover gets a proposed handling, a row in the confirmation table, and the run continues; never one question per case. The user is asked only what the repo cannot answer (invariants, credentials and spend, ship stage, final go-ahead), batched where the steps allow. No config file is ever required.
 - **Every command written down was run.** Later agents follow the verification instructions cold, so an unrun command teaches a wrong step; what cannot be run says what is missing.
-- **Keep this session small.** Lookups go to `Explore` (the read-only lookup role); moves, reference updates and command runs go to `too-te` (the role for fully specified mechanical work). Both return summaries and paths, not contents or raw output.
+- **Keep this session small.** Listing tracked files and finding references is deterministic, so this session runs the survey script and hands its output on; reading and summarising go to `Explore` (the read-only lookup role, which has no shell); moves, reference updates and command runs go to `too-te` (the role for fully specified mechanical work). Both return summaries and paths, not contents or raw output.
 
 ## Step 1. Guards
 
@@ -28,41 +28,42 @@ The file formats are not restated here. They live in `<skill-base>/references/co
 
 ## Step 2. Survey
 
-Dispatch one `Explore` lookup with this brief, and wait for its report:
+Run `python3 <skill-base>/scripts/survey_docs.py --root <project root>`: it lists the tracked documents. Dispatch one `Explore` lookup with that list and this brief, and wait for its report:
 
-- Only files git tracks (`git ls-files`); untracked and ignored files are not read or listed.
-- Spec and design documents (for example `SPEC*.md`, `docs/`, `design/`, `rfcs/`, `adr/`, `openspec/specs/`) and documents an earlier process left (plans, task lists, merged delta specs): path, one-line summary, `##` headings. Exclude changelogs, setup-only READMEs and generated API docs.
-- Every reference to each document, with `file:line`: a path or link in another file, and code, scripts or CI that read it (an include of its content at build or test time, a docs build). Say whether a path update fixes it.
-- Leftover work: unchecked task-list items, and items a document plans that the code does not implement, with `path:line`.
+- Only the listed files and other files git tracks; nothing untracked or ignored is read.
+- Which listed documents are spec or design documents, or documents an earlier process left (plans, task lists, merged delta specs): path, one-line summary, `##` headings. Leave out changelogs, setup-only READMEs and generated API docs.
+- Leftover work: unchecked task-list items, and items a document plans that the code does not implement, with `path:line`, each marked current, stale or superseded with one line of evidence.
 - Sections that hold project rules (what must run before a commit, what needs asking first), and every statement about security, privacy, secrets, resource limits or spend in the documents and agent instruction files (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules`, similar), quoted with `file:line`.
 - How the project is built, run and tested: manifest files, task runners (`Makefile`, `justfile`, package scripts, `cargo` aliases), CI workflows, README quickstarts. Quote the exact commands.
 - The real interface a user touches (HTTP API, CLI, TUI, library, agent conversation, eval run): entry points, ports, config files, environment variables, health or version endpoints, log or trace locations, any test harness that drives it.
-- The top-level domains of the code (modules, crates, packages, services), one line each.
+- The top-level domains of the code (modules, crates, packages, services), one line each, with their paths.
+
+Tracked mode: then run `survey_docs.py --root <project root> <each document Explore kept>`: every link, path, include and bare-name mention from tracked files, classified. Hand its output to `Explore` only if a line needs reading to judge.
 
 ## Step 3. Plan, then ask once
 
 Build one table from the survey, each row with the handling this skill proposes (greenfield: only Coverage and Unanticipated rows):
 
 - **Documents**: each to `specs/original/` under its current relative path (`tasks/todo.md` to `specs/original/tasks/todo.md`); local mode: stays, named in Coverage as `/<path>`.
-- **References** (tracked mode): a path reference moves to the new path (the default); a mention by name in prose or comments is left; one a path update does not fix gets a proposed action.
-- **Deferred**: each leftover item, citing its new `path:line`.
-- **Coverage**: one row per code domain, named after the code's subsystem (kebab-case), with its code paths and `not confirmed`: `original/<file>` (plus the section heading when it is one section) and `imported, not verified` where a moved document holds its text, else `none (read the code)`.
+- **References** (tracked mode), from the survey script: a `link` or `path` outside the moved set moves to the new path; one marked `(moves together)` stays; a `name` is left; an `include` gets a proposed action.
+- **Deferred**: each leftover item, citing its new `path:line`, with keep or drop and a one-line reason (a stale or superseded item is proposed for drop).
+- **Coverage**: one row per code domain, named after the code's subsystem (kebab-case), with its code paths and `not confirmed`: `original/<file>` (plus the section heading when it is one section; the whole document when the domain spans several) and `imported, not verified` where a moved document holds its text, else `none (read the code)`.
 - **Other sections** (project rules, success criteria, out of scope, resolved questions): stay in their document, no row; a rules section also becomes an invariant source and a `Project rules:` line.
 - **Unanticipated**: anything else, with its proposed handling.
 
-Draft candidate invariants in the same pass, from the survey's quotes only: one rule plus one counterexample (what must never happen) each, with its source `file:line`; never one the project did not state, since only the user can make a rule every change is held to. Show it all in one message: the table, the candidate invariants, the default ship stage (recommend `local-development` for a project nobody else uses yet; it sets which aspects `inspect` checks by default), and, when the interface needs them, where credentials come from and the spend cap per run. The user corrects rows, confirms, edits or drops each invariant, and says go. Nothing moves before then.
+Draft candidate invariants in the same pass, from the survey's quotes only: one rule plus one counterexample (what must never happen) each, with its source `file:line`; never one the project did not state, since only the user can make a rule every change is held to. Show it all in one message, judgment first and short: the candidate invariants; the default ship stage (recommend `local-development` for a project nobody else uses yet; it sets which aspects `inspect` checks by default); where credentials come from and the spend cap per run, when the interface needs them. Then, under the heading `Defaults to skim`, the counts per row kind, then the full table. The user corrects rows, confirms, edits or drops each invariant, and says go. Nothing moves before then.
 
 ## Step 4. Skeleton and import
 
 Create, each in its contract's shape and with no invented content:
 
-- `specs/README.md` per `specs-readme.md`: a one-line project description from its README or manifest, `Mode: local` in local mode, the confirmed Coverage rows, and empty progress markers (the script fills them in Step 7).
+- `specs/README.md` per `specs-readme.md`: a one-line project description from its README or manifest, `Mode: local` in local mode, the confirmed Coverage rows, the `Original documents` list for documents no row names, and empty progress markers (the script fills them in Step 7).
 - `specs/glossary.md` per `glossary.md`: the `# Glossary` title only; `design` and `specify` add settled terms.
-- `specs/deferred.md` per `deferred.md`: a `# Deferred` title, then the confirmed entries.
+- `specs/deferred.md` per `deferred.md`: a `# Deferred` title, then the kept entries in its adoption shape.
 - `specs/current/invariants.md` with the confirmed invariants in the shape at the end of `spec.md`, numbered `INV-1` upward, each ending `Since: adopt`, and the Coverage row `invariants | current/invariants.md | landed`. With none confirmed, no file; `specify` adds the first as an ordinary Add block.
 - `specs/current/`, `specs/changes/`, `specs/archive/`, in tracked mode each holding a `.gitkeep` until it has content, since git does not track empty folders.
 - Tracked mode: the lines `specs/**/verification/scratch/` (also covers a change moved to `archive/`) and `specs/review.html` in the root `.gitignore` (created if missing, each added only if absent): scratch holds unredacted working material that must never be committed, and the page `spec-viewer` generates would trip the clean-tree guards of later skills. Local mode: `/specs/` and `/CLAUDE.local.md` in the file `git rev-parse --git-path info/exclude` names, each only if absent; never `.gitignore`.
-- Brownfield, tracked mode: dispatch `too-te` with the confirmed table: `git mv` each document, content unchanged; update each path reference, nothing else in that file; run the build or test command that reads a moved file, if any. It reports moves, edited `file:line`s and exit statuses.
+- Brownfield, tracked mode: dispatch `too-te` with the confirmed table: `git mv` each document, its content untouched; update each confirmed reference in files outside the moved set, nothing else in that file; run the build or test command that reads a moved file, if any. It reports moves, edited `file:line`s and exit statuses.
 
 ## Step 5. Verification instructions
 
@@ -76,7 +77,7 @@ Write `specs/verification.md` per `verification-instructions.md`, every section 
 
 ## Step 6. Rule block
 
-Write the block from `agents-rule-block.md`, with the confirmed ship stage and one `Project rules:` line per confirmed rule section, into `AGENTS.md`, or into `CLAUDE.md` when only that exists; when neither exists, create `AGENTS.md` with just the block. Local mode: into `CLAUDE.local.md`, created if missing. Append it at the end; never edit text outside the markers.
+Write the block from `agents-rule-block.md`, with the confirmed ship stage and one `Project rules:` line per confirmed rule passage (any file, by section heading or line range), into `AGENTS.md`, or into `CLAUDE.md` when only that exists; when neither exists, create `AGENTS.md` with just the block. Local mode: into `CLAUDE.local.md`, created if missing. Append it at the end; never edit text outside the markers.
 
 ## Step 7. Progress, summary, commit
 

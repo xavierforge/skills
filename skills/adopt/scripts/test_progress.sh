@@ -731,5 +731,31 @@ check "case 16b (one domain): only that row" "$(printf '%s\n' "$OUT" | grep -c '
 run --drift nope
 check "case 16c (unknown domain): exits 1" "$RC" "1"
 
+# ---- Case 17: document survey --------------------------------------------------
+
+ROOT="$WORK/survey"
+mkdir -p "$ROOT/docs" "$ROOT/src" "$ROOT/tests"
+git init --quiet "$ROOT"
+printf '# Spec\nSee [notes](notes.md).\n' > "$ROOT/docs/SPEC.md"
+printf '# Notes\nBack to [spec](SPEC.md).\n' > "$ROOT/docs/notes.md"
+printf 'Read [the spec](docs/SPEC.md). Also SPEC.md matters.\n' > "$ROOT/README.md"
+printf 'const S: &str = include_str!("../docs/SPEC.md");\n' > "$ROOT/tests/spec.rs"
+printf '// see docs/SPEC.md\n' > "$ROOT/src/main.rs"
+printf '# Changelog\n' > "$ROOT/CHANGELOG.md"
+g add -A
+printf 'docs/SPEC.md\n' > "$ROOT/untracked.md"
+survey() { set +e; OUT="$(python3 "$HERE/survey_docs.py" --root "$ROOT" "$@" 2>"$WORK/stderr")"; RC=$?; set -e; ERR="$(cat "$WORK/stderr")"; }
+survey
+check "case 17a (list): tracked documents only, changelog left out" "$(printf '%s\n' "$OUT" | cut -d' ' -f1 | tr '\n' ' ')" "README.md docs/SPEC.md docs/notes.md "
+survey docs/SPEC.md docs/notes.md
+check "case 17b: a link by path" "$(has "$OUT" 'README.md:1: link docs/SPEC.md |')" "yes"
+check "case 17b: a bare name mention" "$(has "$OUT" 'README.md:1: name docs/SPEC.md |')" "yes"
+check "case 17b: a compile-time include" "$(has "$OUT" 'tests/spec.rs:1: include docs/SPEC.md |')" "yes"
+check "case 17b: a path in a code comment" "$(has "$OUT" 'src/main.rs:1: path docs/SPEC.md |')" "yes"
+check "case 17b: a link between documents that move together" "$(has "$OUT" 'docs/notes.md:2: link docs/SPEC.md (moves together) |')" "yes"
+check "case 17b: untracked files are never read" "$(has "$OUT" 'untracked.md')" "no"
+survey untracked.md
+check "case 17c (untracked candidate): exits 1" "$RC" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

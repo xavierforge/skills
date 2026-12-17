@@ -37,7 +37,7 @@ flowchart LR
 | [`weed`](skills/weed/) | 由另一個模型家族的 reviewer 追查重複出現的 finding，或清理 deferred 清單；你裁決之前什麼都不改 | 提案、`deferred.md` |
 | [`spec-viewer`](skills/spec-viewer/) | 把整個 `specs/` 渲染成一頁 HTML：flow map、進度、待決事項、spec 圖、verification、review、tour | `specs/review.html` (git-ignored) |
 
-Script：`skills/adopt/scripts/progress.py` 重新產生進度區塊和每份 `handoff.md` (包含下一步)；`merge.py` 把一個 phase 的 spec 區塊逐字搬進 `current/`。兩支都只用 python3 標準函式庫。
+Script：`skills/adopt/scripts/progress.py` 重新產生進度區塊和每份 `handoff.md` (包含下一步)；`merge.py` 把一個 phase 的 spec 區塊逐字搬進 `current/`；`survey_docs.py` 列出專案追蹤的文件，以及所有指向它們的引用。全都只用 python3 標準函式庫。
 
 ## 檔案放在專案的哪裡
 

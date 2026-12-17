@@ -37,7 +37,7 @@ flowchart LR
 | [`weed`](skills/weed/) | A reviewer from another model family traces a repeated finding or sweeps the deferred list; changes nothing until you rule | proposals, `deferred.md` |
 | [`spec-viewer`](skills/spec-viewer/) | Renders the whole `specs/` tree as one HTML page: flow map, progress, decisions, spec diagrams, verification, review, tours | `specs/review.html` (git-ignored) |
 
-Scripts: `skills/adopt/scripts/progress.py` regenerates the progress block and every `handoff.md` (including the next step); `merge.py` moves a phase's spec blocks into `current/` verbatim. Both are python3 standard library only.
+Scripts: `skills/adopt/scripts/progress.py` regenerates the progress block and every `handoff.md` (including the next step); `merge.py` moves a phase's spec blocks into `current/` verbatim; `survey_docs.py` lists a project's tracked documents and every reference to them. All are python3 standard library only.
 
 ## Where the files live in a project
 
