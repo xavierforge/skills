@@ -25,7 +25,7 @@ flowchart LR
 
 | Skill | What it does | What it writes |
 | --- | --- | --- |
-| [`adopt`](skills/adopt/) | Sets a project up for the flow in one commit, or with `adopt local` keeps every flow file out of git; imports or registers existing spec documents verbatim, drafts invariants | `specs/` skeleton, `verification.md`, `current/invariants.md`, the rule block in `AGENTS.md` (`CLAUDE.local.md` in local mode) |
+| [`adopt`](skills/adopt/) | Sets a project up for the flow in one commit, or with `adopt local` keeps every flow file out of git; moves finished spec documents verbatim and registers the ones still in use where they are, drafts invariants | `specs/` skeleton, `verification.md`, `current/invariants.md`, the rule block in `AGENTS.md` (`CLAUDE.local.md` in local mode) |
 | [`design`](skills/design/) | Turns an article, a library or a goal into a confirmed direction; opens the change branch | `changes/<name>/design.md`, `glossary.md` |
 | [`specify`](skills/specify/) | Writes examples, variation tables, invariants and open questions to read, plus the final blocks that land; gates on approval | `changes/<name>/spec.md` |
 | [`sequence`](skills/sequence/) | Splits the spec into phases and vertical-slice tasks; one approval covers scope and the execution contract | `tasks.md`, `record.md` |
@@ -37,7 +37,7 @@ flowchart LR
 | [`weed`](skills/weed/) | A reviewer from another model family traces a repeated finding or sweeps the deferred list; changes nothing until you rule | proposals, `deferred.md` |
 | [`spec-viewer`](skills/spec-viewer/) | Renders the whole `specs/` tree as one HTML page: flow map, progress, decisions, spec diagrams, verification, review, tours | `specs/review.html` (git-ignored) |
 
-Scripts: `skills/adopt/scripts/progress.py` regenerates the progress block and every `handoff.md` (including the next step); `merge.py` moves a phase's spec blocks into `current/` verbatim; `survey_docs.py` lists a project's tracked documents and every reference to them. All are python3 standard library only.
+Scripts: `skills/adopt/scripts/progress.py` regenerates the progress block and every `handoff.md` (including the next step); `merge.py` moves a phase's spec blocks into `current/` verbatim; `survey_docs.py` lists a project's tracked documents, every reference to them and their location dependencies, and computes which can move. All are python3 standard library only.
 
 ## Where the files live in a project
 

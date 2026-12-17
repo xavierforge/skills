@@ -25,7 +25,7 @@ flowchart LR
 
 | Skill | 做什麼 | 寫出什麼 |
 | --- | --- | --- |
-| [`adopt`](skills/adopt/) | 用一個 commit 把專案接上這套流程，或用 `adopt local` 讓所有流程檔案都不進 git；原有的 spec 文件逐字匯入或原地登記，並起草 invariants | `specs/` 骨架、`verification.md`、`current/invariants.md`、`AGENTS.md` 的規則區塊 (local 模式放在 `CLAUDE.local.md`) |
+| [`adopt`](skills/adopt/) | 用一個 commit 把專案接上這套流程，或用 `adopt local` 讓所有流程檔案都不進 git；已完成的 spec 文件逐字搬入，仍在使用的原地登記，並起草 invariants | `specs/` 骨架、`verification.md`、`current/invariants.md`、`AGENTS.md` 的規則區塊 (local 模式放在 `CLAUDE.local.md`) |
 | [`design`](skills/design/) | 把一篇文章、一個 library 或一個目標收斂成確認過的方向；開出 change 分支 | `changes/<name>/design.md`、`glossary.md` |
 | [`specify`](skills/specify/) | 寫給人讀的範例、變化表、invariants 與待決問題，加上最後要 land 的區塊；等你核准 | `changes/<name>/spec.md` |
 | [`sequence`](skills/sequence/) | 把 spec 切成 phase 和 vertical-slice task；一次核准就涵蓋範圍與執行契約 | `tasks.md`、`record.md` |
@@ -37,7 +37,7 @@ flowchart LR
 | [`weed`](skills/weed/) | 由另一個模型家族的 reviewer 追查重複出現的 finding，或清理 deferred 清單；你裁決之前什麼都不改 | 提案、`deferred.md` |
 | [`spec-viewer`](skills/spec-viewer/) | 把整個 `specs/` 渲染成一頁 HTML：flow map、進度、待決事項、spec 圖、verification、review、tour | `specs/review.html` (git-ignored) |
 
-Script：`skills/adopt/scripts/progress.py` 重新產生進度區塊和每份 `handoff.md` (包含下一步)；`merge.py` 把一個 phase 的 spec 區塊逐字搬進 `current/`；`survey_docs.py` 列出專案追蹤的文件，以及所有指向它們的引用。全都只用 python3 標準函式庫。
+Script：`skills/adopt/scripts/progress.py` 重新產生進度區塊和每份 `handoff.md` (包含下一步)；`merge.py` 把一個 phase 的 spec 區塊逐字搬進 `current/`；`survey_docs.py` 列出專案追蹤的文件、所有指向它們的引用和它們對位置的依賴，並算出哪些可以搬。全都只用 python3 標準函式庫。
 
 ## 檔案放在專案的哪裡
 
