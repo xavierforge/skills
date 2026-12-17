@@ -27,6 +27,17 @@ Previous pipeline only (a project that stays on the OpenSpec-based skills listed
 
 Never edit installed copies; this repo is the source of truth.
 
+## Changing a role's model
+
+When the owner asks to move a role (`too-te`, `sai-hu`, `kiam-tsa`) to another model, on Claude Code or Codex, execute this top to bottom from the repo root. `<role>`, `<harness>` (`claude` or `codex`), `<candidate>` (model id) and, for Codex, `<effort>` come from the request. Who decides: apply a switch only when the owner asked for it; a missed threshold is reported, never overridden, and never answered by relaxing `thresholds.json`. `Explore` has no capability test: switch it with step 5 alone.
+
+1. **Dry run**: `evals/roles/run_role_eval.sh <role> --executor <harness> --model <candidate> [--effort <effort>] --dry-run`. Check the resolved role file, the cells and the commands. No model is called.
+2. **Smoke**: the same command with `--smoke` instead of `--dry-run` (one cell). On exit 4 (auth failure, rate limit or usage limit) stop and report; do not retry.
+3. **Default cells**: the same command with neither flag. Same stop rule. This runs serially in the main session, never inside a subagent.
+4. **Judge**: `python3 evals/roles/compare.py evals/roles/results/<role>/<harness>-<candidate>-<date>.jsonl <previous result file of the role's current model, if any>`. Exit 0 means the thresholds hold; 1 a threshold is missed; 2 the run is incomplete (rerun the missing cells only after the limit window has passed, in a new invocation).
+5. **Apply, only on exit 0**: `agents/set-role-model.sh <role> <harness> <candidate> [<effort>]`, then for Codex `agents/set-role-model.sh <role> codex <candidate> [<effort>] --install` (Codex reads copies, so the roster must be re-copied; Claude role files are symlinked into `~/.claude/agents/` and take effect at once). Commit the role file and the result file together in one commit: `refactor(agents): move <role> to <tier or family>`. Model ids live only in the role files and result files: the subject, body and any doc name the tier or family, never the model id. Update the tier column in `agents/README.md` and its zh-TW mirror if the tier changed.
+6. **On exit 1 or 2**: change nothing. Report the failing cells (from the compare table: cell, score, failed test names or verdict reason) and the difference from `evals/roles/baseline.md` or the previous result file. The result file may be committed on its own as evidence (`chore(evals): record <role> candidate run`), only if the owner wants it kept.
+
 ## Commit and branch style
 
 - Conventional Commits: `type(scope): imperative subject`. Lowercase scope named after the subsystem (`skills`, `agents`, `evals`, `docs`). The subject must not contain "and"; if it needs one, split the commit.
@@ -49,3 +60,4 @@ Never edit installed copies; this repo is the source of truth.
 ## Evals
 
 - `evals/` is a Claude Code-only measurement layer that calls the `claude` CLI directly. It does not move with the dual-harness wording, and its `--dangerously-skip-permissions` usage is a deliberate, sandboxed choice; leave it as is.
+- `evals/roles/` (the role capability eval) is the exception that runs either executor, `claude` or `codex`, through one adapter function each; its rules are in `evals/roles/README.md`.

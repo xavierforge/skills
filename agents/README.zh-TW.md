@@ -25,7 +25,9 @@
 
 ## 選擇 Tier
 
-這些設定只是起點，不是量測結果：用完整 brief 做的小實驗裡，smallest tier 就能完成整個 feature，但面對規格不完整、充滿陷阱的真實工作，還在量測中。要改某個角色的 tier，只要改一行：`agents/claude/*.md` frontmatter 裡的 `model:`，或 `agents/codex/*.toml` 裡的 `model` 和 `model_reasoning_effort`。`SKILL.md` 完全不用動。
+這些設定只是起點，不是量測結果：用完整 brief 做的小實驗裡，smallest tier 就能完成整個 feature，但面對規格不完整、充滿陷阱的真實工作，還在量測中。某個角色的 tier 只由一行決定：`agents/claude/*.md` frontmatter 裡的 `model:`，或 `agents/codex/*.toml` 裡的 `model` 和 `model_reasoning_effort`。`SKILL.md` 完全不用動。
+
+不要手改那一行。先用 role capability eval（[`evals/roles/`](../evals/roles/README.zh-TW.md)）測候選模型，再用 `agents/set-role-model.sh` 套用；步驟見 `AGENTS.md` 的「Changing a role's model」。
 
 ## 安裝方式
 

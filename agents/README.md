@@ -48,10 +48,14 @@ rules are identical, only the config format differs.
 
 The pins are a starting point, not a measurement: small experiments with
 complete briefs showed the smallest tier solving whole features, while real
-work with incomplete specs and traps is still being measured. To change a
-role's tier, edit one line: `model:` in the role's `agents/claude/*.md`
+work with incomplete specs and traps is still being measured. A role's tier
+is one line: `model:` in the role's `agents/claude/*.md`
 frontmatter, or `model` and `model_reasoning_effort` in its
 `agents/codex/*.toml`. No `SKILL.md` changes.
+
+Do not edit that line by hand. Test the candidate with the role capability
+eval ([`evals/roles/`](../evals/roles/README.md)), then apply it with
+`agents/set-role-model.sh`; the steps are "Changing a role's model" in `AGENTS.md`.
 
 ## Installation
 
