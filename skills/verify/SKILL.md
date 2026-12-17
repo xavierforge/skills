@@ -64,7 +64,7 @@ Every finding cites a spec line (example, table row, invariant, Detail block) or
 
 ## Step 6. Write the phase file
 
-Write `verification/phase-<N>.md` in the contract's shape: Verified head, Change kind, Environment, Prepared and Untouched, Tested, then the user's steps, then Results.
+Write `verification/phase-<N>.md` in the contract's shape: Verified head, Spec hash (the phase's line from `progress.py --root <project root> --hashes <name> --phase <N>`), Change kind, Environment, Prepared and Untouched, Tested, then the user's steps, then Results.
 
 The steps are what the user will run, so they meet the contract fully: everything prepared beforehand (build, config, test files in `verification/scratch/`), steps that start with launching the user's own instance and its readiness and right-build check, read every observation point the example names without filtering away status or trace, and end with teardown, numbered steps each with one self-contained command block (`cd`, env vars, no blanks to fill), the expected result right after each step, a short query output plus a small Field / Expected / Also passes table, and a closing line on which steps to paste back and what to attach on failure. Write each expectation as the example's own words, so a difference reads directly as "the spec said X, the run showed Y".
 
@@ -86,13 +86,13 @@ When a step of `specs/verification.md` failed or drifted from what actually work
 
 1. Run Cleanup for exactly the handles this run recorded; never by process name, since a name match kills the user's own instances. Confirm afterwards that the evidence under `verification/phase-<N>/run-<k>/` and everything the user's steps use still exist.
 2. Run `python3 <skill-base>/../adopt/scripts/progress.py --root <project root>`, which also regenerates `handoff.md`, then `--check`.
-3. Stage only this run's files (the phase file, its evidence, `tasks.md`, `record.md`, `handoff.md`, `specs/README.md`, and `specs/verification.md` if Step 3 or 8 changed it) and make one commit: `test(specs): record phase <N> verification for <name>`. Never push.
+3. Stage only this run's files (the phase file, its evidence, `tasks.md`, `record.md`, `handoff.md`, `specs/README.md`, and `specs/verification.md` if Step 3 or 8 changed it) and make one commit whose subject says what was verified in plain words (the commit rule of the contracts README), for example `test(specs): record verification of parameter dropping`. Never push.
 
 ## Step 10. Hand over to the user
 
 Give the user the phase file's path and, in a few lines: which steps to run, what each expected output means and which different values still pass, what to stop afterwards, and which steps to paste back. List the `blocked` steps with what they need, so the user can authorize them or run them.
 
-When the user pastes results back (in this session, or by re-running `verify <N>` with the paste), add a `User re-check:` line under Results in the contract's shape: the date, `run-<k> at <short Verified head>` (the run the user replayed), `verification.md at <short sha>` (`git log -1 --format=%h -- specs/verification.md`), then each difference, or `no differences`; the latest line is the verdict. During the first use of the flow the user re-checks everything independently, so mark each difference `(agent run caught it: yes | no)` as the contract shows; that tally decides later which checks can skip the user. Then, in this order: handle each difference like an agent failure (Step 7; a task already `verified` has its checkbox cleared and returns to `pending` when the code is wrong, `blocked (R<n>)` when it is a decision, otherwise `implemented`); run the gate again; when it holds, apply Step 7's promotion; then run Step 9 again with the commit `test(specs): record user re-check of phase <N> for <name>`.
+When the user pastes results back (in this session, or by re-running `verify <N>` with the paste), add a `User re-check:` line under Results in the contract's shape: the date, `run-<k> at <short Verified head>` (the run the user replayed), `spec <hash>` and `verification.md <hash>` (both from `progress.py --hashes <name> --phase <N>`), then each difference, or `no differences`; the latest line is the verdict. During the first use of the flow the user re-checks everything independently, so mark each difference `(agent run caught it: yes | no)` as the contract shows; that tally decides later which checks can skip the user. Then, in this order: handle each difference like an agent failure (Step 7; a task already `verified` has its checkbox cleared and returns to `pending` when the code is wrong, `blocked (R<n>)` when it is a decision, otherwise `implemented`); run the gate again; when it holds, apply Step 7's promotion; then run Step 9 again with a subject such as `test(specs): record owner re-check of parameter dropping`.
 
 ## Hand off
 

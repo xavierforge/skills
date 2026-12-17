@@ -4,6 +4,8 @@ handoff.md from specs/changes/*.
 
 Usage: progress.py [--root DIR] [--check]
        progress.py [--root DIR] --gate CHANGE --phase N
+       progress.py [--root DIR] --hashes CHANGE [--phase N]
+       progress.py [--root DIR] --rerecord CHANGE --from OLD_HEAD
 
 Validates every change first (validate_change: tasks.md against the tasks
 contract, spec.md's Detail section, and the two against each other); any
@@ -16,10 +18,17 @@ task states, result rows, evidence on disk, Verified head freshness, the
 owner's replay);
 it prints one line per failure to stderr and exits 1, or exits 0. The Next step
 of handoff.md reuses the same checks, so it never disagrees with the gate.
+--hashes prints each Detail phase's spec hash (the approved content of the
+phase, as Approved: and Spec hash: record it) and the hash of
+specs/verification.md. --rerecord rewrites the Commits: fields of tasks.md
+after a history fold (OLD_HEAD is the head before it).
+None of these read a commit or pull request message, and none read spec
+files from git, so they work whether or not specs/ is tracked.
 The parsers and the validator here are shared with merge.py.
 """
 import argparse
 import datetime
+import hashlib
 import os
 import re
 import subprocess
@@ -41,6 +50,9 @@ SPEC_ID_RE = re.compile(r"^### ([EV]\d+)\b")
 INV_RE = re.compile(r"^- (INV-\d+) \((existing|new)\b")
 ENTRY_FIELD_RE = re.compile(r"^- (\w+):\s*(.*)$")
 OUTCOME_ROW_RE = re.compile(r"^\| Outcome \|(.*)\|\s*$")
+PR_LINE_RE = re.compile(r"^- Phase (\d+): #(\d+) prepared at ([0-9a-f]{40})(?:, code patch ([0-9a-f]{40}))?"
+                        r"(?:, merged ([0-9a-f]{7,40}) on (\d{4}-\d{2}-\d{2}))?\s*$")
+COMMITS_RE = re.compile(r"^\s+- Commits:(.*)$")
 NOTES = "## Notes"
 VOLATILE = ("- Date: ", "- HEAD: ")
 
@@ -85,6 +97,27 @@ def record_details(path):
         if m and cur is not None:
             cur.setdefault(m[1], m[2].strip())
     return details
+
+
+def pull_requests(path):
+    """{phase number: {number, prepared, patch, merged}} from the
+    '## Pull requests' lines of record.md; land writes them."""
+    prs = {}
+    for line in read_lines(path) if os.path.exists(path) else []:
+        m = PR_LINE_RE.match(line)
+        if m:
+            prs[int(m[1])] = {"number": m[2], "prepared": m[3], "patch": m[4], "merged": m[5]}
+    return prs
+
+
+def commit_entries(text):
+    """[(sha, patch-id)] from a Commits: field: '<sha> <patch-id>; ...'."""
+    out = []
+    for part in text.split(";"):
+        tok = part.split()
+        if len(tok) == 2 and all(HEX_RE.match(t) for t in tok):
+            out.append((tok[0], tok[1]))
+    return out
 
 
 def kept_failures(details):
@@ -292,6 +325,7 @@ def validate_change(root, name):
     d = os.path.join(root, "specs", "changes", name)
     rel = os.path.relpath(d, root)
     c = {"name": name, "dir": d, "rel": rel, "records": record_entries(os.path.join(d, "record.md")),
+         "prs": pull_requests(os.path.join(d, "record.md")),
          "header": {}, "phases": [], "unassigned": [], "spec_phases": [], "errors": []}
     tasks_path, spec_path = os.path.join(d, "tasks.md"), os.path.join(d, "spec.md")
     c["has_tasks"], c["has_spec"] = os.path.exists(tasks_path), os.path.exists(spec_path)
@@ -381,21 +415,15 @@ def git_ok(root, *args):
     return bool(r) and r.returncode == 0
 
 
-def spec_view(root, rev, rel_spec, num):
-    """The approved spec content of phase num in spec.md at rev (the working tree
-    when rev is None), as the spec_view of verification-phase.md: everything
-    outside Detail plus the '### Phase <num>' blocks, the landed mark dropped.
-    None when git cannot show the file."""
-    if rev is None:
-        path = os.path.join(root, rel_spec)
-        text = read_text(path) if os.path.exists(path) else None
-    else:
-        r = git_run(root, "show", f"{rev}:./{rel_spec}")
-        text = r.stdout if r and r.returncode == 0 else None
-    if text is None:
+def spec_view(root, rel_spec, num):
+    """The approved spec content of phase num in the working tree's spec.md:
+    everything outside Detail plus the '### Phase <num>' blocks, the landed
+    mark dropped (verification-phase.md). None when the file is missing."""
+    path = os.path.join(root, rel_spec)
+    if not os.path.exists(path):
         return None
     out, detail, own = [], False, False
-    for line in text.splitlines():
+    for line in read_text(path).splitlines():
         if line.startswith("## "):
             detail = line == "## Detail"
         if line.startswith("### "):
@@ -405,31 +433,44 @@ def spec_view(root, rev, rel_spec, num):
     return out
 
 
-def same_code_and_spec(root, a, b, rel_spec, num):
-    """True when a and b hold the same code outside specs/ and the same approved
-    spec content of phase num (the freshness check); False otherwise, an
-    unavailable git or sha included. b None is HEAD for code and the working
-    tree's spec.md, so an uncommitted spec edit already reads as stale."""
-    if not git_ok(root, "diff", "--quiet", a, b or "HEAD", "--", ".", ":(exclude)specs"):
-        return False
-    view = spec_view(root, a, rel_spec, num)
-    return view is not None and view == spec_view(root, b, rel_spec, num)
+def short_hash(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def spec_hash(root, rel_spec, num):
+    """The spec hash of phase num: Approved: and Spec hash: record it."""
+    view = spec_view(root, rel_spec, num)
+    return None if view is None else short_hash("\n".join(view) + "\n")
+
+
+def file_hash(path):
+    return short_hash(read_text(path)) if os.path.exists(path) else None
+
+
+def same_code(root, a, b):
+    """True when commits a and b hold the same code outside specs/; False
+    otherwise, an unavailable git or sha included."""
+    return git_ok(root, "diff", "--quiet", a, b, "--", ".", ":(exclude)specs")
 
 
 RESULT_ROW_RE = re.compile(r"^\|([^|]*)\|([^|]*)\|([^|]*)\|(.*)\|\s*$")
 RECHECK_RE = re.compile(r"^User re-check: \d{4}-\d{2}-\d{2}, run-(\d+) at ([0-9a-f]{7,40}), "
-                        r"verification\.md at ([0-9a-f]{7,40}), (.+?)\s*$")
+                        r"spec ([0-9a-f]{16}), verification\.md ([0-9a-f]{16}), (.+?)\s*$")
 SHA_RE = re.compile(r"^(?=.*\d)[0-9a-f]{7,40}$")
 HEX_RE = re.compile(r"^[0-9a-f]{7,40}$")  # a task's Evidence: commit context, letters-only ids too
 
 
 def read_phase_file(path):
-    """(Verified head, Results rows as [id, precondition, result, evidence], User re-check lines)."""
-    head, rows, rechecks, inside = None, [], [], False
+    """(Verified head, Spec hash, Results rows as [id, precondition, result,
+    evidence], User re-check lines)."""
+    head, shash, rows, rechecks, inside = None, None, [], [], False
     for line in read_lines(path):
         m = re.match(r"^Verified head: (\S+)", line)
         if m and head is None:
             head = m[1]
+        m = re.match(r"^Spec hash: (\S+)", line)
+        if m and shash is None:
+            shash = m[1]
         if line.startswith("## "):
             inside = line.strip() == "## Results"
         elif inside and line.startswith("User re-check:"):
@@ -438,7 +479,7 @@ def read_phase_file(path):
             cells = [x.strip() for x in RESULT_ROW_RE.match(line).groups()]
             if cells[0] != "Example" and not set(cells[0]) <= set("-: "):
                 rows.append(cells)
-    return head, rows, rechecks
+    return head, shash, rows, rechecks
 
 
 def variation_rows(path):
@@ -472,28 +513,49 @@ def evidence_targets(text, sha=SHA_RE):
     return out
 
 
-def task_commit(root, c, tid):
-    """True when a commit after Baseline carries exactly the parsed trailer
-    Task: <tid>; None when Baseline does not resolve (never all of history)."""
+def patch_ids(root, rev_range):
+    """{patch-id: sha} of the non-merge commits in rev_range (git patch-id --stable)."""
+    log = git_run(root, "log", "-p", "--no-merges", "--format=commit %H", rev_range)
+    if not log or log.returncode != 0 or not log.stdout:
+        return {}
+    try:
+        r = subprocess.run(["git", "-C", root, "patch-id", "--stable"], input=log.stdout,
+                           capture_output=True, text=True)
+    except OSError:
+        return {}
+    return {pid: sha for pid, sha in (l.split() for l in r.stdout.splitlines() if len(l.split()) == 2)}
+
+
+def commits_resolve(root, c, task, cache):
+    """True when every Commits: entry of task resolves: its sha is in HEAD's
+    history, or a commit between Baseline and HEAD has its patch-id; False when
+    one does not or there is none; None when Baseline does not resolve (history
+    before it is never searched)."""
     base = c["header"].get("Baseline", "")
     if not base or not git_ok(root, "cat-file", "-e", f"{base}^{{commit}}"):
         return None
-    r = git_run(root, "log", "--format=%(trailers:key=Task,valueonly,separator=%x2C)", f"{base}..HEAD")
-    return bool(r) and r.returncode == 0 and tid in [l.strip() for l in r.stdout.splitlines()]
+    entries = commit_entries(task["fields"].get("Commits", ("",))[0])
+    if not entries:
+        return False
+    if "pids" not in cache:
+        cache["pids"] = patch_ids(root, f"{base}..HEAD")
+    return all(git_ok(root, "merge-base", "--is-ancestor", sha, "HEAD") or pid in cache["pids"]
+               for sha, pid in entries)
 
 
-def replay_failure(root, rechecks, latest, head, rel_spec, num):
+def replay_failure(root, rechecks, latest, head, shash, vhash):
     """Why the owner's replay does not hold for this run, or None. A line counts
-    while specs/verification.md is unchanged since it and it was made on the
-    latest run at the Verified head, or on code and approved spec content equal
-    to it (carried forward); the last line that counts is the verdict."""
+    while specs/verification.md still has its hash and the approved spec of the
+    phase still has its spec hash, and it was made on the latest run at the
+    Verified head, or on the same code (carried forward); the last line that
+    counts is the verdict."""
     counted = []
     for line in rechecks:
         m = RECHECK_RE.match(line)
-        if not m or not git_ok(root, "diff", "--quiet", m[3], "HEAD", "--", "specs/verification.md"):
+        if not m or m[4] != vhash or m[3] != shash:
             continue
-        if (int(m[1]) == latest and head.startswith(m[2])) or same_code_and_spec(root, m[2], head, rel_spec, num):
-            counted.append(m[4])
+        if (int(m[1]) == latest and head.startswith(m[2])) or same_code(root, m[2], head):
+            counted.append(m[5])
     if not counted:
         return f"no User re-check line counts for run-{latest} at {head[:7]} (first use needs the owner's replay)"
     if counted[-1] != "no differences":
@@ -512,7 +574,7 @@ def gate_failures(root, c, num):
         return [("check", f"{rel_vf} does not exist")]
     fails = [("check", f"{c['rel']}/tasks.md {t['id']}: Status is {t['status']}, not implemented or verified")
              for t in phase["tasks"] if t["status"] not in ("implemented", "verified")]
-    head, rows, rechecks = read_phase_file(os.path.join(root, rel_vf))
+    head, shash, rows, rechecks = read_phase_file(os.path.join(root, rel_vf))
     vrows = variation_rows(os.path.join(c["dir"], "spec.md"))
     ids = [i for t in phase["tasks"] for i in id_list(t["fields"].get("Covers", ("",))[0])]
     expected = []
@@ -536,17 +598,19 @@ def gate_failures(root, c, num):
             fails.append(("check", f"{rel_vf}: {r[0]} names no evidence file in "
                                    f"verification/phase-{num}/run-{latest or '<k>'}/ (the latest run)"))
     in_git = git_ok(root, "rev-parse", "--git-dir")
+    tasks = {t["id"]: t for t in phase["tasks"]}
     sources = [(f"{rel_vf} {r[0]}", r[3], None) for r in rows] + \
         [(f"{c['rel']}/tasks.md {t['id']}", t["fields"].get("Evidence", ("",))[0], t["id"]) for t in phase["tasks"]]
+    cache = {}
     for where, text, tid in sources:
         sha = HEX_RE if tid else SHA_RE
         for tok in evidence_targets(text, sha):
             if sha.match(tok):
                 ok = not in_git or git_ok(root, "cat-file", "-e", f"{tok}^{{commit}}")
-                found = None if ok or tid is None else task_commit(root, c, tid)
+                found = None if ok or tid is None else commits_resolve(root, c, tasks[tid], cache)
                 if not ok and tid is not None and found is None:
                     fails.append(("check", f"{where}: Evidence {tok} does not exist and Baseline "
-                                           f"{c['header'].get('Baseline') or '(empty)'} does not resolve, so no Task: {tid} commit is searched"))
+                                           f"{c['header'].get('Baseline') or '(empty)'} does not resolve, so no recorded commit is searched"))
                     continue
                 ok = ok or bool(found)
             else:
@@ -554,16 +618,21 @@ def gate_failures(root, c, num):
                 ok = os.path.exists(os.path.join(c["dir"], path)) or os.path.exists(os.path.join(root, path))
             if not ok:
                 fails.append(("check", f"{where}: Evidence {tok} does not exist"
-                                       + (f" and no commit carries the trailer Task: {tid}" if tid and sha.match(tok) else "")))
+                                       + (" and its Commits: entries do not resolve" if tid and sha.match(tok) else "")))
     rel_spec = f"{c['rel']}/spec.md"
+    current = spec_hash(root, rel_spec, num)
     if not head:
         fails.append(("check", f"{rel_vf}: no Verified head"))
-    elif not same_code_and_spec(root, head, None, rel_spec, num):
-        fails.append(("check", f"{rel_vf}: Verified head {head[:7]} is stale (code or phase {num}'s approved spec changed, or git cannot compare)"))
+    elif not same_code(root, head, "HEAD"):
+        fails.append(("check", f"{rel_vf}: Verified head {head[:7]} is stale (code changed outside specs/, or git cannot compare)"))
+    elif not shash or shash != current:
+        fails.append(("check", f"{rel_vf}: Verified head {head[:7]} is stale (Spec hash {shash or 'missing'}, "
+                               f"phase {num}'s approved spec now hashes to {current})"))
     archive = os.path.join(root, "specs", "archive")
     first_use = not (os.path.isdir(archive) and any(os.path.isdir(os.path.join(archive, e)) for e in os.listdir(archive)))
     if head and first_use:
-        why = replay_failure(root, rechecks, latest, head, rel_spec, num)
+        vhash = file_hash(os.path.join(root, "specs", "verification.md"))
+        why = replay_failure(root, rechecks, latest, head, current, vhash)
         if why:
             fails.append(("replay", f"{rel_vf}: {why}"))
     return fails
@@ -594,9 +663,9 @@ def next_step(c, phase, runnable, review, decisions, gate=None, review_covers=Fa
     if spent:
         return f"owner decides a new approach or a stronger tier ({', '.join(spent)}), then build"
     if runnable:
-        # A landed phase may still wait on its pull request; files cannot tell merged from unmerged.
+        # A landed phase waits on its pull request until record.md says it merged.
         landed = [p["num"] for p in c["spec_phases"] if p["landed"] and p["num"] < num]
-        if landed and all(s == "pending" for s in st):
+        if landed and all(s == "pending" for s in st) and not c.get("prs", {}).get(max(landed), {}).get("merged"):
             return f"confirm phase {max(landed)} is merged (land {max(landed)}), then build {num}"
         return "build"
     replay_only = bool(gate) and all(kind == "replay" for kind, _ in gate)
@@ -712,13 +781,92 @@ def read_text(path):
     return open(path, encoding="utf-8").read() if os.path.exists(path) else ""
 
 
+# ---- hashes, re-recording ------------------------------------
+
+def hashes(root, c, num):
+    """Lines 'phase <N> <spec hash>' for each Detail phase (or phase num) and
+    'verification.md <hash or none>'."""
+    rel_spec = f"{c['rel']}/spec.md"
+    nums = [p["num"] for p in c["spec_phases"] if num is None or p["num"] == num]
+    out = [f"phase {n} {spec_hash(root, rel_spec, n)}" for n in nums]
+    return out + [f"verification.md {file_hash(os.path.join(root, 'specs', 'verification.md')) or 'none'}"]
+
+
+def rev_list(root, rev_range):
+    r = git_run(root, "rev-list", "--reverse", "--no-merges", rev_range)
+    return r.stdout.split() if r and r.returncode == 0 else None
+
+
+def rerecord(root, name, old_head):
+    """Rewrite the Commits: entries of tasks.md after a fold of the commits
+    between the merge base of old_head and HEAD. An entry still in HEAD's
+    history stays; one whose patch-id a new commit has moves to it; the rest
+    (commits a fixup was folded into) pair in order with the new commits no
+    old commit explains. Returns (messages, ok); writes only when ok."""
+    path = os.path.join(root, "specs", "changes", name, "tasks.md")
+    base = git_run(root, "merge-base", old_head, "HEAD")
+    if not os.path.exists(path) or not base or base.returncode != 0:
+        return [f"rerecord: no tasks.md for {name}, or {old_head} shares no history with HEAD"], False
+    base = base.stdout.strip()
+    old, new = rev_list(root, f"{base}..{old_head}"), rev_list(root, f"{base}..HEAD")
+    if old is None or new is None:
+        return [f"rerecord: cannot list commits after {base[:7]}"], False
+    old_pids = {v: k for k, v in patch_ids(root, f"{base}..{old_head}").items()}
+    new_pids = patch_ids(root, f"{base}..HEAD")
+    lines = read_lines(path)
+    fields = [(n, commit_entries(m[1])) for n, m in ((n, COMMITS_RE.match(l)) for n, l in enumerate(lines)) if m]
+    moved, targets, used = {}, [], set()
+    for _, entries in fields:
+        for sha, pid in entries:
+            if sha in new:
+                used.add(sha)
+            elif pid in new_pids:
+                moved[sha] = (new_pids[pid], pid)
+                used.add(new_pids[pid])
+            elif sha in old:
+                targets.append(sha)
+    explained = set(new_pids.get(old_pids.get(o), "") for o in old)
+    fresh = [n for n in new if n not in used and n not in explained]
+    targets = sorted(set(targets), key=old.index)
+    if len(targets) != len(fresh):
+        return [f"rerecord: {len(targets)} recorded commits were folded but {len(fresh)} new commits are unexplained; "
+                "record the Commits: entries by hand"], False
+    pid_of = {sha: pid for pid, sha in new_pids.items()}
+    for o, n in zip(targets, fresh):
+        moved[o] = (n, pid_of.get(n, ""))
+    msgs = []
+    for n, entries in fields:
+        text = "; ".join(f"{moved.get(s, (s, p))[0]} {moved.get(s, (s, p))[1]}" for s, p in entries)
+        if entries and text != "; ".join(f"{s} {p}" for s, p in entries):
+            lines[n] = re.sub(r"Commits:.*$", f"Commits: {text}", lines[n])
+            msgs.append(f"rerecord: tasks.md:{n + 1}: Commits: {text}")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    return msgs or ["rerecord: nothing to change"], True
+
+
 def main():
     ap = argparse.ArgumentParser(description="Regenerate the progress block in specs/README.md and every handoff.md.")
     ap.add_argument("--root", default=".")
     ap.add_argument("--check", action="store_true", help="write nothing; exit 1 if stale or invalid")
     ap.add_argument("--gate", metavar="CHANGE", help="write nothing; check the verification gate of one phase")
-    ap.add_argument("--phase", type=int, help="the phase --gate checks")
+    ap.add_argument("--phase", type=int, help="the phase --gate checks, or the one --hashes prints")
+    ap.add_argument("--hashes", metavar="CHANGE", help="print the spec hash of each phase and of verification.md")
+    ap.add_argument("--rerecord", metavar="CHANGE", help="rewrite Commits: entries after a history fold")
+    ap.add_argument("--from", dest="old_head", metavar="OLD_HEAD", help="the head before the fold (--rerecord)")
     args = ap.parse_args()
+    if args.rerecord:
+        if not args.old_head:
+            ap.error("--rerecord needs --from")
+        msgs, ok = rerecord(args.root, args.rerecord, args.old_head)
+        print("\n".join(msgs), file=sys.stdout if ok else sys.stderr)
+        return 0 if ok else 1
+    if args.hashes:
+        if not os.path.isdir(os.path.join(args.root, "specs", "changes", args.hashes)):
+            print(f"hashes: no change folder specs/changes/{args.hashes}", file=sys.stderr)
+            return 1
+        print("\n".join(hashes(args.root, validate_change(args.root, args.hashes), args.phase)))
+        return 0
     if args.gate:
         if args.phase is None:
             ap.error("--gate needs --phase")

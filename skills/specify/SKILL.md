@@ -79,11 +79,11 @@ Tell the user exactly what to read: the Diagrams if any, the Examples, the Varia
 
 Ask them to answer the open questions and approve or request changes. Write each answer back as the contract allows (tick the `Q<n>` and add `Answer: <text>`) and update the examples and blocks it affects. Repeat until the user approves.
 
-Stop after asking. Do not start planning, write tasks, or touch code in the same turn: planning starts only after an explicit approval in a later turn. On that approval, commit `spec.md`, the glossary changes and any extraction from Step 1 on the change branch as `docs(specs): spec <name>`, since later skills require a clean tree. Never push.
+Stop after asking. Do not start planning, write tasks, or touch code in the same turn: planning starts only after an explicit approval in a later turn. On that approval, commit `spec.md`, the glossary changes and any extraction from Step 1 on the change branch, the subject saying what the spec covers in plain words (`docs(specs): specify dropping unsupported parameters`), since later skills require a clean tree. Never push.
 
 ## Answering a verification decision
 
-When the user answers a decision `verify` recorded with "the spec is wrong", skip Steps 1 to 6: edit the example, table row or not yet landed Detail block as the answer says (the "Allowed edits after approval" rule of `spec.md`), fill `Answer` and `Written to`, set the heading to `decided`, set each task it names to the state the result precedence of `tasks.md` gives, run `python3 <skill-base>/../adopt/scripts/progress.py --root <project root>`, and commit as `docs(specs): answer R<n> for <name>`. The next step is the one the regenerated `handoff.md` names.
+When the user answers a decision `verify` recorded with "the spec is wrong", skip Steps 1 to 6: edit the example, table row or not yet landed Detail block as the answer says (the "Allowed edits after approval" rule of `spec.md`), fill `Answer` and `Written to`, set the heading to `decided`, set each task it names to the state the result precedence of `tasks.md` gives, run `python3 <skill-base>/../adopt/scripts/progress.py --root <project root>`, and commit with a subject that names the corrected rule in plain words. The next step is the one the regenerated `handoff.md` names.
 
 ## Hand off
 

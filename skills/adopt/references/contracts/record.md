@@ -1,7 +1,7 @@
 # `record.md`
 Conventions shared by all contract files are in README.md in this folder.
 
-Purpose: the approved execution boundary, then the run log and the user's decision list in one append-only file. Writers: `sequence` (contract and `Approved:`), `build` (entries and the answers to decisions), `verify` (entries), `inspect` (decisions it must ask the user, and their answers), `land` (closing `Acted: yes` decisions), `specify` (answers to verification decisions it closes). Readers: user (pending decisions only), `build`, `verify`, `inspect`, `weed`, progress script.
+Purpose: the approved execution boundary, each phase's pull request, then the run log and the user's decision list in one append-only file. Writers: `sequence` (contract and `Approved:`), `build` (entries and the answers to decisions), `verify` (entries), `inspect` (decisions it must ask the user, and their answers), `land` (pull request lines, closing `Acted: yes` decisions), `specify` (answers to verification decisions it closes). Readers: user (pending decisions only), `build`, `verify`, `inspect`, `land`, `weed`, progress script.
 ```markdown
 # Record: <name>
 ## Execution contract
@@ -14,7 +14,9 @@ Purpose: the approved execution boundary, then the run log and the user's decisi
 | Decisions reserved for the user | |
 | Limits | spend <amount>, time <hours>, retries per example <n> |
 | When stuck | |
-Approved: <YYYY-MM-DD>, spec.md at <blob sha>
+Approved: <YYYY-MM-DD>, phase <N> <spec hash>[, phase <N> <spec hash> ...]
+## Pull requests
+- Phase <N>: #<number> prepared at <full sha>, code patch <patch-id>[, merged <full sha> on <YYYY-MM-DD>]
 ## Entries
 ```
 Entry formats:
@@ -47,7 +49,7 @@ Example:
 ```markdown
 | Done when | Every approved example passes through the router's public API |
 | Limits | spend 5 USD, time 4 h, retries per example 2 |
-Approved: 2026-12-16, spec.md at 5d1e9c03a7b2f4e6d8c0a1b3e5f7092c4d6e8a1b
+Approved: 2026-12-16, phase 1 5d1e9c03a7b2f4e6, phase 2 8c0a1b3e5f7092c4
 ### R11 | attempt | open
 - Date: 2026-12-16 | Task: T3
 - Attempt: brief 1, try 1, too-te
@@ -67,8 +69,15 @@ Approved: 2026-12-16, spec.md at 5d1e9c03a7b2f4e6d8c0a1b3e5f7092c4d6e8a1b
 - Answer:
 - Written to:
 ```
+Pull requests example:
+```markdown
+## Pull requests
+- Phase 1: #12 prepared at 7c21e0a4d9b2f1e3c5a7b9d0e2f4a6b8c0d2e4f6, code patch 2d4f6b8a0c2e4d6f8a9b0f3c1e5a7d2b4f6e8a0c, merged 1f3a5c7e9b0d2f4a6c8e0b2d4f6a8c0e2b4d6f8a on 2026-12-16
+- Phase 2: #15 prepared at 5e2b7c9d1f3a4b6c8d0e2f4a6b8c0d2e4f6a8b0c, code patch 6b8c0d2e4f6a8b0c5e2b7c9d1f3a4b6c8d0e2f4a
+```
 Rules:
-- The contract is filled by `sequence` from the spec and the plan it just wrote, with limits proposed from the size of the change; the user approves it together with scope and phase boundaries, and `sequence` writes `Approved:` with the blob of the `spec.md` it commits (`git hash-object`), the spec version `build` compares against. `build` starts only when `Approved:` is present and never asks again. After `Approved:` a row changes only through re-planning the user approves; done conditions are never relaxed to declare completion.
+- The contract is filled by `sequence` from the spec and the plan it just wrote, with limits proposed from the size of the change; the user approves it together with scope and phase boundaries, and `sequence` writes `Approved:` with each phase's spec hash as `progress.py --hashes <name>` prints it (the approved content of that phase, defined in `verification-phase.md`), the spec version `build` compares against. `build` starts only when `Approved:` is present and never asks again. After `Approved:` a row changes only through re-planning the user approves; done conditions are never relaxed to declare completion.
+- `## Pull requests` holds one line per phase whose pull request `land` opened or reused: its number, the head it pushed (`prepared at`), and `code patch`, the patch-id of the pull request's change outside `specs/` (`git diff <merge base> <head> -- . ':(exclude)specs' | git patch-id --stable`, first column), which lets the drift report recognise a squash merge of it. Reusing the pull request rewrites the line; once `gh pr view <number> --json state,mergeCommit` confirms the merge, `land` appends `, merged <mergeCommit> on <date>`. These are the section's only edits. Later runs of `land` find the pull request by this number, and `build` reads `merged` to know an earlier phase is merged. In tracked mode the line is committed alone right after the pull request is opened, so the pull request's head is that commit, which changes nothing but this file.
 - States: attempt and assumption are `open` or `superseded`; decision is `pending` or `decided`. Entries are append-only. The only in-place edits: the state word in the heading; an attempt's `Result`, `Why it failed` and `Evidence` (below); for a decision, `Answer` and `Written to` (the spec.md section where the conclusion now lives), and `land` rewriting the `Acted:` line of a decision the user objects to. A decision is `decided` only once `Written to` is filled. The skill that asked a decision closes it: `inspect` for the decisions it asked, `land` for `Acted: yes` decisions nobody objected to, `specify` for a verification decision answered "the spec is wrong", `build` for every other. A wrong entry is superseded by a new entry, never deleted.
 - A failed example in verification where the code is clearly wrong against an unambiguous example is an `attempt` entry (Tried: the example run; Result: the spec said X, the run showed Y) and the responsible task of the current phase goes back to `pending` for `build` (see `tasks.md`). When it is not clear whether the example or the code is wrong, it is a `decision` (`Acted: no, blocked T<n>`) and the task becomes `blocked (R<n>)`: answered "the code is wrong", `build` closes it and runs the task as its next counted try with the failure evidence; answered "the spec is wrong", `specify` edits the example; either way the task's next state is the one the result precedence of `tasks.md` gives.
 - Class: ask "if the user did not know this, would the system silently behave differently from what they believe?" Yes is `product behavior`, the only class that becomes a decision. A violated invariant is fixed, never deferred and never a decision; `system invariant` appears only when the agent asks to relax one. Implementation freedom is never recorded.

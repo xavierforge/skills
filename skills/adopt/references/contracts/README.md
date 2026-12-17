@@ -7,6 +7,7 @@ Conventions for every file:
 - Field keys, headings marked as fixed, IDs and state words are fixed English tokens: a script parses them. Content after a key may be in any language.
 - Dates are `YYYY-MM-DD`. IDs never get reused or renumbered: `E<n>`, `V<n>`, `G<n>` (a diagram in `spec.md`), `INV-<n>`, `Q<n>`, `T<n>`, `R<n>`, `D<n>`.
 - Evidence is a pointer (commit sha, path, `path#anchor`), never pasted output.
+- Commit and pull request text describe the change only, in the project's own commit convention: never a task, example, decision or phase id, a change name used as a flow term, or a reference to a spec or verification file (a commit that edits tracked spec files may name them as paths, as in `docs(specs): update routing spec`). No script or skill reads a commit or pull request message: a task's commits live in `tasks.md` (`Commits:`), a phase's pull request in `record.md` (`## Pull requests`).
 - A phase lands in exactly one pull request; there are no partial pull requests.
 
 ## Overview
@@ -53,7 +54,7 @@ specs/
 | `design.md` | `design` | `specify`, merge script |
 | `spec.md` | `specify`; `sequence` assigns Detail blocks to phases; `build` writes decided answers back, or `inspect`, `land` and `specify` for the decisions they close; merge script marks phases landed | `sequence`, `build`, `verify`, `inspect`, `land`, progress and merge scripts |
 | `tasks.md` | `sequence`, `build`, `verify`, `specify` (fields in `tasks.md`) | progress and merge scripts, `build`, `verify`, `inspect` |
-| `record.md` | `build`, `verify`, `inspect`, `land`; answers by `build`, or `inspect`, `land` and `specify` for the decisions they close | user, `build`, `inspect`, `weed`, progress script |
+| `record.md` | `build`, `verify`, `inspect`, `land` (and its pull request lines); answers by `build`, or `inspect`, `land` and `specify` for the decisions they close | user, `build`, `inspect`, `land`, `weed`, progress script |
 | `handoff.md` | progress script (run by `sequence`, `build`, `verify`, `inspect`, `land`) | the next session |
 | `verification/phase-<N>.md` | `verify` | user, `inspect`, `land` (its gate through the progress script's `--gate`) |
 | `review/phase-<N>.md` | `inspect` | `land`, `weed`, `inspect` |

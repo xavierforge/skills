@@ -360,10 +360,13 @@ CODE="$(g rev-parse HEAD)"
 EVID=" ${CODE:0:7}, verification/phase-1.md#E1" one_task verified
 sed -i 's/Covers: E1$/Covers: E1, V1/' "$CH/tasks.md"
 for f in e1 v1-1 v1-2 suite cx1; do echo ok > "$CH/verification/phase-1/run-1/$f.txt"; done
-# vfile <head> [run]: a phase file whose every row passed, evidence in run-<run>.
+# hash <what>: the hash progress.py --hashes prints for "phase 1" or "verification.md".
+hash() { python3 "$PROGRESS" --root "$ROOT" --hashes one | awk -v w="$1" '($1 " " $2) == w { print $3 } $1 == w { print $2 }'; }
+# vfile <head> [run]: a phase file whose every row passed, evidence in run-<run>,
+# with the spec hash of the working spec.md as it is now.
 vfile() {
   local k="${2:-1}"
-  { printf '# Verification: phase 1\n\nVerified head: %s\nChange kind: behavior change\n## Results\n' "$1"
+  { printf '# Verification: phase 1\n\nVerified head: %s\nSpec hash: %s\nChange kind: behavior change\n## Results\n' "$1" "$(hash 'phase 1')"
     printf '| Example | Precondition held | Result | Evidence |\n| --- | --- | --- | --- |\n'
     printf '| E1 | yes | passed | verification/phase-1/run-%s/e1.txt |\n' "$k"
     printf '| V1#1 | yes | passed | verification/phase-1/run-%s/v1-1.txt |\n' "$k"
@@ -419,14 +422,8 @@ sed -i "s/Evidence: ${CODE:0:7}/Evidence: 1234abc/" "$CH/tasks.md"
 gate_case "case 10i (evidence commit missing)" "tasks.md T1: Evidence 1234abc does not exist"
 gate_case "case 10i (Baseline unresolved)" "Baseline 4b8e2d1c9a7f3e6b5d0c2a1f8e7d6c5b4a3f2e1d does not resolve"
 sed -i "s/^Baseline: .*/Baseline: $CODE/" "$CH/tasks.md"
-g commit -q --allow-empty -m t10 -m 'Task: T10'
-sed -i "s/Evidence: ${CODE:0:7}/Evidence: 1234abc/" "$CH/tasks.md"
-gate_case "case 10i (stale sha, only another task's trailer)" "Evidence 1234abc does not exist and no commit carries the trailer Task: T1"
-g commit -q --allow-empty -m t1 -m 'Task: T1'
-gate
-check "case 10i (stale sha, the task's trailer on the branch): gate exits 0" "$RC" "0"
+gate_case "case 10i (stale sha, no Commits: field)" "Evidence 1234abc does not exist and its Commits: entries do not resolve"
 sed -i 's/^Baseline: .*/Baseline: 4b8e2d1c9a7f3e6b5d0c2a1f8e7d6c5b4a3f2e1d/' "$CH/tasks.md"
-gate_case "case 10w (trailer on the branch, Baseline unresolved): fails closed" "does not resolve, so no Task: T1 commit is searched"
 sed -i "s/Evidence: 1234abc/Evidence: ${CODE:0:7}/" "$CH/tasks.md"
 sed -i "s/Evidence: ${CODE:0:7}/Evidence: ${CODE:0:7}, deadbeef/" "$CH/tasks.md"
 gate_case "case 10z (letters-only commit id in a task's Evidence)" "tasks.md T1: Evidence deadbeef does not exist"
@@ -482,7 +479,7 @@ g reset -q --hard "$BASE"
 
 # Owner replay: required while specs/archive/ holds no change.
 mv "$ROOT/specs/archive/2026-01-01-old" "$WORK/old-archive"
-VSHA="$(g log -1 --format=%h -- specs/verification.md)"
+VHASH="$(hash verification.md)"
 gate
 check "case 10n (first use, no replay): gate exits 1" "$RC" "1"
 check "case 10n: gate names the replay" "$(has "$ERR" 'no User re-check line counts for run-1')" "yes"
@@ -490,7 +487,7 @@ check "case 10n: next step asks the owner first" "$(step)" "user re-check of pha
 sed -i 's/^- \[x\] \*\*T1\*\*/- [ ] **T1**/; s/Status: verified/Status: implemented/' "$CH/tasks.md"
 check "case 10n (tasks still implemented, only the replay owed): next step asks the owner, not verify" "$(step)" "user re-check of phase 1, then verify 1"
 g checkout -q -- "$CH/tasks.md"
-recheck() { printf 'User re-check: 2026-12-16, run-%s at %s, verification.md at %s, %s\n' "$1" "${2:0:7}" "$VSHA" "$3" >> "$VF"; }
+recheck() { printf 'User re-check: 2026-12-16, run-%s at %s, spec %s, verification.md %s, %s\n' "$1" "${2:0:7}" "$(hash 'phase 1')" "$VHASH" "$3" >> "$VF"; }
 recheck 1 "$CODE" 'no differences'
 gate
 check "case 10o (replay of this run): gate exits 0" "$RC" "0"
@@ -594,6 +591,72 @@ done
 rec 'discarded, R3' decided decided
 run
 check "case 12g (decision build raised, attempt discarded, task set implemented): exits 1" "$RC" "1"
+
+# ---- Case 13: task commits found by recorded id or patch-id, no trailer -------
+
+ROOT="$WORK/commits"
+CH="$ROOT/specs/changes/one"
+VF="$CH/verification/phase-1.md"
+mkdir -p "$CH/verification/phase-1/run-1" "$ROOT/src" "$ROOT/specs/archive/2026-01-01-old"
+git init --quiet "$ROOT"
+echo a > "$ROOT/src/a.rs"
+g add -A && g commit -q -m 'feat(a): add a'
+A="$(g rev-parse HEAD)"
+echo b > "$ROOT/src/b.rs"
+g add -A && g commit -q -m 'feat(b): add b'
+T="$(g rev-parse HEAD)"
+PID="$(g show "$T" | git patch-id --stable | cut -d' ' -f1)"
+printf '# Spec: one\n## Examples\n### E1 One\n- Rule: r\n## Detail\n### Phase 1\n#### current/a.md | Add | A\nx\n' > "$CH/spec.md"
+for f in e1 suite cx1; do echo ok > "$CH/verification/phase-1/run-1/$f.txt"; done
+{ printf 'Baseline: %s\nBranch: feat/one\n## Phase 1: Only\n\n' "$A"
+  EVID=" 1234abc, verification/phase-1.md#E1" task T1 x verified
+  printf 'Review at phase end: E1\n'; } > "$CH/tasks.md"
+commits() { sed -i "/^  - Commits:/d; s/^\(  - Evidence:.*\)$/\1\n  - Commits: $1/" "$CH/tasks.md"; }
+commits "$T $PID"
+vfile "$T"
+sed -i '/^| V1#/d' "$VF"
+gate
+check "case 13a (stale Evidence sha, Commits: entry in history, no trailer anywhere): gate exits 0" "$RC" "0"
+check "case 13a: no commit carries a Task trailer" "$(g log --format=%B | grep -c '^Task:' || true)" "0"
+g commit -q --amend -m 'feat(b): add the b module'
+check "case 13b (after an amend): the recorded sha left the branch" \
+  "$(g merge-base --is-ancestor "$T" HEAD && echo in || echo gone)" "gone"
+gate
+check "case 13b: the task commit is found again by patch-id" "$RC" "0"
+commits "$T 0000000000000000000000000000000000000000"
+gate
+check "case 13c (neither id nor patch-id resolves): gate fails closed" "$RC" "1"
+check "case 13c: names the unresolved entries" "$(has "$ERR" 'Evidence 1234abc does not exist and its Commits: entries do not resolve')" "yes"
+# A fixup folded into the task commit changes its patch-id; --rerecord moves the entry.
+commits "$(g rev-parse HEAD) $(g show HEAD | git patch-id --stable | cut -d' ' -f1)"
+echo c > "$ROOT/src/c.rs" && g add src && g commit -q -m 'feat(c): add c'
+C="$(g rev-parse HEAD)"
+commits "$(g rev-parse HEAD~1) $(g show HEAD~1 | git patch-id --stable | cut -d' ' -f1); $C $(g show "$C" | git patch-id --stable | cut -d' ' -f1)"
+echo b2 >> "$ROOT/src/b.rs" && g add src && g commit -q --fixup HEAD~1
+OLD="$(g rev-parse HEAD)"
+GIT_SEQUENCE_EDITOR=: g rebase -q -i --autosquash "$A" >/dev/null 2>&1
+vfile "$(g rev-parse HEAD)"
+sed -i '/^| V1#/d' "$VF"
+gate
+check "case 13d (fixup folded, not re-recorded): gate fails closed" "$RC" "1"
+run --rerecord one --from "$OLD"
+check "case 13d: --rerecord exits 0" "$RC" "0"
+check "case 13d: the folded commit is recorded with its new id" \
+  "$(grep -c "^  - Commits: $(g rev-parse HEAD~1) $(g show HEAD~1 | git patch-id --stable | cut -d' ' -f1); $(g rev-parse HEAD) " "$CH/tasks.md")" "1"
+gate
+check "case 13d: gate holds after --rerecord" "$RC" "0"
+
+# ---- Case 14: the pull request record decides whether a landed phase merged --
+
+ROOT="$WORK/merge-wait"
+CH="$ROOT/specs/changes/two"
+HANDOFF="$CH/handoff.md"
+two_phases ' ' pending
+P="$(printf '%040d' 7)"
+printf '# Record: two\n## Pull requests\n- Phase 1: #12 prepared at %s, code patch %s\n## Entries\n' "$P" "$P" > "$CH/record.md"
+check "case 14a (pull request recorded, not merged): next step confirms the merge" "$(step)" "confirm phase 1 is merged (land 1), then build 2"
+sed -i "s/^\(- Phase 1: .*\)$/\1, merged $P on 2026-12-17/" "$CH/record.md"
+check "case 14b (record says merged): next step is build" "$(step)" "build"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

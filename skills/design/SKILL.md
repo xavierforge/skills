@@ -86,7 +86,7 @@ The user decides. Accept only an explicit choice; "whatever you think" is a dele
 
 Write Decision: the option chosen, who chose it, the date, and why. Then Lasting decisions: only a decision that is hard to reverse, surprising without context, and a real trade-off (all three), stating each of the three in its line. These are appended to `current/decisions.md` when the change is archived, so a weak entry becomes permanent noise; most designs have none, and then the heading stays with no items. After the Decision is written, the record is complete; later work may only add Verified facts rows.
 
-Show the user the final record's Decision and Lasting decisions, plus any glossary terms added. Then commit `design.md` and the glossary changes on the change branch as `docs(specs): design <name>`, since later skills require a clean tree. Never push.
+Show the user the final record's Decision and Lasting decisions, plus any glossary terms added. Then commit `design.md` and the glossary changes on the change branch, the subject naming the subject matter in plain words (`docs(specs): add design for dropping unsupported parameters`; the commit rule of the contracts README), since later skills require a clean tree. Never push.
 
 ## Hand off
 

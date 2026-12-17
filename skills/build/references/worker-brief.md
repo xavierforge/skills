@@ -24,7 +24,7 @@ Rules:
 4. Never remove or weaken an assertion or change a fixture without a one-line justification in the report.
 5. Stay inside this task. Weed only in scope: remove obsolete internal paths you touch, never copy a pattern you know is wrong, no opportunistic rewrites, never remove a public contract for convenience. A violated invariant is fixed here.
 6. Use the focused gate while working; run the full gate before committing. A failure counts as pre-existing only if it also fails at the start commit; name it if so. Do not re-check your own work as a substitute for verification, which runs independently later; list any doubt under Gaps and assumptions instead.
-7. Commit once, Conventional Commits (`type(scope): imperative subject`), with the trailer `Task: T<n>`. Stage your files by path; never `git add -A`, never stage anything under specs/. Except when stopping under rule 2 or 3, leave nothing uncommitted. Never push, never switch branches, never remove the worktree.
+7. Commit once, in the project's commit convention (Conventional Commits unless it says otherwise), describing the change only: no task, example or decision ids, no change name, no reference to specs/ or this brief. Stage your files by path; never `git add -A`, never stage anything under specs/. Except when stopping under rule 2 or 3, leave nothing uncommitted. Never push, never switch branches, never remove the worktree.
 
 Report back, short:
 - Summary: what the system can do now, two or three lines.
