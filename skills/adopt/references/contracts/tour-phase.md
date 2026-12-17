@@ -1,7 +1,7 @@
 # `tour/phase-<N>.md`
 Conventions shared by all contract files are in README.md in this folder.
 
-Purpose: a picture-first tour of how one reviewed phase works in the code, so the user can stand behind its pull request without reading the diff line by line. Writer: `tour`, after `review` reaches `clean` or `fixed` and before `land`. Reader: the user, through `spec-viewer`, where it is the first thing shown after the flow map.
+Purpose: a picture-first tour of how one reviewed phase works in the code, so the user can stand behind its pull request without reading the diff line by line. Writer: `tour`, after `inspect` reaches `clean` or `fixed` and before `land`. Reader: the user, through `spec-viewer`, where it is the first thing shown after the flow map.
 ````markdown
 # Tour: <name> phase <N>
 Head: <full sha the pointers refer to: the Reviewed head of review/phase-<N>.md>

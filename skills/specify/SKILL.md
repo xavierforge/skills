@@ -1,12 +1,12 @@
 ---
-name: spec
-description: Writes a change's spec in two layers, examples, variation tables, invariants and open questions for the user to read before building, plus the final-form blocks that land in the living spec, and gates on the user's approval. Run manually after design, or directly on a request clear enough to specify, before plan; not for one-line fixes.
+name: specify
+description: Writes a change's spec in two layers, examples, variation tables, invariants and open questions for the user to read before building, plus the final-form blocks that land in the living spec, and gates on the user's approval. Run manually after design, or directly on a request clear enough to specify, before sequence; not for one-line fixes.
 disable-model-invocation: true
 ---
 
-# /spec: specify a change before it is planned
+# /specify: write down a change before it is sequenced
 
-A spec is where misunderstandings are cheap. This skill turns a design (or a clear request) into `specs/changes/<name>/spec.md` with two layers: a short reading layer the user reads before anything is built, and a complete layer that lands in `specs/current/` verbatim. It is one stage of the set (`adopt`, `design`, `spec`, `plan`, `build`, `verify`, `review`, `land`, `retro`).
+A spec is where misunderstandings are cheap. This skill turns a design (or a clear request) into `specs/changes/<name>/spec.md` with two layers: a short reading layer the user reads before anything is built, and a complete layer that lands in `specs/current/` verbatim. It is one stage of the set (`adopt`, `design`, `specify`, `sequence`, `build`, `verify`, `inspect`, `land`, `weed`).
 
 The file formats are not restated here. Read `<skill-base>/../adopt/references/contracts/spec.md` before writing, and `glossary.md` and `README.md` in the same folder for terms and shared conventions. When this skill and a contract disagree, the contract wins.
 
@@ -63,7 +63,7 @@ Use glossary terms throughout. When a term's meaning is settled in this discussi
 
 ## Step 5. Write the complete layer
 
-Under `## Detail`, write every block once, in final form, under `### Unassigned`: each `#### current/<domain>.md | Add, Replace or Remove | <heading>` with the full text it will have in `current/`. `plan` assigns the blocks to phases; the merge script lands them verbatim.
+Under `## Detail`, write every block once, in final form, under `### Unassigned`: each `#### current/<domain>.md | Add, Replace or Remove | <heading>` with the full text it will have in `current/`. `sequence` assigns the blocks to phases; the merge script lands them verbatim.
 
 - Every example except a `(baseline)` one, every table and every new invariant is covered by some block; a new invariant is an Add block to `current/invariants.md`.
 - Replace and Remove name a heading that exists today in the file read in Step 1; Add names one that does not.
@@ -86,4 +86,4 @@ When the user answers a decision `verify` recorded with "the spec is wrong", ski
 
 ## Hand off
 
-End by naming the next skill: run `plan` to cut the work into phases and tasks and assign the Detail blocks. Remind the user that `spec.md` is now the reference `build`, `verify` and `review` check against.
+End by naming the next skill: run `sequence` to cut the work into phases and tasks and assign the Detail blocks. Remind the user that `spec.md` is now the reference `build`, `verify` and `inspect` check against.

@@ -1,7 +1,7 @@
 # `specs/glossary.md`
 Conventions shared by all contract files are in README.md in this folder.
 
-Purpose: the project's domain language, so every agent uses the user's terms in the user's meaning. Writers: `design`, `spec`, any skill the moment a term's meaning is settled. Readers: every skill.
+Purpose: the project's domain language, so every agent uses the user's terms in the user's meaning. Writers: `design`, `specify`, any skill the moment a term's meaning is settled. Readers: every skill.
 ```markdown
 # Glossary
 ## <group, optional>

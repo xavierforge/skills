@@ -1,19 +1,19 @@
 ---
 name: tour
-description: Writes a short picture-first tour of one reviewed phase of a change, tracing one example through the real code at the reviewed head, so the owner can understand and stand behind the pull request without reading the diff line by line; the spec viewer renders it. Run manually on demand after review, before or after land; nothing gates on it.
+description: Writes a short picture-first tour of one reviewed phase of a change, tracing one example through the real code at the reviewed head, so the owner can understand and stand behind the pull request without reading the diff line by line; the spec viewer renders it. Run manually on demand after inspect, before or after land; nothing gates on it.
 disable-model-invocation: true
 ---
 
 # /tour: see how a reviewed phase works
 
-An optional side step after `review` (`adopt`, `design`, `spec`, `plan`, `build`, `verify`, `review`, `land`, `retro`). The owner should be able to defend the phase's pull request from pictures and a few pointers, not from more text. A tour that guesses a path teaches the wrong code, so every step is one the agent actually opened.
+An optional side step after `inspect` (`adopt`, `design`, `specify`, `sequence`, `build`, `verify`, `inspect`, `land`, `weed`). The owner should be able to defend the phase's pull request from pictures and a few pointers, not from more text. A tour that guesses a path teaches the wrong code, so every step is one the agent actually opened.
 
 The format is not restated here. Read `<skill-base>/../adopt/references/contracts/README.md`, then `tour-phase.md` (the file this skill writes), the Diagrams rules in `spec.md`, `review-phase.md` and `record.md`. When this skill and a contract disagree, the contract wins.
 
 ## Step 1. Preconditions
 
 1. Find the change from the branch `<type>/<name>` (`specs/changes/<name>/`), or from the argument, which may name an archived change under `specs/archive/<date>-<name>/`. No `specs/`: stop and point to `adopt`.
-2. Pick the phase: the argument, else the newest phase with a `review/phase-<N>.md`. No review file, or `Outcome: open`: stop and point to `review`.
+2. Pick the phase: the argument, else the newest phase with a `review/phase-<N>.md`. No review file, or `Outcome: open`: stop and point to `inspect`.
 3. `Head` is the review's `Reviewed head`. If `git diff --quiet <Reviewed head> HEAD -- . ':(exclude)specs'` fails, say the code moved after review and tour the current head only when the user confirms; otherwise read and run at `Head` (a throwaway `git worktree` when HEAD differs). A `Head` missing from the repo (a squash merge dropped it): ask the user to confirm a replacement head (usually the squash commit on the default branch); `Head:` is then that commit and `Replaces:` records the original, as the contract shows.
 4. For an active change, an effective landing commit for phase N (`land`'s Invocation defines it) means the phase is prepared and its pull request not merged: stop, since a commit after it makes `land` undo the landing. Run `tour` before `land`, or after the merge.
 

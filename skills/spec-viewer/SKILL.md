@@ -55,7 +55,7 @@ that does not match its contract is shown as plain Markdown with a visible
 note; it never fails the page.
 
 A change tab reads top to bottom as pictures first: the flow map (the
-design, spec, plan, then build, verify, review, land strip per phase with
+design, specify, sequence, then build, verify, inspect, land strip per phase with
 the progress script's next step highlighted, and the current phase's tasks
 as a dependency graph coloured by Status, pending decisions drawn as the
 nodes that block them, other phases collapsed); the phase tours

@@ -1,18 +1,18 @@
 ---
 name: land
-description: Lands one reviewed phase of a change, moving its spec blocks into the living spec with the merge script, archiving the change after its last phase, and opening the phase's pull request without merging it; after the merge it updates the default branch and readies the change branch for the next phase. Run manually once per phase after review, and again once the pull request is merged.
+description: Lands one reviewed phase of a change, moving its spec blocks into the living spec with the merge script, archiving the change after its last phase, and opening the phase's pull request without merging it; after the merge it updates the default branch and readies the change branch for the next phase. Run manually once per phase after inspect, and again once the pull request is merged.
 disable-model-invocation: true
 ---
 
 # /land: land a phase and open its pull request
 
-One stage of the flow, plus the phase's pull request (`adopt`, `design`, `spec`, `plan`, `build`, `verify`, `review`, `land`, `retro`). The owner reviews and merges one pull request per phase, and the spec lands with it: `specs/current/` describes what the default branch does, so it changes in the same pull request as the code, never ahead of it and never by hand.
+One stage of the flow, plus the phase's pull request (`adopt`, `design`, `specify`, `sequence`, `build`, `verify`, `inspect`, `land`, `weed`). The owner reviews and merges one pull request per phase, and the spec lands with it: `specs/current/` describes what the default branch does, so it changes in the same pull request as the code, never ahead of it and never by hand.
 
 Formats are not restated here. Read `<skill-base>/../adopt/references/contracts/README.md`, then `spec.md` (the landing rules), `specs-readme.md` (the Coverage states), `tasks.md`, `record.md`, `design.md` (Lasting decisions) and `<skill-base>/../adopt/references/contracts/review-phase.md`. When this skill and a contract disagree, the contract wins.
 
 ## Invocation
 
-- **Effective landing commit** (`build`, `review` and `tour` use this definition): the newest land commit `docs(specs): land <name> phase <M>` in `<default>..HEAD` that no later commit reverted, or none:
+- **Effective landing commit** (`build`, `inspect` and `tour` use this definition): the newest land commit `docs(specs): land <name> phase <M>` in `<default>..HEAD` that no later commit reverted, or none:
   ```sh
   for L in $(git log --format=%H --grep='^docs(specs): land <name> phase ' <default>..HEAD); do
     git log --format=%B "$L"..HEAD | grep -q "^This reverts commit $L" || { echo "$L"; break; }; done
@@ -32,11 +32,11 @@ Formats are not restated here. Read `<skill-base>/../adopt/references/contracts/
 
 Check all of them before changing anything, and report every failure at once, each naming the skill that fixes it.
 
-1. **Branch and tree.** The current branch is `<type>/<name>` and matches `Branch:` in `specs/changes/<name>/tasks.md`; otherwise point to `spec`. `git status --porcelain` prints nothing; otherwise ask the user to commit or stash (never stash for them).
-2. **Tasks.** `python3 <skill-base>/../adopt/scripts/progress.py --root <project root> --check` exits 0 (otherwise `plan` for an invalid record, or rerun `progress.py` for a stale block), and every task of phase N is `verified` in `tasks.md`; otherwise point to `verify`, or to `build` for tasks not yet implemented.
+1. **Branch and tree.** The current branch is `<type>/<name>` and matches `Branch:` in `specs/changes/<name>/tasks.md`; otherwise point to `specify`. `git status --porcelain` prints nothing; otherwise ask the user to commit or stash (never stash for them).
+2. **Tasks.** `python3 <skill-base>/../adopt/scripts/progress.py --root <project root> --check` exits 0 (otherwise `sequence` for an invalid record, or rerun `progress.py` for a stale block), and every task of phase N is `verified` in `tasks.md`; otherwise point to `verify`, or to `build` for tasks not yet implemented.
 3. **Verification.** The gate of `verification-phase.md` exits 0: `python3 <skill-base>/../adopt/scripts/progress.py --root <project root> --gate <name> --phase <N>`, never a reading of a summary line. Otherwise show its lines and point to `verify <N>` (or the user's replay first, when only that line fails).
-4. **Review.** `specs/changes/<name>/review/phase-<N>.md` exists, its `Outcome:` is `clean` or `fixed`, and its `Reviewed head:` is the current code: `git diff --quiet <Reviewed head> HEAD -- . ':(exclude)specs'` exits 0, so only spec or review-record changes came after it. A tree comparison survives a history tidy; a sha comparison would not. Missing, `open`, or stale: point to `review`.
-5. **Decisions.** No `record.md` entry `### R<n> | decision | pending` blocks phase N, in either form: `Acted: no, blocked <T ids>` naming a task of phase N, or `Acted: no, blocked landing of phase <N>`. Otherwise the user answers it and `build` writes it back, or `review <N>` for a decision review asked.
+4. **Review.** `specs/changes/<name>/review/phase-<N>.md` exists, its `Outcome:` is `clean` or `fixed`, and its `Reviewed head:` is the current code: `git diff --quiet <Reviewed head> HEAD -- . ':(exclude)specs'` exits 0, so only spec or review-record changes came after it. A tree comparison survives a history tidy; a sha comparison would not. Missing, `open`, or stale: point to `inspect`.
+5. **Decisions.** No `record.md` entry `### R<n> | decision | pending` blocks phase N, in either form: `Acted: no, blocked <T ids>` naming a task of phase N, or `Acted: no, blocked landing of phase <N>`. Otherwise the user answers it and `build` writes it back, or `inspect <N>` for a decision review asked.
 6. **Last phase.** Phase N is the last when every other `### Phase` heading is already landed and every task in `tasks.md` is `verified`.
 7. **Tour, optional.** When `tour/phase-<N>.md` does not exist, say in one line that `tour <N>` must run before this landing or after the merge (a commit after the land commit undoes it), and ask once whether to stop for it; nothing gates on it.
 8. **Acted decisions.** List every `### R<n> | decision | pending` whose `Acted:` starts with `yes` in one compact list (R id, what was found, what was done, one line each) and ask once whether the user objects to any. An objected one: rewrite its `Acted:` line to `no, blocked landing of phase <N>`, run `progress.py --root <project root>`, commit `record.md`, `handoff.md` and `specs/README.md` as `docs(specs): record objection to R<n> for <name>`, and stop; it is now a normal decision that blocks landing, which the user answers and `build` writes back. With no objection, Step 3.0 closes them all.
@@ -49,19 +49,19 @@ Before anything is landed, so `merge.py` compares against the default branch's c
 2. Find whether the branch was pushed: `git rev-parse --verify --quiet @{upstream}`, and whether its remote copy holds commits that are not local.
 3. **Unpushed branch.** Tidy history first: each commit that only corrects an earlier commit of this branch (a typo, a missed file, a review fix) is folded into it with `git commit --fixup <sha>` and `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash <default>`; a commit with its own reviewable purpose stays and only gets its subject fixed. Then `git rebase <default>`.
 4. **Pushed branch.** Merge the default branch in (`git merge <default>`); never rewrite or force-push commits another person may have pulled.
-5. Evaluate the verification and review checks of Step 1 again on the updated HEAD. When a sync brought code in, they no longer cover it: stop, nothing is landed yet. Point to `verify <N>` when the verification freshness check fails (its hand-off then sends to `review <N>` for the new code), otherwise to `review <N>`.
+5. Evaluate the verification and review checks of Step 1 again on the updated HEAD. When a sync brought code in, they no longer cover it: stop, nothing is landed yet. Point to `verify <N>` when the verification freshness check fails (its hand-off then sends to `inspect <N>` for the new code), otherwise to `inspect <N>`.
 
 ## Step 3. Land the spec
 
 0. Close the decisions listed in Step 1.8: write each recommendation into `spec.md` (a section, or a Detail block of phase N or later), fill `Answer: accepted without objection (<YYYY-MM-DD>)` and `Written to`, set the heading to `decided`, run `progress.py --root <project root>`, and commit `spec.md`, `record.md`, `handoff.md` and `specs/README.md` alone as `docs(specs): close accepted decisions for <name> phase <N>`. When any went outside Detail or into a `### Phase <N>` block, the verified spec changed: stop and point to `verify <N>`.
-1. Run the Step 1.3 gate again, now, immediately before the merge script; it fails: stop, nothing is landed. Then run `python3 <skill-base>/../adopt/scripts/merge.py <name> --phase <N> --root <project root>`. On a non-zero exit, stop and show its `merge:` lines unchanged. A refusal such as "block differs from its text at Baseline" means another change touched that block: the user resolves it, usually through `spec` and `plan` with a new Replace block. Never edit `current/` to get past it.
+1. Run the Step 1.3 gate again, now, immediately before the merge script; it fails: stop, nothing is landed. Then run `python3 <skill-base>/../adopt/scripts/merge.py <name> --phase <N> --root <project root>`. On a non-zero exit, stop and show its `merge:` lines unchanged. A refusal such as "block differs from its text at Baseline" means another change touched that block: the user resolves it, usually through `specify` and `sequence` with a new Replace block. Never edit `current/` to get past it.
 2. Update the Coverage table in `specs/README.md` for each `current/` file the phase touched, except `decisions.md`: a new file gets a row; a `none (read the code)` row for that domain becomes the file's row; the state is `landed` when every block in the file ends with `Since:`, otherwise `imported, not verified`. Leave rows whose state did not change.
 3. Last phase only: run `merge.py <name> --archive --root <project root>`. It moves the change folder to `specs/archive/<date>-<name>/` and appends the design's Lasting decisions to `current/decisions.md`. Read `Worktree:` from `tasks.md` before this, since Step 7 needs it.
 4. Run `progress.py --root <project root>`, which also regenerates `handoff.md`, then `--check`.
 
 ## Step 4. Commit
 
-Stage exactly the files Steps 3.1 to 3.4 wrote (`spec.md`, the touched `current/` files, `specs/README.md`, `handoff.md` as regenerated, and on the last phase the archive move and `decisions.md`) and commit them as `docs(specs): land <name> phase <N>`. Keep this subject exactly: while it is the effective landing commit, `build` and `review` refuse the next phase, and a re-run of `land` finds it to resume. This commit is the prepared tip.
+Stage exactly the files Steps 3.1 to 3.4 wrote (`spec.md`, the touched `current/` files, `specs/README.md`, `handoff.md` as regenerated, and on the last phase the archive move and `decisions.md`) and commit them as `docs(specs): land <name> phase <N>`. Keep this subject exactly: while it is the effective landing commit, `build` and `inspect` refuse the next phase, and a re-run of `land` finds it to resume. This commit is the prepared tip.
 
 ## Step 5. Pull request body
 
@@ -94,8 +94,8 @@ Run when the user says the pull request merged, or on re-invocation when the pha
 
 End by naming exactly one next step, the first that applies:
 
-- A precondition failed: the first of `plan`, `build`, `verify <N>`, `review <N>`, the user's answers (then `build`, or `review <N>` for one review asked), in Step 1's order; a later-commits undo, a stale check after the sync, or a closed decision that changed the verified spec: `verify <N>` (or `review <N>` when only the review is stale).
-- `merge.py` refused: the user resolves the clash through `spec`.
+- A precondition failed: the first of `sequence`, `build`, `verify <N>`, `inspect <N>`, the user's answers (then `build`, or `inspect <N>` for one review asked), in Step 1's order; a later-commits undo, a stale check after the sync, or a closed decision that changed the verified spec: `verify <N>` (or `inspect <N>` when only the review is stale).
+- `merge.py` refused: the user resolves the clash through `specify`.
 - The push was declined, or the pull request is open or closed: the owner merges (or reopens) it, then `land` again.
 - Merged, phases remaining: `build` in a fresh session for phase N+1.
-- Change finished: `retro` if any review record of this change marked a finding as repeated, otherwise `design` for the next change.
+- Change finished: `weed` if any review record of this change marked a finding as repeated, otherwise `design` for the next change.

@@ -1,7 +1,7 @@
 # `verification/phase-<N>.md`
 Conventions shared by all contract files are in README.md in this folder.
 
-Purpose: the copy-paste steps the user re-checks with, and the results of the agent's own run. Writer: `verify`. Readers: user, `review`, `land`.
+Purpose: the copy-paste steps the user re-checks with, and the results of the agent's own run. Writer: `verify`. Readers: user, `inspect`, `land`.
 `````markdown
 # Verification: phase <N>
 

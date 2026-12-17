@@ -1,7 +1,7 @@
 # `review/phase-<N>.md`
 Conventions shared by all contract files are in README.md in this folder.
 
-Purpose: the record of one phase's review: what diff was reviewed at which stage, every finding with its evidence and its exit, and whether the phase may land. Writer: `review`. Readers: `land` (the gate), `retro` (repeated findings), later runs of `review` (repetition check, fix rounds).
+Purpose: the record of one phase's review: what diff was reviewed at which stage, every finding with its evidence and its exit, and whether the phase may land. Writer: `inspect`. Readers: `land` (the gate), `weed` (repeated findings), later runs of `inspect` (repetition check, fix rounds).
 ```markdown
 # Review: <name> phase <N>
 Fixed point: <full sha> (merge base with <default branch>)
@@ -76,4 +76,4 @@ Rules:
 - `Fixed point` is always the merge base with the default branch: the next phase starts only after the previous phase's pull request merged and `land` moved the branch onto the default branch.
 - `Reviewed head` is the HEAD the last round reviewed. It covers the current code when `git diff --quiet <Reviewed head> HEAD -- . ':(exclude)specs'` exits 0; a spec change after review is caught by the verification freshness check (`verification-phase.md`), which sends the phase back through `verify` first. `land` refuses unless it covers the current code and `Outcome` is not `open`.
 - Round 1 is the full review; every later round reviews only the diff since the previous `Reviewed head`. Each round rewrites the header lines, appends its new findings (numbering continues) and may change a finding's status; findings are never deleted or renumbered.
-- `Repeated: yes` names the earlier finding (`phase-<M> F<n>` in this change) or deferred entry (`D<n>`) of the same class; any `yes` sends the hand-off to `retro`.
+- `Repeated: yes` names the earlier finding (`phase-<M> F<n>` in this change) or deferred entry (`D<n>`) of the same class; any `yes` sends the hand-off to `weed`.

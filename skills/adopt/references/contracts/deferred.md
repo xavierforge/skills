@@ -1,7 +1,7 @@
 # `specs/deferred.md`
 Conventions shared by all contract files are in README.md in this folder.
 
-Purpose: review findings deliberately not fixed now; milestone weeding starts from this list. Writer: `review` adds entries; `retro` changes status and may add backlog items of its own, with `Source: retro <YYYY-MM-DD>`. Readers: `retro`, `review`.
+Purpose: review findings deliberately not fixed now; milestone weeding starts from this list. Writer: `inspect` adds entries; `weed` changes status and may add backlog items of its own, with `Source: weed <YYYY-MM-DD>`. Readers: `weed`, `inspect`.
 ```markdown
 ### D<n> | open
 - Date: <date> | Source: <change name>, review round <n>

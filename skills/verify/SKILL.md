@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /verify: prove a phase on the real interface
 
-One stage of the flow (`design`, `spec`, `plan`, `build`, `verify`, `review`, `land`, `retro`). Tests passing is not the claim; the claim is that the behaviour each example describes happens on the interface a user touches. The agent runs every example first and saves the evidence, then the user re-checks by hand with the same steps. Each example serves three times: the user read it before building, `build` turned it into a test, and here it is the re-check step.
+One stage of the flow (`design`, `specify`, `sequence`, `build`, `verify`, `inspect`, `land`, `weed`). Tests passing is not the claim; the claim is that the behaviour each example describes happens on the interface a user touches. The agent runs every example first and saves the evidence, then the user re-checks by hand with the same steps. Each example serves three times: the user read it before building, `build` turned it into a test, and here it is the re-check step.
 
 The formats are not restated here. Read `<skill-base>/../adopt/references/contracts/README.md` first, then `verification-phase.md` (the phase file and the four results), `verification-instructions.md`, `tasks.md` (verify owns `verified`, the return to `pending` after a failed example, the checkbox and result paths in Evidence), `record.md`, and the Examples part of `spec.md` (Observe, Precondition). When this skill and a contract disagree, the contract wins.
 
@@ -17,7 +17,7 @@ The formats are not restated here. Read `<skill-base>/../adopt/references/contra
 - **Precondition before expectation.** When the behaviour under test did not happen (the model made no tool call), the step tested nothing: the result is `inconclusive`, not `passed`.
 - **Evidence is redacted and committed; raw output stays in scratch.** Secrets in a committed file cannot be taken back.
 - **Scripts count, the verifier judges.** Scripts own compilation, the suite, coverage bookkeeping, evidence existence and freshness (`progress.py --check` and `--gate`, the project's gate). Every result is judged by `kiam-tsa` (the independent verifier role: reads and runs anything, may add test and scratch files, never edits source), which opens the decisive evidence itself; a summary, a worker's or a script's, is never evidence.
-- **Keep this session small.** Run in a fresh session, never the one that ran `build`: every verification call would pay for its context. Mechanical runs go to `too-te` (the cheap implementer role for fully specified work); this session receives results and paths, not raw output. One `kiam-tsa` pass per phase; the only earlier check is the one `build` runs on a task whose `Tests` line `plan` marked `check before dependents`.
+- **Keep this session small.** Run in a fresh session, never the one that ran `build`: every verification call would pay for its context. Mechanical runs go to `too-te` (the cheap implementer role for fully specified work); this session receives results and paths, not raw output. One `kiam-tsa` pass per phase; the only earlier check is the one `build` runs on a task whose `Tests` line `sequence` marked `check before dependents`.
 
 ## Step 1. Load the phase
 
@@ -99,8 +99,8 @@ When the user pastes results back (in this session, or by re-running `verify <N>
 End by naming exactly one next step, the first that applies:
 
 - `specs/verification.md` cannot run this phase and the bootstrap could not fix it (Step 3): the user supplies what is missing, then `verify <N>`.
-- Verification recorded a pending blocking decision (a failure, or a verifier question on a task whose rows all passed): the user answers it, then `spec` when the example is wrong, else `build`. Decisions come before tasks sent back to `pending`, as `handoff.md` orders them.
+- Verification recorded a pending blocking decision (a failure, or a verifier question on a task whose rows all passed): the user answers it, then `specify` when the example is wrong, else `build`. Decisions come before tasks sent back to `pending`, as `handoff.md` orders them.
 - A task went back to `pending`: `build`, naming the task ids and their `attempt` entries.
 - A `blocked` or `inconclusive` row remains: the user supplies what it names, then `verify <N>`.
 - Only the first-use `User re-check:` line is missing: the user runs the steps and pastes them back with `verify <N>`.
-- Gate holds: `land` when `review/phase-<N>.md` has `Outcome` not `open` and its `Reviewed head` covers the code (a re-run after a review fix), else `review <N>`.
+- Gate holds: `land` when `review/phase-<N>.md` has `Outcome` not `open` and its `Reviewed head` covers the code (a re-run after a review fix), else `inspect <N>`.

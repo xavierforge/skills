@@ -1,5 +1,5 @@
 interface:
-  display_name: "Retro"
+  display_name: "Weed"
   short_description: "Trace repeated mistakes and weed the repo through another model family"
 policy:
   allow_implicit_invocation: false

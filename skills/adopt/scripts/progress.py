@@ -579,9 +579,9 @@ def next_step(c, phase, runnable, review, decisions, gate=None, review_covers=Fa
     """The skill to run next, from the state of the current phase; gate is
     gate_failures of the phase once every task is implemented or verified."""
     if not c["has_spec"]:
-        return "spec"
+        return "specify"
     if not c["has_tasks"] or not c["phases"]:
-        return "plan"
+        return "sequence"
     if phase is None:
         return "land"
     num, st = phase["num"], [t["status"] for t in phase["tasks"]]
@@ -606,9 +606,9 @@ def next_step(c, phase, runnable, review, decisions, gate=None, review_covers=Fa
         if gate:
             return f"user re-check of phase {num}, then verify {num}" if replay_only else f"verify {num}"
         if set(asked) & set(decisions):
-            return f"answer decisions, then review {num}"
+            return f"answer decisions, then inspect {num}"
         if review not in ("clean", "fixed") or not review_covers:
-            return "review"
+            return "inspect"
         hold = f"blocked landing of phase {num}"
         if any(hold in decisions[r].get("Acted", "") for r in acted_no):
             return "answer decisions, then build"

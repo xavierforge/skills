@@ -269,9 +269,9 @@ one_task() {
     task T1 "$box" "$1"
     printf 'Review at phase end: E1\n'; } > "$CH/tasks.md"
 }
-check "case 8a (no spec.md): next step" "$(step)" "spec"
+check "case 8a (no spec.md): next step" "$(step)" "specify"
 printf '# Spec: one\n## Examples\n### E1 One\n- Rule: r\n## Detail\n### Phase 1\n#### current/a.md | Add | A\nx\n' > "$CH/spec.md"
-check "case 8b (no tasks.md): next step" "$(step)" "plan"
+check "case 8b (no tasks.md): next step" "$(step)" "sequence"
 one_task pending
 check "case 8c (runnable task): next step" "$(step)" "build"
 check "case 8c: runnable lists T1" "$(grep -c '^- Runnable: T1 Title of T1$' "$HANDOFF")" "1"
@@ -382,7 +382,7 @@ run --check
 check "case 10c: objection committed with its regenerated outputs passes --check" "$RC" "0"
 g reset -q HEAD~1
 printf '### F1 | Optional | asked (R2)\n' >> "$CH/review/phase-1.md"
-check "case 10d (review asked a decision): next step routes the answer to review" "$(step)" "answer decisions, then review 1"
+check "case 10d (inspect asked a decision): next step routes the answer to inspect" "$(step)" "answer decisions, then inspect 1"
 sed -i 's/^### R2 | decision | pending$/### R2 | decision | decided/' "$CH/record.md"
 sed -i 's/^Outcome: clean$/Outcome: fixed/; s/^### F1 | Optional | asked (R2)$/### F1 | Required | fixed/' "$CH/review/phase-1.md"
 printf -- '- Action: answered by R2, no code change\n' >> "$CH/review/phase-1.md"

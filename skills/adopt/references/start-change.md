@@ -1,6 +1,6 @@
 # Starting a change
 
-Shared by `design` and `spec`: whichever runs first for a change runs these steps once; the other finds the change already open and resumes. Plain git, any harness.
+Shared by `design` and `specify`: whichever runs first for a change runs these steps once; the other finds the change already open and resumes. Plain git, any harness.
 
 1. **Clean tree.** `git status --porcelain --untracked-files=no` must print nothing. If it does not, stop and ask the user to commit or stash; never stash for them. A silent stash strands their work on the wrong branch.
 2. **Default branch.** Read it from the remote: `git symbolic-ref --short refs/remotes/origin/HEAD` (use `upstream` instead of `origin` when that remote exists), falling back to `git remote show <remote>`; never assume `main`.
@@ -13,4 +13,4 @@ Shared by `design` and `spec`: whichever runs first for a change runs these step
    - Use a worktree beside the checkout instead when the user runs changes side by side, or when the current checkout is occupied (on another branch with uncommitted or unpushed work): `git worktree add ../<checkout-dir>-<name> -b <type>/<name> <default>`. Then run every later step inside that directory and tell the user its path.
 7. **Change folder.** Create `specs/changes/<name>/` if it is missing. Nothing else is created here, and nothing is pushed.
 
-The baseline commit is not recorded here: `plan` writes it into `tasks.md` as the merge base with the default branch.
+The baseline commit is not recorded here: `sequence` writes it into `tasks.md` as the merge base with the default branch.

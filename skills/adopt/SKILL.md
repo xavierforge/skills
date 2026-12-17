@@ -6,13 +6,13 @@ disable-model-invocation: true
 
 # /adopt: bring a project into the development flow
 
-The flow keeps every spec, change and decision under one `specs/` folder, and every agent learns where to look from a short rule block in `AGENTS.md`. This skill sets that up in one reviewable commit. It is the first skill of the set (`design`, `spec`, `plan`, `build`, `verify`, `review`, `land`, `retro`), and it is idempotent: re-run it after the flow changes and it brings the project up to the current contracts without touching what the project has written since.
+The flow keeps every spec, change and decision under one `specs/` folder, and every agent learns where to look from a short rule block in `AGENTS.md`. This skill sets that up in one reviewable commit. It is the first skill of the set (`design`, `specify`, `sequence`, `build`, `verify`, `inspect`, `land`, `weed`), and it is idempotent: re-run it after the flow changes and it brings the project up to the current contracts without touching what the project has written since.
 
 The file formats are not restated here. They live in `<skill-base>/references/contracts/`; start with its `README.md` (the overview and the "Adopting a project" section), and read each contract file before producing the file it describes. When this skill and a contract disagree, the contract wins.
 
 ## Principles
 
-- **Import, never invent.** Existing spec text moves verbatim; an area without a spec is recorded as such. Never reverse-engineer a spec from code: a spec inferred from code describes what the code does, bugs included, and would then read as intended behaviour. `spec` documents an area's behaviour with confirmed examples the first time a change touches it.
+- **Import, never invent.** Existing spec text moves verbatim; an area without a spec is recorded as such. Never reverse-engineer a spec from code: a spec inferred from code describes what the code does, bugs included, and would then read as intended behaviour. `specify` documents an area's behaviour with confirmed examples the first time a change touches it.
 - **One source of truth.** An imported document leaves its old location (removed, or reduced to a one-line pointer). Two copies drift, and nobody knows which one is current.
 - **Every command written down was run.** The verification instructions are what later agents follow cold; an unrun command teaches a wrong step. What cannot be run says exactly what is missing.
 - **Derive before asking.** The user is asked only for what the repo cannot answer: confirming invariants, credentials and spend, the default ship stage, and the final go-ahead. No config file is ever required from the user.
@@ -41,7 +41,7 @@ Dispatch one `Explore` lookup with this brief, and wait for its report:
 Create, each in its contract's shape and with no invented content:
 
 - `specs/README.md` per `specs-readme.md`: a one-line description of the project taken from its README or manifest, the Coverage table, and the progress markers with nothing between them (the script fills them in Step 8).
-- `specs/glossary.md` per `glossary.md`: the `# Glossary` title only. Terms are added when `design` or `spec` settles them, not guessed now.
+- `specs/glossary.md` per `glossary.md`: the `# Glossary` title only. Terms are added when `design` or `specify` settles them, not guessed now.
 - `specs/deferred.md` per `deferred.md`: a `# Deferred` title only.
 - `specs/current/`, `specs/changes/`, `specs/archive/`, each holding a `.gitkeep` until it has content, since git does not track empty folders.
 - The line `specs/**/verification/scratch/` (the pattern also covers a change after it moves to `archive/`) in the root `.gitignore` (created if missing, line added only if absent). Scratch holds unredacted working material that must never be committed. Add `specs/review.html` the same way: it is the page `spec-viewer` generates, and an untracked file would trip the clean-tree guards of the later skills.
@@ -59,7 +59,7 @@ Coverage gets one row per domain from the survey. Greenfield: a domain with code
 
 Draft candidate invariants from what the existing documents and agent instruction files already state about security, privacy, secrets, resource limits and spend, using only the survey's quotes. Each candidate is one rule plus one counterexample (what must never happen), with its source `file:line`. Do not add invariants the project never stated: an invariant here is a rule every future change is held to, and only the user can make it one.
 
-Present the whole list once; the user confirms, edits or drops each. Write only the confirmed ones to `specs/current/invariants.md` in the shape at the end of `spec.md`, numbered `INV-1` upward, each block ending `Since: adopt`. If none is confirmed, skip the file; `spec` adds the first invariant as an ordinary Add block. A written file is the Coverage row `invariants | current/invariants.md | landed`.
+Present the whole list once; the user confirms, edits or drops each. Write only the confirmed ones to `specs/current/invariants.md` in the shape at the end of `spec.md`, numbered `INV-1` upward, each block ending `Since: adopt`. If none is confirmed, skip the file; `specify` adds the first invariant as an ordinary Add block. A written file is the Coverage row `invariants | current/invariants.md | landed`.
 
 ## Step 6. Verification instructions
 
@@ -75,7 +75,7 @@ Write `specs/verification.md` per `verification-instructions.md`, every section 
 
 Write the block from `agents-rule-block.md` into `AGENTS.md`, or into `CLAUDE.md` when only that exists; when neither exists, create `AGENTS.md` with just the block. Append it at the end; never edit text outside the markers.
 
-Ask the user once for the default ship stage, recommending `local-development` for a project not yet used by others. It decides which aspects `review` checks by default (security and resource limits are checked at every stage); a stage passed to a later command overrides it for that run.
+Ask the user once for the default ship stage, recommending `local-development` for a project not yet used by others. It decides which aspects `inspect` checks by default (security and resource limits are checked at every stage); a stage passed to a later command overrides it for that run.
 
 ## Step 8. Progress, summary, commit
 

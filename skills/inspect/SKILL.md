@@ -1,12 +1,12 @@
 ---
-name: review
+name: inspect
 description: Reviews one verified phase of a change before its pull request, with fresh reviewers checking the diff since a fixed point against the project's written standards and the phase's spec, plus a ship review scaled to the project's development stage; confirms every finding, fixes the confirmed ones in small batches, re-reviews only the fix diff, and records the outcome for land. Run manually in a fresh session after verify and before land.
 disable-model-invocation: true
 ---
 
-# /review: one review per phase, then the pull request
+# /inspect: one review per phase, then the pull request
 
-One stage of the flow (`design`, `spec`, `plan`, `build`, `verify`, `review`, `land`, `retro`). Bad code left on the branch teaches every later agent to copy it, so each phase is cleaned before it lands. Two scales run in one pass: **Review** (is this diff correct and written the project's way) and **Ship** (is it safe at the project's current stage). The user reads only what is escalated to them.
+One stage of the flow (`design`, `specify`, `sequence`, `build`, `verify`, `inspect`, `land`, `weed`). Bad code left on the branch teaches every later agent to copy it, so each phase is cleaned before it lands. Two scales run in one pass: **Review** (is this diff correct and written the project's way) and **Ship** (is it safe at the project's current stage). The user reads only what is escalated to them.
 
 The formats are not restated here. Read `<skill-base>/../adopt/references/contracts/README.md` first, then `review-phase.md` (the record this skill writes and `land` gates on), `deferred.md`, `record.md` (decision entries), `tasks.md`, `agents-rule-block.md` (`Ship stage`) and the Examples and Detail parts of `spec.md`. The briefs for every dispatched agent are in `<skill-base>/references/reviewer-brief.md`. When this skill and a contract disagree, the contract wins.
 
@@ -26,7 +26,7 @@ The formats are not restated here. Read `<skill-base>/../adopt/references/contra
 1. Find the change from the branch `<type>/<name>`: `specs/changes/<name>/`. No `specs/` folder: stop and point to `adopt`. An effective landing commit (`land`'s Invocation defines it) means that phase's pull request is not merged yet: stop and point to `land`.
 2. `git status --short` must be empty; uncommitted edits would be reviewed as if they were the change. Stop and ask the user to commit or stash.
 3. Pick the phase: the argument if given, else the earliest phase in `tasks.md` whose heading in `spec.md` Detail is not marked landed. Every task of that phase must be `verified`; otherwise stop and point to `verify` (tasks `implemented`) or `build` (tasks `pending` or `blocked`), naming the task ids.
-4. If `review/phase-<N>.md` exists: when its `Reviewed head` covers the current code (the contract's rule) and `Outcome` is not `open`, say the phase is already reviewed and stop, naming `land`, or `verify <N>` when the verification freshness check of `verification-phase.md` fails. Otherwise run only Step 7's fix round on the diff since its `Reviewed head` (code changed after the review, or open findings were answered), then Steps 8 to 10. When the user answered decisions this review asked (`asked (R<n>)`), close them here, never in `build`: dispatch the fix the answer calls for as a Step 7 batch and run its fix round (an answer that needs no code change sets the finding to `fixed`, Action `answered by R<n>, no code change`, per the contract), then in Step 8 write each conclusion into `spec.md` (a section, or a block of a phase not yet landed; a landed block means re-planning, so point to `plan`), fill `Answer` and `Written to` and set the heading to `decided`, then Steps 9 and 10. A new full round runs only when the user explicitly asks.
+4. If `review/phase-<N>.md` exists: when its `Reviewed head` covers the current code (the contract's rule) and `Outcome` is not `open`, say the phase is already reviewed and stop, naming `land`, or `verify <N>` when the verification freshness check of `verification-phase.md` fails. Otherwise run only Step 7's fix round on the diff since its `Reviewed head` (code changed after the review, or open findings were answered), then Steps 8 to 10. When the user answered decisions this review asked (`asked (R<n>)`), close them here, never in `build`: dispatch the fix the answer calls for as a Step 7 batch and run its fix round (an answer that needs no code change sets the finding to `fixed`, Action `answered by R<n>, no code change`, per the contract), then in Step 8 write each conclusion into `spec.md` (a section, or a block of a phase not yet landed; a landed block means re-planning, so point to `sequence`), fill `Answer` and `Written to` and set the heading to `decided`, then Steps 9 and 10. A new full round runs only when the user explicitly asks.
 
 ## Step 2. Fixed point, stage, aspects
 
@@ -41,11 +41,11 @@ The formats are not restated here. Read `<skill-base>/../adopt/references/contra
 
 Security and resource limits are checked from the first stage: a local eval run can still spend money, exhaust memory or leak a key.
 
-3. **Later stages.** For each stage after the current one, check `specs/deferred.md` for an open entry whose `Revisit when` is `Ship stage reaches <stage>`. If none exists, note one for Step 8: Finding `ship aspects not checked before <stage>: <that stage's aspects>`, Why deferred `not checked at <current stage>`, Evidence the path of this review record. One open entry per stage, not one per review; `retro` closes it.
+3. **Later stages.** For each stage after the current one, check `specs/deferred.md` for an open entry whose `Revisit when` is `Ship stage reaches <stage>`. If none exists, note one for Step 8: Finding `ship aspects not checked before <stage>: <that stage's aspects>`, Why deferred `not checked at <current stage>`, Evidence the path of this review record. One open entry per stage, not one per review; `weed` closes it.
 
 ## Step 3. Round 1
 
-Record `git rev-parse HEAD` as the round-1 head. Dispatch two fresh reviewers in one message, so they run in parallel, each with its brief from `reviewer-brief.md`. Both are `kiam-tsa`, except the Review reviewer runs on another vendor's agent CLI (reached and smoke-tested as `retro` Step 2 describes; on failure, `kiam-tsa` and say so) when one is installed and: a task of the phase covers an INV id; a later phase, `verify` or the user found something an earlier review of this change missed (a `Repeated: yes` finding, or a regression in a reviewed path); or this run settles a disputed finding.
+Record `git rev-parse HEAD` as the round-1 head. Dispatch two fresh reviewers in one message, so they run in parallel, each with its brief from `reviewer-brief.md`. Both are `kiam-tsa`, except the Review reviewer runs on another vendor's agent CLI (reached and smoke-tested as `weed` Step 2 describes; on failure, `kiam-tsa` and say so) when one is installed and: a task of the phase covers an INV id; a later phase, `verify` or the user found something an earlier review of this change missed (a `Repeated: yes` finding, or a regression in a reviewed path); or this run settles a disputed finding.
 
 - **Review reviewer**: the two axes, Standards (the project's written rules, structure, conventions) and Spec (the phase's examples, variation tables and invariants, and whether the phase's Detail blocks describe the verified behaviour, since they land verbatim). Fill in the rule files found at the repo root and the E, V and INV ids from the phase's tasks.
 - **Ship reviewer**: the aspects of the stage, with the project's gate command from `specs/verification.md` or the repo's test runner.
@@ -58,7 +58,7 @@ Record `git rev-parse HEAD` as the round-1 head. Dispatch two fresh reviewers in
 
 ## Step 5. Repetition
 
-Before filing, compare each confirmed finding with the `Finding` lines of earlier `review/phase-*.md` files of this change and of `specs/deferred.md`. Same class of mistake (same cause, not the same line): `Repeated: yes (<id>)`. Fix the instance as usual; the structural fix (architecture, types, lint, test) belongs to `retro`, which the hand-off recommends.
+Before filing, compare each confirmed finding with the `Finding` lines of earlier `review/phase-*.md` files of this change and of `specs/deferred.md`. Same class of mistake (same cause, not the same line): `Repeated: yes (<id>)`. Fix the instance as usual; the structural fix (architecture, types, lint, test) belongs to `weed`, which the hand-off recommends.
 
 ## Step 6. Decide each finding
 
@@ -114,6 +114,6 @@ Empty severity sections are left out; dismissed findings are counted in one line
 End by naming exactly one next step, the first that applies (a stop in Step 1 or 2 names its own):
 
 - This run committed a code change or wrote an answer into `spec.md`: `verify <N>`, which re-runs the whole phase; its hand-off then leads to `land`.
-- Outcome `open` with `asked (R<n>)` findings: the user answers them, then `review <N>`, which writes each answer back, fixes the code and runs the fix round.
-- Outcome `open` without a decision: the user answers each open finding, then `review <N>`, which runs the fix round on the answers.
+- Outcome `open` with `asked (R<n>)` findings: the user answers them, then `inspect <N>`, which writes each answer back, fixes the code and runs the fix round.
+- Outcome `open` without a decision: the user answers each open finding, then `inspect <N>`, which runs the fix round on the answers.
 - Outcome `clean` or `fixed`: `land`. Offer `tour <N>` first in one line, a picture-first walkthrough of the phase; it is optional.

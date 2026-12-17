@@ -5,7 +5,7 @@ description: Opens a change in the spec-first development flow by turning the ma
 
 # /design: from material to a decision on record
 
-One stage of the flow (`design`, `spec`, `plan`, `build`, `verify`, `review`, `land`, `retro`). The user brings material and a goal; you synthesise, verify what the decision rests on, and write `specs/changes/<name>/design.md`. Later discussion, and `spec`, start from that file, not from this chat.
+One stage of the flow (`design`, `specify`, `sequence`, `build`, `verify`, `inspect`, `land`, `weed`). The user brings material and a goal; you synthesise, verify what the decision rests on, and write `specs/changes/<name>/design.md`. Later discussion, and `specify`, start from that file, not from this chat.
 
 Formats are not restated here. Read `<skill-base>/../adopt/references/contracts/README.md` for the layout, `design.md` before writing the record, and `glossary.md` before writing a term. When this skill and a contract disagree, the contract wins.
 
@@ -16,13 +16,13 @@ Formats are not restated here. Read `<skill-base>/../adopt/references/contracts/
 - **Recalled is not verified.** A remembered capability can be wrong for this version or this mode (streaming, a provider, a platform). Every fact the decision depends on is checked against a source, document, pinned version or experiment before the user approves.
 - **Never ask what the repo can answer.** Facts about the code, history or environment are looked up, not put to the user.
 - **One question at a time, with a recommendation.** Each question states the trade-off and your recommended answer with a one-clause reason, worded so a plain "yes" accepts it. Questions are few: only the forks the user must own.
-- **No implementation, no spec.** This skill ends at a decision. Requirements, examples and code belong to `spec` and later stages.
+- **No implementation, no spec.** This skill ends at a decision. Requirements, examples and code belong to `specify` and later stages.
 
 ## When it does not run
 
 - **No live user** (an unattended or scheduled run): do not design and do not guess decisions. Report the ask as blocked, list the decisions it leaves open, and stop.
 - **No `specs/` folder**, here or on the up-to-date default branch: stop and tell the user to run `adopt` first, or to merge its branch; this flow's files have nowhere to go yet.
-- **No design needed**: a change with one obvious approach, no external fact at stake and no term in doubt (a bug fix with a known cause, a small addition in an existing pattern) goes straight to `spec`. Say so in one line and stop, unless the user wants the design anyway.
+- **No design needed**: a change with one obvious approach, no external fact at stake and no term in doubt (a bug fix with a known cause, a small addition in an existing pattern) goes straight to `specify`. Say so in one line and stop, unless the user wants the design anyway.
 
 ## Step 1. Load only the relevant context
 
@@ -90,4 +90,4 @@ Show the user the final record's Decision and Lasting decisions, plus any glossa
 
 ## Hand off
 
-End by naming the next skill: run `spec` to write the change's rules and examples from this design. Do not start it, and do not write code: the next step is the user's call.
+End by naming the next skill: run `specify` to write the change's rules and examples from this design. Do not start it, and do not write code: the next step is the user's call.

@@ -1,10 +1,10 @@
 ---
-name: plan
+name: sequence
 description: Breaks an approved change spec into phases and vertical-slice tasks recorded in the change's tasks.md, assigns every spec Detail block to the phase that delivers it, fills the execution contract in record.md, and gets the user's single approval of scope, phase boundaries, reserved decisions and limits. Run manually after spec is approved and before build.
 disable-model-invocation: true
 ---
 
-# /plan: turn an approved spec into phases and tasks
+# /sequence: turn an approved spec into phases and tasks
 
 The plan is the progress board for one change. People read it to see what is being built and how far it got; `build` reads it to dispatch one fresh agent per task. Both read the same single record, `specs/changes/<name>/tasks.md`: there is no second plan file, because two plans drift and nobody knows which one is current.
 
@@ -20,8 +20,8 @@ The formats are not restated here. Read `<skill-base>/../adopt/references/contra
 
 ## Step 1. Preconditions
 
-1. Find the change: the folder under `specs/changes/` whose name matches the current branch suffix (`<type>/<name>`), or the one the user names. It must hold a `spec.md` the user approved at the end of `spec`. If not, stop and point to `spec`.
-2. Read the spec's Open questions. An unticked question whose answer would change scope, phase boundaries or what a task covers blocks planning: stop and point to `spec` to settle it. A question the user agreed can wait for `build` stays open, and every task whose behaviour depends on it ends its Behavior with `(waits on Q<n>)`; `build` blocks such a task until Q<n> is answered. The plan's job is that no other task rests on anything the spec leaves unsettled (the owner check of the `spec.md` contract): one that would goes back to `spec`.
+1. Find the change: the folder under `specs/changes/` whose name matches the current branch suffix (`<type>/<name>`), or the one the user names. It must hold a `spec.md` the user approved at the end of `specify`. If not, stop and point to `specify`.
+2. Read the spec's Open questions. An unticked question whose answer would change scope, phase boundaries or what a task covers blocks planning: stop and point to `specify` to settle it. A question the user agreed can wait for `build` stays open, and every task whose behaviour depends on it ends its Behavior with `(waits on Q<n>)`; `build` blocks such a task until Q<n> is answered. The plan's job is that no other task rests on anything the spec leaves unsettled (the owner check of the `spec.md` contract): one that would goes back to `specify`.
 3. If `tasks.md` already exists, this is re-planning, which is a user-approved change: keep every task ID (IDs are never renumbered or reused), keep Status and Evidence of tasks you do not change, give new tasks the next free ID, and never drop a task that has progress without the user saying so.
 
 ## Step 2. Survey the code

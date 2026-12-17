@@ -1,12 +1,12 @@
 ---
-name: retro
+name: weed
 description: Weeds the repo through a reviewer from a different model family than the main harness, either tracing why a repeated review finding keeps recurring and proposing structural prevention, or sweeping the deferred list and cross-module structure when a stretch of work is finished. Changes nothing until the user rules on each proposal. Run manually after a review marks a finding as repeated, or when a milestone is done.
 disable-model-invocation: true
 ---
 
-# /retro: stop repeated mistakes and weed the repo
+# /weed: stop repeated mistakes and weed the repo
 
-A bad pattern left in the repo gets copied by the next agent that reads it, so weeding cannot wait for a cleanup day. This skill covers the two weeding moments that need a fresh pair of eyes: a mistake class that review caught more than once, and the cross-module drift that no single diff shows. It is the last skill of the set (`adopt`, `design`, `spec`, `plan`, `build`, `verify`, `review`, `land`, `retro`).
+A bad pattern left in the repo gets copied by the next agent that reads it, so weeding cannot wait for a cleanup day. This skill covers the two weeding moments that need a fresh pair of eyes: a mistake class that review caught more than once, and the cross-module drift that no single diff shows. It is the last skill of the set (`adopt`, `design`, `specify`, `sequence`, `build`, `verify`, `inspect`, `land`, `weed`).
 
 The file formats are not restated here. Read `<skill-base>/../adopt/references/contracts/README.md` first, then `deferred.md` (the deferred list and which fields this skill may edit), `review-phase.md` (review findings and their `Repeated:` field) and `record.md` (the run log of a change). When this skill and a contract disagree, the contract wins.
 
@@ -85,7 +85,7 @@ Then stop and wait. Do not touch code, tests, instruction files or `deferred.md`
 ## Step 6. Carry out the ruling
 
 1. **Accepted, small and mechanical** (fully specified, a few files, no design choice left): dispatch `too-te` (the default implementer role, for one fully specified task) on a `<type>/<kebab-case-description>` branch, with the exact files, the change, the check's failing and passing commands, and the instruction to commit the fix with its check in one commit and not push.
-2. **Accepted, anything larger**: it becomes a change through the normal flow. Write a one-paragraph seed (finding, evidence, chosen prevention) for `design`, or for `spec` when the approach is already settled.
+2. **Accepted, anything larger**: it becomes a change through the normal flow. Write a one-paragraph seed (finding, evidence, chosen prevention) for `design`, or for `specify` when the approach is already settled.
 3. **Prove every new check.** Before a check counts as accepted, run it on the original mistake (a throwaway worktree at the commit before the fix, or a minimal fixture) and see it fail, then run it on the current tree and see it pass. A check that cannot be made to fail is not added; report it back to the user as unproven.
 4. **Update `specs/deferred.md`** per its contract, editing only the status word and `Resolved`: `done` with the commit sha once the fix is committed; `dropped` with the reason for rejected items and for entries the sweep found obsolete. Entries whose fix goes through a change stay `open` until it lands. Backlog items keep their entry, or get a new `D<n>` entry with a concrete `Revisit when`.
 5. **Record enforced rules.** For each rule that gained an enforcer, add or update a row in a `## Rule enforcement` table in the project's agent instruction file (`AGENTS.md`, or `CLAUDE.md` when only that exists), outside the `<!-- dev-flow:begin -->` block, since `adopt` replaces that block whole:
@@ -102,4 +102,4 @@ This skill never pushes. The `deferred.md` and rule table edits stay uncommitted
 
 ## Hand off
 
-End with the counts (accepted, rejected, backlog; checks proven) and the next skill: `design` or `spec` for each accepted structural change, otherwise nothing further.
+End with the counts (accepted, rejected, backlog; checks proven) and the next skill: `design` or `specify` for each accepted structural change, otherwise nothing further.

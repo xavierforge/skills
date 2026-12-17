@@ -1,18 +1,18 @@
 ---
 name: build
-description: Implements the active phase of a planned change by dispatching a fresh implementation agent per task in a disposable worktree, starting unattended because plan already got the execution contract approved, records gaps and trade-offs in the change's record.md, blocks only the tasks that would stack on an open decision, and ends the phase with a generated handoff and one decision list. Run manually after plan, and again after answering a phase's decisions; re-invoking resumes at the next task not yet done.
+description: Implements the active phase of a planned change by dispatching a fresh implementation agent per task in a disposable worktree, starting unattended because sequence already got the execution contract approved, records gaps and trade-offs in the change's record.md, blocks only the tasks that would stack on an open decision, and ends the phase with a generated handoff and one decision list. Run manually after sequence, and again after answering a phase's decisions; re-invoking resumes at the next task not yet done.
 disable-model-invocation: true
 ---
 
 # /build: implement the active phase, unattended
 
-One stage of the flow (`adopt`, `design`, `spec`, `plan`, `build`, `verify`, `review`, `land`, `retro`). The user approved the execution boundary once, at the end of `plan`, and may leave; this session orchestrates, fresh agents implement, and the user comes back to a handoff and a decision list instead of a conversation to scroll.
+One stage of the flow (`adopt`, `design`, `specify`, `sequence`, `build`, `verify`, `inspect`, `land`, `weed`). The user approved the execution boundary once, at the end of `sequence`, and may leave; this session orchestrates, fresh agents implement, and the user comes back to a handoff and a decision list instead of a conversation to scroll.
 
 Formats are not restated here. Read `<skill-base>/../adopt/references/contracts/README.md`, then `tasks.md` (which fields `build` may change), `record.md` (the contract, entry shapes, what to record and what not), `handoff.md`, and the "Allowed edits after approval" rule in `spec.md`. When this skill and a contract disagree, the contract wins.
 
 ## Principles
 
-- **One approval, then no questions.** `plan` got `Approved:`; this run never stops to ask. Open questions become record entries and wait for the phase-end list. No loop or goal mechanism of the harness is needed: the run is this instruction, and re-invoking it resumes from the files.
+- **One approval, then no questions.** `sequence` got `Approved:`; this run never stops to ask. Open questions become record entries and wait for the phase-end list. No loop or goal mechanism of the harness is needed: the run is this instruction, and re-invoking it resumes from the files.
 - **The exit condition is fixed before the run.** The contract's `Done when` is set at approval and never relaxed to declare completion. A plateau is a reason to stop and report, not to lower the bar.
 - **One active phase.** Work only on the lowest phase not yet landed; phase N+1 never starts before phase N's pull request is merged.
 - **Fresh agent per task, disposable checkout per attempt.** A reused agent makes every later call more expensive; a worker that writes only in its own worktree can never damage the main checkout's uncommitted bookkeeping.
@@ -22,9 +22,9 @@ Formats are not restated here. Read `<skill-base>/../adopt/references/contracts/
 
 ## Step 1. Preconditions
 
-1. **Change and branch.** The current branch is `<type>/<name>` and matches the `Branch:` line of `specs/changes/<name>/tasks.md` (inside the `Worktree:` when one is named). Otherwise stop and point to `spec`, which opens or resumes the change.
+1. **Change and branch.** The current branch is `<type>/<name>` and matches the `Branch:` line of `specs/changes/<name>/tasks.md` (inside the `Worktree:` when one is named). Otherwise stop and point to `specify`, which opens or resumes the change.
 2. **Clean tree.** `git status --porcelain` prints nothing. Changes only under `specs/changes/<name>/` and in `specs/README.md` are an interrupted run's bookkeeping: continue with them. Anything else: stop and ask the user to commit or stash; never stash for them.
-3. **Plan approved and valid.** `record.md` has an `Approved:` line under its execution contract, `tasks.md` was committed by `plan`, and `python3 <skill-base>/../adopt/scripts/progress.py --root <project root> --check` exits 0; when bookkeeping is dirty from an interrupted run, run `progress.py --root <project root>` first, since the block is stale. Then compare the active phase's approved spec content (the `spec_view` of `verification-phase.md`, fed by `git cat-file -p <blob>`) of the blob named on the last `Approved:` line with HEAD's: a change that no decided entry's `Written to` names means the plan no longer matches its spec. Otherwise stop and point to `plan`. Nothing is asked here.
+3. **Plan approved and valid.** `record.md` has an `Approved:` line under its execution contract, `tasks.md` was committed by `sequence`, and `python3 <skill-base>/../adopt/scripts/progress.py --root <project root> --check` exits 0; when bookkeeping is dirty from an interrupted run, run `progress.py --root <project root>` first, since the block is stale. Then compare the active phase's approved spec content (the `spec_view` of `verification-phase.md`, fed by `git cat-file -p <blob>`) of the blob named on the last `Approved:` line with HEAD's: a change that no decided entry's `Written to` names means the plan no longer matches its spec. Otherwise stop and point to `sequence`. Nothing is asked here.
 4. **Delegation available.** This skill needs a subagent tool. Without one, stop and say so; never implement the tasks inline in this session.
 5. **Active phase.** The active phase is the lowest `### Phase <N>` under Detail in `spec.md` not marked `(landed <date>)`. An argument naming another phase is refused: say which phase is active and that a later phase waits until it lands. When an earlier phase is marked landed, its pull request must be merged and `land` must have moved the branch: `git fetch <remote> <default branch>` (`upstream` when it exists, else `origin`), then `git show <remote>/<default branch>:specs/changes/<name>/spec.md | grep -q '^### Phase <N-1> (landed '` must succeed (the local default branch when there is no remote), and there is no effective landing commit (`land`'s Invocation defines it and the commands). Otherwise stop: tell the user to merge the previous phase's pull request and run `land` again.
 6. **Answers.** When the user answers pending decisions, run Step 2 now; an answer may return tasks to `pending`. Then, if the active phase has no task in `pending`, run Step 6 (which commits the answers) and report the next step its `handoff.md` names; never move on to a later phase.
@@ -34,12 +34,12 @@ Limits: time is tracked by this session (`date +%s` at the start of the run). At
 
 ## Step 2. Process answers first
 
-Runs from Step 1.6, before any task, whenever the user answers pending decisions (in the invoking message or before the run). Skip a decision `review` asked (a finding reads `asked (R<n>)` in `review/phase-<N>.md`): `review <N>` closes it. Skip one `verify` recorded that the user answered "the spec is wrong": `spec` closes it, so name `spec` as the next step.
+Runs from Step 1.6, before any task, whenever the user answers pending decisions (in the invoking message or before the run). Skip a decision `inspect` asked (a finding reads `asked (R<n>)` in `review/phase-<N>.md`): `inspect <N>` closes it. Skip one `verify` recorded that the user answered "the spec is wrong": `specify` closes it, so name `specify` as the next step.
 
-1. Write the conclusion into `spec.md` at the place the answer governs: a section, or a block of a phase not yet landed. A landed block changes only through a new Replace block in a later phase; that is re-planning, so point to `plan`.
+1. Write the conclusion into `spec.md` at the place the answer governs: a section, or a block of a phase not yet landed. A landed block changes only through a new Replace block in a later phase; that is re-planning, so point to `sequence`.
 2. Fill `Answer` and `Written to`, then set the heading to `decided`. A decision is not decided until `Written to` names where it lives.
 3. On an answer "the code is wrong", first record the rejection on each named task's latest attempt as the result precedence of `tasks.md` says, even while another decision keeps that task blocked. Then set each task the decision names to the state that precedence gives; one back in `pending` after a `verify` failure runs as its next counted try, its brief carrying the failure entry and its `run-<k>/` evidence. A task blocked on an attempt returns to `pending` once the user names a new approach; that direction goes into the next brief.
-4. `Acted: yes` decisions the user did not answer stay pending; `land` closes them in bulk at the phase boundary. An objection to one already built means rework: point to `plan` for a task, since `build` cannot reopen an implemented one.
+4. `Acted: yes` decisions the user did not answer stay pending; `land` closes them in bulk at the phase boundary. An objection to one already built means rework: point to `sequence` for a task, since `build` cannot reopen an implemented one.
 5. A newly settled term goes into `specs/glossary.md` before it appears anywhere else.
 
 ## Step 3. Task loop
@@ -99,8 +99,8 @@ This session receives summaries and paths only: never worker transcripts, raw te
 
 The next step is the one the generated `handoff.md` names, always for the active phase:
 - Every task of the phase implemented: run `verify` for phase <N> in a fresh session, which starts from `handoff.md` and the pending entries of `record.md`.
-- Decisions pending, or tasks blocked after two tries: answer them (naming a new approach for a blocked task), then run `build` again in a fresh session; it resumes at the next task not yet done. A decision `review` asked is answered by re-running `review <N>` instead.
+- Decisions pending, or tasks blocked after two tries: answer them (naming a new approach for a blocked task), then run `build` again in a fresh session; it resumes at the next task not yet done. A decision `inspect` asked is answered by re-running `inspect <N>` instead.
 - Stopped on a time or spend limit: run `build` again; it resumes with the attempt counts in `record.md`.
 - Stopped because the previous phase is not merged, or isolation failed: finish `land` and merge, or fix the worktree problem, then run `build` again.
-- `Approved:` missing, the phase's approved spec changed since it, or an answer needs re-planning: run `plan`.
-- Every task already implemented or verified: the step `handoff.md` names (`verify`, `review <N>` or `land`).
+- `Approved:` missing, the phase's approved spec changed since it, or an answer needs re-planning: run `sequence`.
+- Every task already implemented or verified: the step `handoff.md` names (`verify`, `inspect <N>` or `land`).

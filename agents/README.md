@@ -39,9 +39,9 @@ rules are identical, only the config format differs.
   traces one invariant across callers and tries one counterexample of its
   own. Each verification or review pass is a fresh `kiam-tsa` that did not
   build or verify the same phase.
-- **Sessions**: planning (`design`, `spec`, `plan`) runs in the main session
+- **Sessions**: planning (`design`, `specify`, `sequence`) runs in the main session
   on the top tier, since its mistakes cost the most downstream. `build`,
-  `verify`, `review` and `land` mostly dispatch and read reports, so the
+  `verify`, `inspect` and `land` mostly dispatch and read reports, so the
   session itself can run on a middle model.
 
 ## Choosing tiers

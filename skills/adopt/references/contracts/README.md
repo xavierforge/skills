@@ -1,6 +1,6 @@
 # File contracts
 
-The file formats shared by the development-flow skills (`design`, `spec`, `plan`, `build`, `verify`, `review`, `tour`, `land`, `retro`, `adopt`) and the two scripts (progress script, merge script). A skill reads and writes these files only in the shapes below.
+The file formats shared by the development-flow skills (`design`, `specify`, `sequence`, `build`, `verify`, `inspect`, `tour`, `land`, `weed`, `adopt`) and the two scripts (progress script, merge script). A skill reads and writes these files only in the shapes below.
 
 Conventions for every file:
 
@@ -44,17 +44,17 @@ specs/
 | --- | --- | --- |
 | `README.md` hand part | `adopt` creates, `land` updates the Coverage table | everyone, first |
 | `README.md` progress block | progress script only | user, team, `build` |
-| `glossary.md` | `design`, `spec`; any skill when a term is settled | every skill |
+| `glossary.md` | `design`, `specify`; any skill when a term is settled | every skill |
 | `verification.md` | `adopt` creates, `verify` updates | `verify`, `build` |
-| `deferred.md` | `review` adds, `retro` changes status and adds backlog items | `retro`, `review` |
-| `current/*.md` | merge script (run by `land`); `adopt` for imports and the first `invariants.md` | `design`, `spec`, `plan`, `review` (only the files a task touches) |
-| `design.md` | `design` | `spec`, merge script |
-| `spec.md` | `spec`; `plan` assigns Detail blocks to phases; `build` writes decided answers back, or `review`, `land` and `spec` for the decisions they close; merge script marks phases landed | `plan`, `build`, `verify`, `review`, `land`, progress and merge scripts |
-| `tasks.md` | `plan`, `build`, `verify`, `spec` (fields in `tasks.md`) | progress and merge scripts, `build`, `verify`, `review` |
-| `record.md` | `build`, `verify`, `review`, `land`; answers by `build`, or `review`, `land` and `spec` for the decisions they close | user, `build`, `review`, `retro`, progress script |
-| `handoff.md` | progress script (run by `plan`, `build`, `verify`, `review`, `land`) | the next session |
-| `verification/phase-<N>.md` | `verify` | user, `review`, `land` (its gate through the progress script's `--gate`) |
-| `review/phase-<N>.md` | `review` | `land`, `retro`, `review` |
+| `deferred.md` | `inspect` adds, `weed` changes status and adds backlog items | `weed`, `inspect` |
+| `current/*.md` | merge script (run by `land`); `adopt` for imports and the first `invariants.md` | `design`, `specify`, `sequence`, `inspect` (only the files a task touches) |
+| `design.md` | `design` | `specify`, merge script |
+| `spec.md` | `specify`; `sequence` assigns Detail blocks to phases; `build` writes decided answers back, or `inspect`, `land` and `specify` for the decisions they close; merge script marks phases landed | `sequence`, `build`, `verify`, `inspect`, `land`, progress and merge scripts |
+| `tasks.md` | `sequence`, `build`, `verify`, `specify` (fields in `tasks.md`) | progress and merge scripts, `build`, `verify`, `inspect` |
+| `record.md` | `build`, `verify`, `inspect`, `land`; answers by `build`, or `inspect`, `land` and `specify` for the decisions they close | user, `build`, `inspect`, `weed`, progress script |
+| `handoff.md` | progress script (run by `sequence`, `build`, `verify`, `inspect`, `land`) | the next session |
+| `verification/phase-<N>.md` | `verify` | user, `inspect`, `land` (its gate through the progress script's `--gate`) |
+| `review/phase-<N>.md` | `inspect` | `land`, `weed`, `inspect` |
 | `tour/phase-<N>.md` | `tour` | user, through `spec-viewer` |
 | `AGENTS.md` rule block | `adopt` | every agent |
 
@@ -63,7 +63,7 @@ specs/
 - Greenfield: `current/` starts empty and grows phase by phase as changes land.
 - Brownfield: existing spec documents are imported verbatim, split by domain into `current/<domain>.md` under a `Source:` line (spec.md). Their blocks carry no `Since:`, so they read as unverified. The old files are removed or reduced to a one-line pointer to the new file: two copies never coexist.
 - Nobody reverse-engineers a full spec from code up front. A domain with no spec is listed in Coverage as `none (read the code)`.
-- When a change touches an area with no spec, `spec` first writes that area's existing behaviour as examples confirmed against the real interface; an `(existing)` one lands as an ordinary block (Add for an area with no spec, Replace for imported text it confirms); a `(baseline)` one, behaviour the change replaces, is run once as evidence and gets no block and no task. Then it writes the change itself.
+- When a change touches an area with no spec, `specify` first writes that area's existing behaviour as examples confirmed against the real interface; an `(existing)` one lands as an ordinary block (Add for an area with no spec, Replace for imported text it confirms); a `(baseline)` one, behaviour the change replaces, is run once as evidence and gets no block and no task. Then it writes the change itself.
 - In both cases `adopt` creates `verification.md` and drafts `invariants.md`; the user confirms each invariant, and a confirmed one ends with `Since: adopt`.
 
 Contract documents, one per file, in this folder:

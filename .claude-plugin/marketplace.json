@@ -8,7 +8,7 @@
     {
       "name": "xavierforge-skills",
       "source": "./",
-      "description": "A spec-first development flow (adopt, design, spec, plan, build, verify, review, tour, land, retro) with a living spec kept by two standard-library scripts; also ships the previous OpenSpec-based pipeline.",
+      "description": "A spec-first development flow (adopt, design, specify, sequence, build, verify, inspect, tour, land, weed) with a living spec kept by two standard-library scripts; also ships the previous OpenSpec-based pipeline.",
       "category": "workflow",
       "keywords": [
         "spec-first",

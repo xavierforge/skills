@@ -1643,7 +1643,7 @@ def _current_phase(c):
 
 
 def flow_strip(c, step):
-    """design, spec, plan, then build, verify, review, land per phase."""
+    """design, specify, sequence, then build, verify, inspect, land per phase."""
     d = c["dir"]
     phases = c["phases"] or []
     landed = {p["num"]: p["landed"] for p in (c["spec_phases"] or []) if p["landed"]}
@@ -1653,9 +1653,9 @@ def flow_strip(c, step):
     items = [
         _fm_box("design", "done" if (d / "design.md").is_file() else "skip",
                 "" if (d / "design.md").is_file() else "no design.md"),
-        _fm_box("spec", "done" if (d / "spec.md").is_file() else "todo", nxt=word == "spec"),
-        _fm_box("plan", "done" if phases else "todo",
-                "%d phases" % len(phases) if phases else "", nxt=word == "plan"),
+        _fm_box("specify", "done" if (d / "spec.md").is_file() else "todo", nxt=word == "specify"),
+        _fm_box("sequence", "done" if phases else "todo",
+                "%d phases" % len(phases) if phases else "", nxt=word == "sequence"),
     ]
     for p in phases:
         tasks = p["tasks"]
@@ -1663,7 +1663,7 @@ def flow_strip(c, step):
         built = sum(1 for t in tasks if t["status"] in ("implemented", "verified"))
         ver = sum(1 for t in tasks if t["status"] == "verified")
         if p["num"] in landed:
-            boxes = [_fm_box(s, "done") for s in ("build", "verify", "review")]
+            boxes = [_fm_box(s, "done") for s in ("build", "verify", "inspect")]
             boxes.append(_fm_box("land", "done", landed[p["num"]]))
             label = "Phase %d: %s (landed)" % (p["num"], p["title"])
         elif current is not None and p["num"] == current["num"]:
@@ -1676,14 +1676,14 @@ def flow_strip(c, step):
                         word == "build"),
                 _fm_box("verify", part(ver == total, ver), "%d/%d verified" % (ver, total),
                         word == "verify"),
-                _fm_box("review", "done" if outcome in ("clean", "fixed") else
-                        ("part" if outcome else "todo"), outcome or "", word == "review"),
+                _fm_box("inspect", "done" if outcome in ("clean", "fixed") else
+                        ("part" if outcome else "todo"), outcome or "", word == "inspect"),
                 _fm_box("land", "todo", "", word == "land"),
             ]
             label = "Phase %d: %s" % (p["num"], p["title"])
         else:
             boxes = [_fm_box(s, "todo", "%d tasks" % total if s == "build" else "")
-                     for s in ("build", "verify", "review", "land")]
+                     for s in ("build", "verify", "inspect", "land")]
             label = "Phase %d: %s" % (p["num"], p["title"])
         cur = current is not None and p["num"] == current["num"]
         items.append('<span class="fm-phase%s"><span class="fm-ph">%s</span><span class="fm-row">%s'

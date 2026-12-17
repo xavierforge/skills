@@ -1,7 +1,7 @@
 # `design.md`
 Conventions shared by all contract files are in README.md in this folder.
 
-Purpose: what was brought in, what was checked, which option was chosen and why. Later discussion starts from this file. Writer: `design`. Readers: `spec`; the merge script appends its Lasting decisions to `current/decisions.md` verbatim when the change is archived.
+Purpose: what was brought in, what was checked, which option was chosen and why. Later discussion starts from this file. Writer: `design`. Readers: `specify`; the merge script appends its Lasting decisions to `current/decisions.md` verbatim when the change is archived.
 ```markdown
 # Design: <name>
 ## Opening

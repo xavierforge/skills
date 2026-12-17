@@ -10,16 +10,16 @@ This repo is the single source of truth. The symlink installs below follow it, s
 
 ```mermaid
 flowchart LR
-  adopt["adopt<br/>(once per project)"] --> design --> spec --> plan
+  adopt["adopt<br/>(once per project)"] --> design --> specify --> sequence
   subgraph phase["per phase, one pull request"]
-    build --> verify --> review --> tour["tour<br/>(optional)"] --> land
+    build --> verify --> inspect --> tour["tour<br/>(optional)"] --> land
   end
-  plan --> build
+  sequence --> build
   land -- next phase --> build
-  land -- last phase --> retro
+  land -- last phase --> weed
 ```
 
-`design` is optional for a request already clear enough to specify. `retro` also runs when a review marks a finding as repeated.
+`design` is optional for a request already clear enough to specify. `weed` also runs when a review marks a finding as repeated.
 
 ## The skills
 
@@ -27,14 +27,14 @@ flowchart LR
 | --- | --- | --- |
 | [`adopt`](skills/adopt/) | Sets a project up for the flow in one commit; imports existing spec documents verbatim, drafts invariants | `specs/` skeleton, `verification.md`, `current/invariants.md`, the `AGENTS.md` rule block |
 | [`design`](skills/design/) | Turns an article, a library or a goal into a confirmed direction; opens the change branch | `changes/<name>/design.md`, `glossary.md` |
-| [`spec`](skills/spec/) | Writes examples, variation tables, invariants and open questions to read, plus the final blocks that land; gates on approval | `changes/<name>/spec.md` |
-| [`plan`](skills/plan/) | Splits the spec into phases and vertical-slice tasks; one approval covers scope and the execution contract | `tasks.md`, `record.md` |
+| [`specify`](skills/specify/) | Writes examples, variation tables, invariants and open questions to read, plus the final blocks that land; gates on approval | `changes/<name>/spec.md` |
+| [`sequence`](skills/sequence/) | Splits the spec into phases and vertical-slice tasks; one approval covers scope and the execution contract | `tasks.md`, `record.md` |
 | [`build`](skills/build/) | Implements the current phase unattended, one fresh agent per task in a disposable worktree; records gaps and decisions | code commits, `tasks.md`, `record.md`, `handoff.md` |
 | [`verify`](skills/verify/) | Runs every example of the phase against the real interface in an isolated instance; hands you copy-paste re-check steps | `verification/phase-<N>.md`, evidence per run |
-| [`review`](skills/review/) | Fresh reviewers check the phase diff against standards and spec; confirmed findings fixed in small batches | `review/phase-<N>.md`, `deferred.md` |
+| [`inspect`](skills/inspect/) | Fresh reviewers check the phase diff against standards and spec; confirmed findings fixed in small batches | `review/phase-<N>.md`, `deferred.md` |
 | [`tour`](skills/tour/) | Optional: a picture-first walk of one example through the reviewed code, so you can stand behind the pull request | `tour/phase-<N>.md` |
 | [`land`](skills/land/) | Moves the phase's spec blocks into `current/` by script, opens the pull request (never merges); after the merge readies the next phase; archives the change after its last phase | `current/*.md`, `archive/` |
-| [`retro`](skills/retro/) | A reviewer from another model family traces a repeated finding or sweeps the deferred list; changes nothing until you rule | proposals, `deferred.md` |
+| [`weed`](skills/weed/) | A reviewer from another model family traces a repeated finding or sweeps the deferred list; changes nothing until you rule | proposals, `deferred.md` |
 | [`spec-viewer`](skills/spec-viewer/) | Renders the whole `specs/` tree as one HTML page: flow map, progress, decisions, spec diagrams, verification, review, tours | `specs/review.html` (git-ignored) |
 
 Scripts: `skills/adopt/scripts/progress.py` regenerates the progress block and every `handoff.md` (including the next step); `merge.py` moves a phase's spec blocks into `current/` verbatim. Both are python3 standard library only.
@@ -75,7 +75,7 @@ Role files: `agents/claude/*.md` (Claude Code, symlinked) and `agents/codex/*.to
    - or by hand: `for s in skills/*/; do ln -sfn "$PWD/$s" ~/.claude/skills/"$(basename "$s")"; done` (idempotent; re-run after a skill is added)
    - or as a Claude Code plugin (a copy of the skills, no roles): `claude plugin marketplace add xavierforge/skills`, then `claude plugin install xavierforge-skills@xavierforge`
 2. **Roles**: per [`agents/README.md`](agents/README.md).
-3. **Project**: run `adopt` in the target project, merge its commit, then start a change with `design` or `spec`.
+3. **Project**: run `adopt` in the target project, merge its commit, then start a change with `design` or `specify`.
 
 Tools: `git`; `gh` for `land`; `python3` (or `uv`) for the scripts.
 

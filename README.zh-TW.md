@@ -10,16 +10,16 @@
 
 ```mermaid
 flowchart LR
-  adopt["adopt<br/>(每個專案一次)"] --> design --> spec --> plan
+  adopt["adopt<br/>(每個專案一次)"] --> design --> specify --> sequence
   subgraph phase["每個 phase，一個 pull request"]
-    build --> verify --> review --> tour["tour<br/>(可選)"] --> land
+    build --> verify --> inspect --> tour["tour<br/>(可選)"] --> land
   end
-  plan --> build
+  sequence --> build
   land -- 下一個 phase --> build
-  land -- 最後一個 phase --> retro
+  land -- 最後一個 phase --> weed
 ```
 
-需求已經清楚到可以直接寫 spec 時，`design` 可以跳過。review 把某個 finding 標成重複出現時，也會跑 `retro`。
+需求已經清楚到可以直接寫 spec 時，`design` 可以跳過。review 把某個 finding 標成重複出現時，也會跑 `weed`。
 
 ## Skill 一覽
 
@@ -27,14 +27,14 @@ flowchart LR
 | --- | --- | --- |
 | [`adopt`](skills/adopt/) | 用一個 commit 把專案接上這套流程；原有的 spec 文件逐字匯入，並起草 invariants | `specs/` 骨架、`verification.md`、`current/invariants.md`、`AGENTS.md` 的規則區塊 |
 | [`design`](skills/design/) | 把一篇文章、一個 library 或一個目標收斂成確認過的方向；開出 change 分支 | `changes/<name>/design.md`、`glossary.md` |
-| [`spec`](skills/spec/) | 寫給人讀的範例、變化表、invariants 與待決問題，加上最後要 land 的區塊；等你核准 | `changes/<name>/spec.md` |
-| [`plan`](skills/plan/) | 把 spec 切成 phase 和 vertical-slice task；一次核准就涵蓋範圍與執行契約 | `tasks.md`、`record.md` |
+| [`specify`](skills/specify/) | 寫給人讀的範例、變化表、invariants 與待決問題，加上最後要 land 的區塊；等你核准 | `changes/<name>/spec.md` |
+| [`sequence`](skills/sequence/) | 把 spec 切成 phase 和 vertical-slice task；一次核准就涵蓋範圍與執行契約 | `tasks.md`、`record.md` |
 | [`build`](skills/build/) | 無人值守地實作目前的 phase，每個 task 在用完即丟的 worktree 裡派一個全新 agent；記下缺口與決策 | 程式碼 commit、`tasks.md`、`record.md`、`handoff.md` |
 | [`verify`](skills/verify/) | 在隔離的 instance 裡對真實介面跑完這個 phase 的每個範例；附上可以直接複製貼上的手動複查步驟 | `verification/phase-<N>.md`、每次 run 的 evidence |
-| [`review`](skills/review/) | 全新的 reviewer 對照 standards 與 spec 檢查這個 phase 的 diff；確認過的 finding 分小批修掉 | `review/phase-<N>.md`、`deferred.md` |
+| [`inspect`](skills/inspect/) | 全新的 reviewer 對照 standards 與 spec 檢查這個 phase 的 diff；確認過的 finding 分小批修掉 | `review/phase-<N>.md`、`deferred.md` |
 | [`tour`](skills/tour/) | 可選：以圖為主，帶一個範例走過 review 過的程式碼，讓你能為這個 pull request 背書 | `tour/phase-<N>.md` |
 | [`land`](skills/land/) | 用 script 把這個 phase 的 spec 區塊搬進 `current/`，開 pull request (絕不自己 merge)；merge 後準備好下一個 phase；最後一個 phase 時把 change 歸檔 | `current/*.md`、`archive/` |
-| [`retro`](skills/retro/) | 由另一個模型家族的 reviewer 追查重複出現的 finding，或清理 deferred 清單；你裁決之前什麼都不改 | 提案、`deferred.md` |
+| [`weed`](skills/weed/) | 由另一個模型家族的 reviewer 追查重複出現的 finding，或清理 deferred 清單；你裁決之前什麼都不改 | 提案、`deferred.md` |
 | [`spec-viewer`](skills/spec-viewer/) | 把整個 `specs/` 渲染成一頁 HTML：flow map、進度、待決事項、spec 圖、verification、review、tour | `specs/review.html` (git-ignored) |
 
 Script：`skills/adopt/scripts/progress.py` 重新產生進度區塊和每份 `handoff.md` (包含下一步)；`merge.py` 把一個 phase 的 spec 區塊逐字搬進 `current/`。兩支都只用 python3 標準函式庫。
@@ -75,7 +75,7 @@ Skill 派工時指定的是角色，不是模型名稱。每個角色的等級�
    - 或手動：`for s in skills/*/; do ln -sfn "$PWD/$s" ~/.claude/skills/"$(basename "$s")"; done` (可重複跑；新增 skill 後再跑一次)
    - 或裝成 Claude Code plugin (skills 的副本，不含角色)：`claude plugin marketplace add xavierforge/skills`，再 `claude plugin install xavierforge-skills@xavierforge`
 2. **角色**：照 [`agents/README.md`](agents/README.md)。
-3. **專案**：在目標專案跑 `adopt`，把它的 commit merge 進去，再用 `design` 或 `spec` 開始一個 change。
+3. **專案**：在目標專案跑 `adopt`，把它的 commit merge 進去，再用 `design` 或 `specify` 開始一個 change。
 
 需要的工具：`git`；`land` 要用 `gh`；script 需要 `python3` (或 `uv`)。
 

@@ -1,7 +1,7 @@
 {
   "name": "xavierforge-skills",
   "version": "0.1.0",
-  "description": "A spec-first development flow for coding agents (adopt, design, spec, plan, build, verify, review, tour, land, retro): one phase per pull request, a living spec kept in plain Markdown by two standard-library scripts, role-tiered dispatch and a spec viewer; also ships the previous OpenSpec-based pipeline (grill, begin, factory, section, cross-check, vibe-diff, preflight, land-old, retro-old).",
+  "description": "A spec-first development flow for coding agents (adopt, design, specify, sequence, build, verify, inspect, tour, land, weed): one phase per pull request, a living spec kept in plain Markdown by two standard-library scripts, role-tiered dispatch and a spec viewer; also ships the previous OpenSpec-based pipeline (grill, begin, factory, section, cross-check, vibe-diff, preflight, land-old, retro-old).",
   "author": {
     "name": "Xavier Yen"
   },
@@ -20,14 +20,14 @@
   "skills": [
     "./skills/adopt",
     "./skills/design",
-    "./skills/spec",
-    "./skills/plan",
+    "./skills/specify",
+    "./skills/sequence",
     "./skills/build",
     "./skills/verify",
-    "./skills/review",
+    "./skills/inspect",
     "./skills/tour",
     "./skills/land",
-    "./skills/retro",
+    "./skills/weed",
     "./skills/spec-viewer",
     "./skills/begin",
     "./skills/cross-check",
