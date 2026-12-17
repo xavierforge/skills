@@ -38,7 +38,7 @@ Run `python3 <skill-base>/scripts/survey_docs.py --root <project root>`: it list
 - The real interface a user touches (HTTP API, CLI, TUI, library, agent conversation, eval run): entry points, ports, config files, environment variables, health or version endpoints, log or trace locations, any test harness that drives it.
 - The top-level domains of the code (modules, crates, packages, services), one line each, with their paths.
 
-Tracked mode: then run `survey_docs.py --root <project root> <each document Explore kept>`: every link, path, include and bare-name mention from tracked files, classified. Hand its output to `Explore` only if a line needs reading to judge.
+Tracked mode: then run `survey_docs.py --root <project root> <each document Explore kept>`: every link, path, include and bare-name mention from tracked files, classified. A bare-name mention is the file name with its extension (`SPEC.md`); a prose mention of the stem alone (`SPEC`) is not reported. Hand its output to `Explore` only if a line needs reading to judge.
 
 ## Step 3. Plan, then ask once
 
