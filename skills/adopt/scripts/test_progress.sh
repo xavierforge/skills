@@ -873,7 +873,7 @@ check "case 20i: a bare name matching several documents is one line" "$(printf '
 check "case 20i: that line counts the documents" "$(has "$OUT" 'README.md:1: name tasks.md (2 documents) |')" "yes"
 check "case 20j: the summary counts the stable set" "$(has "$OUT" 'summary: 10 documents, 4 may move, 6 stay; 2 links from them to files outside the documents')" "yes"
 
-# ---- Case 21: units move whole, ---------------------------------------------
+# ---- Case 21: units move whole, and a resolved token is not a bare name -------
 
 ROOT="$WORK/units"
 mkdir -p "$ROOT/u1" "$ROOT/u2" "$ROOT/u3" "$ROOT/src" "$ROOT/x" "$ROOT/y" "$ROOT/notes"
@@ -897,6 +897,8 @@ check "case 21a: a document that stays keeps its whole unit" "$(has "$OUT" 'stay
 check "case 21b: a unit that moves is one line" "$(has "$OUT" 'moves u2/ (2 documents, all under it)')" "yes"
 check "case 21b: a link to a file inside a moving unit does not break" "$(has "$OUT" 'moves notes/e.md')" "yes"
 check "case 21c: a unit holding a document not given stays whole" "$(has "$OUT" 'stays u3/f.md | unit u3/ holds u3/g.md, which does not move')" "yes"
+check "case 21d: a link label and target that resolve are not names of other documents" "$(has "$OUT" 'x/design.md:2: name y/proposal.md')" "no"
+check "case 21d: the link itself is reported" "$(has "$OUT" 'x/design.md:2: link x/proposal.md |')" "yes"
 survey --unit nope u1/a.md
 check "case 21e (a unit folder git does not track): exits 1" "$RC" "1"
 

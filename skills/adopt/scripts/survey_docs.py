@@ -27,7 +27,9 @@ kind is one of
 and ends with "(moves together)" when the referencing file is itself one of
 the DOCs: a relative link between documents that move together keeps working
 as long as their relative paths are kept. A bare name several DOCs share is
-one line, "<file>:<line>: name <file name> (<n> documents) | ...".
+one line, "<file>:<line>: name <file name> (<n> documents) | ..."; a bare
+token that resolves to a tracked file next to the referencing one names that
+file only, never other DOCs with the same name.
 
 Then it decides which DOCs can move without breaking anything that updating
 references outside them cannot fix, and prints:
@@ -192,8 +194,11 @@ def is_doc_file(rel):
 
 
 def references(root, files, docs):
-    """[(file, line, kind, doc, shown)] for every reference to a DOC."""
+    """[(file, line, kind, doc, shown)] for every reference to a DOC. A bare
+    token that resolves to a tracked file names that file, not other DOCs
+    sharing its name."""
     out = []
+    tracked_set = set(files)
     names = {d: os.path.basename(d) for d in docs}
     for rel in files:
         text, why = load(root, rel)
@@ -215,7 +220,7 @@ def references(root, files, docs):
                         continue
                     if resolves(token, rel, doc):
                         kind = classify(line, token)
-                    elif "/" in token:
+                    elif "/" in token or os.path.normpath(os.path.join(os.path.dirname(rel), token)) in tracked_set:
                         continue
                     else:
                         kind = "name"
