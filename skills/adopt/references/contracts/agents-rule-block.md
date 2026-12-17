@@ -9,7 +9,8 @@ Purpose: the project-level rules every agent loads; `adopt` maintains it in `AGE
 - Use the terms in specs/glossary.md; define a new term there before using it.
 - Ship stage: <local-development | internal-integration | production-readiness>
 - Verify against the real interface as described in specs/verification.md.
+- Project rules: <path>: <section heading>
 <!-- dev-flow:end -->
 ```
-Example: in a filled block the stage line reads `- Ship stage: local-development`; every other line is fixed text.
-Rules: on re-run `adopt` replaces everything between the markers whole; text outside them is never touched. `Ship stage` is the project default; a stage passed to a command overrides it for that run without asking.
+Example: in a filled block the stage line reads `- Ship stage: local-development`, and a rules line reads `- Project rules: specs/original/SPEC.md: Development rules`; every other line is fixed text. One `Project rules:` line per section of an imported document that holds project rules (what must run before a commit, what needs asking first); none when there is no such section.
+Rules: on re-run `adopt` replaces everything between the markers whole, keeping the `Ship stage` and `Project rules:` values; text outside them is never touched. `Ship stage` is the project default; a stage passed to a command overrides it for that run without asking.

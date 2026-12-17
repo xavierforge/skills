@@ -35,7 +35,7 @@ Write `Change kind:` before anything runs.
 
 ## Step 3. Check the verification instructions can run
 
-Confirm `specs/verification.md` has every section filled for this interface: Launch with a readiness and version check, Authorization, Drive, Observe, Evidence, Cleanup. A section missing, or `Not yet runnable` only because no interface existed yet (greenfield), is bootstrapped here with `adopt`'s run-before-writing procedure (its Step 6): `too-te` runs the commands for real in a throwaway directory, only the ones that succeeded are written, then this run continues with them. A section the bootstrap could not make run for a reason other than a missing key or account: stop and say exactly what is missing and the command that would need it.
+Confirm `specs/verification.md` has every section filled for this interface: Launch with a readiness and version check, Authorization, Drive, Observe, Evidence, Cleanup. A section missing, or `Not yet runnable` only because no interface existed yet (greenfield), is bootstrapped here with `adopt`'s run-before-writing procedure (its Step 5): `too-te` runs the commands for real in a throwaway directory, only the ones that succeeded are written, then this run continues with them. A section the bootstrap could not make run for a reason other than a missing key or account: stop and say exactly what is missing and the command that would need it.
 
 Check authorization without printing a secret, as Authorization describes. A key, account or authorization this session lacks never stops the run: the rows of the checks that need it become `blocked`, naming what they need, and every unaffected check still runs.
 

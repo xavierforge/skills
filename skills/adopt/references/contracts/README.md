@@ -17,7 +17,8 @@ specs/
   glossary.md                  domain terms
   verification.md              how this project's real interface is launched, driven, observed
   deferred.md                  findings deferred by review; milestone weeding starts here
-  current/                     the living spec, one file per domain, changed only by the merge script
+  original/                    documents imported whole at adoption, emptied section by section
+  current/                     the living spec, one file per domain, changed only by the merge script and first-touch extraction
     invariants.md              project-wide invariants INV-1, INV-2, ...
     decisions.md               lasting decisions appended from design.md at archiving
     <domain>.md                for example routing.md, traceability.md
@@ -42,12 +43,13 @@ specs/
 
 | File | Written by | Read by |
 | --- | --- | --- |
-| `README.md` hand part | `adopt` creates, `land` updates the Coverage table | everyone, first |
+| `README.md` hand part | `adopt` creates, `land` and `specify` (a section it extracts) update the Coverage table | everyone, first |
 | `README.md` progress block | progress script only | user, team, `build` |
 | `glossary.md` | `design`, `specify`; any skill when a term is settled | every skill |
 | `verification.md` | `adopt` creates, `verify` updates | `verify`, `build` |
-| `deferred.md` | `inspect` adds, `weed` changes status and adds backlog items | `weed`, `inspect` |
-| `current/*.md` | merge script (run by `land`); `adopt` for imports and the first `invariants.md` | `design`, `specify`, `sequence`, `inspect` (only the files a task touches) |
+| `deferred.md` | `adopt` adds leftover work at adoption, `inspect` adds, `weed` changes status and adds backlog items | `weed`, `inspect` |
+| `original/**` | `adopt` moves documents in; `specify` replaces a section it extracts with a pointer | `design`, `specify` (only the sections Coverage points to) |
+| `current/*.md` | merge script (run by `land`); `specify` for a section it extracts from `original/`; `adopt` for the first `invariants.md` | `design`, `specify`, `sequence`, `inspect` (only the files a task touches) |
 | `design.md` | `design` | `specify`, merge script |
 | `spec.md` | `specify`; `sequence` assigns Detail blocks to phases; `build` writes decided answers back, or `inspect`, `land` and `specify` for the decisions they close; merge script marks phases landed | `sequence`, `build`, `verify`, `inspect`, `land`, progress and merge scripts |
 | `tasks.md` | `sequence`, `build`, `verify`, `specify` (fields in `tasks.md`) | progress and merge scripts, `build`, `verify`, `inspect` |
@@ -61,7 +63,8 @@ specs/
 ## Adopting a project
 `adopt` sets up `specs/` once; afterwards `current/` grows only by landing.
 - Greenfield: `current/` starts empty and grows phase by phase as changes land.
-- Brownfield: existing spec documents are imported verbatim, split by domain into `current/<domain>.md` under a `Source:` line (spec.md). Their blocks carry no `Since:`, so they read as unverified. The old files are removed or reduced to a one-line pointer to the new file: two copies never coexist.
+- Brownfield: existing spec documents, and tracked documents an earlier process left (plans, task lists, merged delta specs), move whole and verbatim into `original/` with `git mv`, keeping their relative paths; path references to them are updated in the same commit. Nothing is split at adoption: sorting text into domains needs a concrete change. `current/` starts empty, as on greenfield. Coverage points each domain to where its text lives now: a `current/` file, or `original/<file>` with an optional section heading. Leftover work (unchecked task-list items, planned items the code lacks) becomes `deferred.md` entries. Untracked and ignored files are never touched.
+- Extract on first touch: the first time a change touches a domain whose text is still in `original/`, `specify` moves that section verbatim into `current/<domain>.md` (the extraction rule in spec.md), leaves a one-line pointer in its place and updates the Coverage row, before writing the change. One source of truth holds at every moment.
 - Nobody reverse-engineers a full spec from code up front. A domain with no spec is listed in Coverage as `none (read the code)`.
 - When a change touches an area with no spec, `specify` first writes that area's existing behaviour as examples confirmed against the real interface; an `(existing)` one lands as an ordinary block (Add for an area with no spec, Replace for imported text it confirms); a `(baseline)` one, behaviour the change replaces, is run once as evidence and gets no block and no task. Then it writes the change itself.
 - In both cases `adopt` creates `verification.md` and drafts `invariants.md`; the user confirms each invariant, and a confirmed one ends with `Since: adopt`.

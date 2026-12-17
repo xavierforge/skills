@@ -113,6 +113,16 @@ check "case 1: handoff.md equals the contract example (HEAD line aside: no git h
   "$(cmp -s "$HANDOFF" <(fence "$CONTRACTS/handoff.md" 2 | grep -v '^- HEAD: ') && echo same || echo differs)" "same"
 run --check
 check "case 1: --check after rewrite exits 0" "$RC" "0"
+check "case 1: a Coverage row pointing into original/ is kept" \
+  "$(grep -c '^| auth | original/SPEC.md: Authentication | imported, not verified |$' "$ROOT/specs/README.md")" "1"
+# Documents imported whole into original/ (old task lists, plans) are never
+# parsed as changes, whatever they contain.
+mkdir -p "$ROOT/specs/original/tasks"
+printf '# Todo\n- [ ] **T1** leftover\n  - Status: pending\n' > "$ROOT/specs/original/tasks/todo.md"
+printf '# Plan\n## Detail\n### Phase 1\n#### not a block\n' > "$ROOT/specs/original/SPEC.md"
+run --check
+check "case 1: original/ documents are not read as changes" "$RC" "0"
+rm -rf "$ROOT/specs/original"
 
 # ---- Case 2: a status change makes the block stale -------------------------
 

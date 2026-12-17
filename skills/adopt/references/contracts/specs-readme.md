@@ -1,14 +1,14 @@
 # `specs/README.md`
 Conventions shared by all contract files are in README.md in this folder.
 
-Purpose: the single entry point; shows what the living spec covers and the progress of every active change. Writers: `adopt` creates it, `land` edits the hand part, the progress script owns the block between the markers. Readers: everyone.
+Purpose: the single entry point; shows what the living spec covers and the progress of every active change. Writers: `adopt` creates it, `land` and `specify` (when it extracts a section) edit the hand part, the progress script owns the block between the markers. Readers: everyone.
 ```markdown
 # Specs
 <hand-written: what this project is, one line>
 ## Coverage
 | Domain | File | State |
 | --- | --- | --- |
-| <domain> | current/<domain>.md or none | <state> |
+| <domain> | current/<domain>.md, original/<file>[: <section heading>], or none | <state> |
 <!-- progress:begin -->
 ## Active changes
 ### <name>
@@ -26,6 +26,7 @@ Example:
 | --- | --- | --- |
 | invariants | current/invariants.md | landed |
 | routing | current/routing.md | imported, not verified |
+| auth | original/SPEC.md: Authentication | imported, not verified |
 | billing | none | none (read the code) |
 <!-- progress:begin -->
 ## Active changes
@@ -39,7 +40,7 @@ Branch: feat/drop-unsupported-params | Tasks: 6 | Implemented: 1 | Verified: 2 |
 <!-- progress:end -->
 ```
 Rules:
-- Coverage is a fixed heading with one row per `current/` file except `decisions.md`, plus each domain known to have no spec. State is exactly one of `landed` (every block in the file ends with `Since:`), `imported, not verified` (some block does not), `none (read the code)`. A domain or area missing from it means "not specified", never "no rules".
+- Coverage is a fixed heading with one row per `current/` file except `decisions.md`, plus each domain whose text is still in `original/` (the file, then `: ` and the section heading when the domain is one section) and each domain known to have no spec. State is exactly one of `landed` (every block in the file ends with `Since:`), `imported, not verified` (some block does not, or the text is still in `original/`), `none (read the code)`. A domain or area missing from it means "not specified", never "no rules".
 - Counts come from `Status` in `tasks.md` (`Implemented` counts tasks whose status is `implemented`, not yet verified); `Pending decisions` counts `record.md` headings ending in `| decision | pending`; `Spec phases landed` counts `### Phase` headings under Detail in `spec.md` marked `(landed <date>)`, over all of them; the last column copies the phase's `Review at phase end:` line.
 - One `###` section per folder under `specs/changes/`, in folder-name order. With no active change the block holds the single line `No active changes.`
 - Nothing outside the markers is generated; nothing inside them is hand-edited. The script rewrites the whole block on every run.

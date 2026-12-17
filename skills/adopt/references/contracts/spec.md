@@ -97,15 +97,17 @@ Rules:
 - The viewer draws `flowchart LR` or `TD`, `stateDiagram-v2` and `sequenceDiagram`; mark changed boxes `:::hot`, the main path `==>`, changed messages inside `rect rgb(...)` ... `end`. Anything else is shown as source. Diagrams never land in `current/`: Detail blocks stay self-contained text.
 - Each `####` under Detail is one block, keyed by its target file and heading. `specify` writes every block once, in final form, under `### Unassigned`: what the user and review read is what lands. Block text has no Markdown headings: the script writes it under `## <block heading>`. It is self-contained: it never refers to an example or table by id (`follows the V1 table`), since the reading layer does not land; it states the actual values, as a table when the behaviour is tabular. A new invariant is an Add block to `current/invariants.md`, headed `INV-<n> <title>`, its text a Rule and a Counterexample line.
 - Once the phases are approved, `sequence` moves each block under the `### Phase <N>` that delivers it, text unchanged; no block remains under Unassigned when the plan is approved. A behaviour that takes two phases is split into two blocks or placed in the later phase.
-- `land` runs the merge script once per phase, `merge <change> --phase <N>`, in the phase's pull request. The script refuses unless the change passes the same validation `progress.py` runs and every task of that phase in `tasks.md` is `verified`. It moves the phase's blocks verbatim into `current/` (block heading becomes `##`, `Since: <change name>` appended), then rewrites the heading to `### Phase <N> (landed <YYYY-MM-DD>)`. No skill edits `current/` by hand.
-- Add fails if the heading already exists in the target file. Replace and Remove fail if the heading is missing, or if the target block differs from both its text at `Baseline` and the text this change last landed there (another change touched it). A failure stops the landing for a person to resolve.
+- `land` runs the merge script once per phase, `merge <change> --phase <N>`, in the phase's pull request. The script refuses unless the change passes the same validation `progress.py` runs and every task of that phase in `tasks.md` is `verified`. It moves the phase's blocks verbatim into `current/` (block heading becomes `##`, `Since: <change name>` appended), then rewrites the heading to `### Phase <N> (landed <YYYY-MM-DD>)`. No skill edits `current/` by hand, except `specify` extracting a section from `original/` (the extraction rule below).
+- Add fails if the heading already exists in the target file. Replace and Remove fail if the heading is missing, or if the target block differs from both its text at `Baseline` and the text this change last landed there (another change touched it); a block extracted from `original/` after `Baseline` counts as unchanged while its body still appears, line for line, in a `Source:` document as that stood at `Baseline`. A failure stops the landing for a person to resolve.
 - `land` moves the change folder to `archive/` in the PR where the last phase lands; the design's Lasting decisions are appended to `current/decisions.md` then.
 - Allowed edits after approval: answering a Q (tick it and add `Answer: <text>`, followed by `(R<n>)` when the answer came through a `record.md` decision); `sequence` moving blocks out of Unassigned, and splitting a variation table into one table per owning task (each with its own V id, shown to the user at the plan approval); `build`, `inspect` for the decisions it asked, `land` for the `Acted: yes` decisions it closes, or `specify` for a verification decision answered "the spec is wrong", writing decided answers from `record.md` into a section or into a block of a phase not yet landed (a landed block changes only through a new Replace block in a later phase), each named in that entry's `Written to`; the script marking a phase landed.
 
-`current/<domain>.md` is a title, an optional `Source:` line (only in a file `adopt` imported from pre-existing spec documents), then `## <block heading>` blocks. A landed block ends with `Since: <change name>`; a block without `Since:` in an imported file is unverified text.
+`current/<domain>.md` is a title, optional `Source:` lines (only in a file holding text extracted from `original/`, or imported by an earlier version of `adopt`), then `## <block heading>` blocks. A landed block ends with `Since: <change name>`; a block without `Since:` in an imported file is unverified text.
+
+Extraction rule (`specify`, the first time a change touches a domain whose Coverage row points into `original/`): the section moves into `current/<domain>.md` under `Source: imported from specs/original/<file> on <YYYY-MM-DD>, not verified` (one line per source document). Headings change only so each block sits under exactly one `##` heading: the section heading becomes `##`, a nested heading becomes its own `##` block, prefixed with its parent's heading when the name alone would repeat in the file (block headings must be unique). Body text is copied byte for byte, with no `Since:`. In the original, the moved section is replaced by one line, `Moved to specs/current/<domain>.md.`, and the Coverage row now names the `current/` file.
 ```markdown
 # <Domain>
-Source: imported from <old path> on <YYYY-MM-DD>, not verified
+Source: imported from <path> on <YYYY-MM-DD>, not verified
 ## <block heading>
 <text>
 Since: <change name>
@@ -113,7 +115,7 @@ Since: <change name>
 Example (after phase 1 landed):
 ```markdown
 # Routing
-Source: imported from docs/routing-notes.md on 2026-11-02, not verified
+Source: imported from specs/original/SPEC.md on 2026-11-02, not verified
 ## Model resolution
 A request's `model` is matched against the alias table first, then against each provider's model list.
 ## Parameter translation
