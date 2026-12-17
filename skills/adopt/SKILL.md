@@ -45,7 +45,7 @@ Tracked mode: then run `survey_docs.py --root <project root> --unit <folder> ...
 
 Build one table from the survey, each row with the handling this skill proposes (greenfield: only Coverage and Unanticipated rows). Same-kind files in one folder with the same handling are one row with a count and the folder; an exception gets its own row.
 
-- **Take over or coexist** (tracked mode), first in the message: only a spec process in operation, or a document stating system behaviour that would compete with `specs/current/`, per the contracts README. The row gives the default `coexist` and its consequence, and the alternative `take over`, or says why a location dependency rules it out.
+- **Take over or coexist** (tracked mode), first in the message: only a spec process in operation, or a document stating system behaviour that would compete with `specs/current/`, per the contracts README. The row gives the default `coexist` and its consequence (two starting points, settled by the rule block's coexisting-process line; when the project requires its process for every change, `adopt local` may suit better), and the alternative `take over`, or says why a location dependency rules it out.
 - **Documents**: a finished one or unit the survey marks `moves` goes to `specs/original/` under its current relative path (`tasks/todo.md` to `specs/original/tasks/todo.md`); every other one stays, with its reason, registered by `/<path>`: a behaviour document in Coverage, any other in Coverage or under `Project documents`. Living documents get no question.
 - **References** (tracked mode), from the survey script: a `link` or `path` outside the moved set moves to the new path; one marked `(moves together)` stays; a `name` is left.
 - **Deferred**: each leftover item, citing its `path:line` after adoption, keep or drop with a one-line reason (stale or superseded: drop; unclear: keep); items of one document with the same handling share a row, with their line numbers.
@@ -80,7 +80,7 @@ Write `specs/verification.md` per `verification-instructions.md`, every section 
 
 ## Step 6. Rule block
 
-Write the block from `agents-rule-block.md`, with the confirmed ship stage and one `Project rules:` line per confirmed rule passage (any file, by section heading or line range), into `AGENTS.md`, or into `CLAUDE.md` when only that exists; when neither exists, create `AGENTS.md` with just the block. Local mode: into `CLAUDE.local.md`, created if missing. Append it at the end; never edit text outside the markers.
+Write the block from `agents-rule-block.md`, with the confirmed ship stage, a `Coexisting process:` line per process kept with coexist, and one `Project rules:` line per confirmed rule passage (any file, by section heading or line range), into `AGENTS.md`, or into `CLAUDE.md` when only that exists; when neither exists, create `AGENTS.md` with just the block. Local mode: into `CLAUDE.local.md`, created if missing. Append at the end; never edit text outside the markers.
 
 ## Step 7. Progress, summary, commit
 
@@ -93,7 +93,7 @@ Write the block from `agents-rule-block.md`, with the confirmed ship stage and o
 The rule: replace what the flow owns, add what the contracts newly require, never overwrite what the project wrote.
 
 1. Survey only what changed: compare the contract overview in `<skill-base>/references/contracts/README.md` with the `specs/` tree, and find tracked documents outside `specs/` that no `Source:` line, Coverage row or `Project documents` line names and that are not a one-line `Moved to` pointer; `Explore` sorts them with the Step 2 document bullet, and only spec documents are offered (never the root README, agent instruction files or fixtures), through Steps 3 and 4, to be registered where they are. A re-run moves nothing, and nothing already under `specs/` is imported again, whether the project was adopted with `original/` or with the earlier split into `current/`.
-2. Replace everything between the rule block markers whole, from `agents-rule-block.md` (so a re-run adds the fixed lines a newer contract has), keeping the existing `Ship stage` and `Project rules:` lines; do not ask for them again.
+2. Replace everything between the rule block markers whole, from `agents-rule-block.md` (so a re-run adds the fixed lines a newer contract has), keeping the existing `Ship stage`, `Coexisting process:` and `Project rules:` lines; do not ask for them again.
 3. Create what the contracts now require at adoption and the project lacks, as in Steps 4 and 5; files a later skill creates (such as `current/decisions.md`) are left to it. Never rewrite existing content in `current/`, `original/`, `changes/`, `archive/`, `glossary.md`, `deferred.md` or `verification.md`, even if its shape is outdated: list each such mismatch in the summary for the user to decide.
 4. Run Step 7 in the project's mode, with the summary reporting what changed since the last adoption. If nothing changed, say so; no commit.
 
