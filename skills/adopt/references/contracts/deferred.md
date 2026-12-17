@@ -21,7 +21,7 @@ Example:
 - Revisit when: a third adapter adds a list
 - Resolved:
 ```
-An entry `adopt` creates fills the fields so: `Date` is the adoption date; `Source: adopt, <path>:<line>`; `Finding` quotes the item verbatim; `Why deferred` says why it stays open (left unchecked by the earlier process, planned but not built); `Evidence` names the check that the code lacks it (a searched symbol or path); `Revisit when` names what makes it due (a change touching a path, a ship stage). An item confirmed stale or superseded at adoption is dropped there and gets no entry.
+An entry `adopt` creates fills the fields so: `Date` is the adoption date; `Source: adopt, <path>:<line>`; `Finding` quotes the item verbatim; `Why deferred` says why it stays open (left unchecked by the earlier process, planned but not built); `Evidence` names the check that the code lacks it (a searched symbol or path); `Revisit when` names what makes it due (a change touching a path, a ship stage). An item confirmed stale or superseded at adoption is dropped there and gets no entry; an item whose state could not be told is kept, and its `Evidence` says so and what was searched.
 ```markdown
 ### D1 | open
 - Date: 2026-12-17 | Source: adopt, specs/original/tasks/todo.md:14
