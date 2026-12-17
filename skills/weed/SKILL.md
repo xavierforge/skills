@@ -89,7 +89,7 @@ Then stop and wait. Do not touch code, tests, instruction files or `deferred.md`
 2. **Accepted, anything larger**: it becomes a change through the normal flow. Write a one-paragraph seed (finding, evidence, chosen prevention) for `design`, or for `specify` when the approach is already settled.
 3. **Prove every new check.** Before a check counts as accepted, run it on the original mistake (a throwaway worktree at the commit before the fix, or a minimal fixture) and see it fail, then run it on the current tree and see it pass. A check that cannot be made to fail is not added; report it back to the user as unproven.
 4. **Update `specs/deferred.md`** per its contract, editing only the status word and `Resolved`: `done` with the commit sha once the fix is committed; `dropped` with the reason for rejected items and for entries the sweep found obsolete. Entries whose fix goes through a change stay `open` until it lands. Backlog items keep their entry, or get a new `D<n>` entry with a concrete `Revisit when`.
-5. **Record enforced rules.** For each rule that gained an enforcer, add or update a row in a `## Rule enforcement` table in the project's agent instruction file (`AGENTS.md`, or `CLAUDE.md` when only that exists), outside the `<!-- dev-flow:begin -->` block, since `adopt` replaces that block whole:
+5. **Record enforced rules.** For each rule that gained an enforcer, add or update a row in a `## Rule enforcement` table in the project's agent instruction file (`AGENTS.md`, or `CLAUDE.md` when only that exists; in local mode `CLAUDE.local.md`), outside the `<!-- dev-flow:begin -->` block, since `adopt` replaces that block whole:
 
 ```markdown
 | Rule | Enforced by |

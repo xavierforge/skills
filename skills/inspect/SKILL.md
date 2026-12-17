@@ -31,7 +31,7 @@ The formats are not restated here. Read `<skill-base>/../adopt/references/contra
 ## Step 2. Fixed point, stage, aspects
 
 1. **Fixed point.** `git merge-base HEAD <default branch>`: Step 1.1 already ensured every earlier phase is merged and the branch moved onto the default branch. If phase `N-1` exists and is not marked landed in `spec.md`, stop and point to `land` for it: this diff would carry two phases. An empty `git diff <fixed point> HEAD` means there is nothing to review; stop.
-2. **Stage.** The argument if given, else `Ship stage` from the rule block in `AGENTS.md` or `CLAUDE.md`. Never ask. Each stage includes the aspects of the stages before it:
+2. **Stage.** The argument if given, else `Ship stage` from the rule block in `AGENTS.md`, `CLAUDE.md` or, in local mode, `CLAUDE.local.md`. Never ask. Each stage includes the aspects of the stages before it:
 
 | Stage | Aspects |
 | --- | --- |
