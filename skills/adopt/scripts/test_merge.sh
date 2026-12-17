@@ -364,5 +364,41 @@ check "case 8d: plain move, no git mv" "$(has "$OUT" '(git mv)')" "no"
 check "case 8d: folder moved" "$([ -f "$REPO/specs/archive/2026-12-16-alias-only/spec.md" ] && [ ! -e "$CH" ] && echo moved)" "moved"
 check "case 8d: git still sees a clean tree" "$(clean)" "clean"
 
+# ---- Case 9: tracked mode, a block copied from a registered project document --
+
+REPO="$WORK/registered"
+git init --quiet -b main "$REPO"
+mkdir -p "$REPO/docs" "$REPO/specs/current"
+printf '# Contracts\n## Authentication\nTokens expire after one hour.\n## Limits\nTen requests per second.\n' > "$REPO/docs/CONTRACTS.md"
+printf '# Specs\n' > "$REPO/specs/README.md"
+commit "chore(specs): adopt development flow"
+BASE="$(g rev-parse HEAD)"
+CH="$REPO/specs/changes/token-refresh"
+mkdir -p "$CH"
+printf '# Auth\nSource: imported from docs/CONTRACTS.md on 2026-12-16, not verified\n## Authentication\nTokens expire after one hour.\n' > "$REPO/specs/current/auth.md"
+printf '# Spec: token-refresh\n## Examples\n### E1 One\n### E2 Two\n## Detail\n### Phase 1\n#### current/auth.md | Replace | Authentication\nTokens can be refreshed once.\n### Phase 2\n#### current/auth.md | Add | Refresh\nz\n' > "$CH/spec.md"
+tasks token-refresh verified pending
+commit "docs(specs): spec token-refresh"
+check "case 9: the project document is left as it was" "$(g diff --stat "$BASE" -- docs | wc -l | tr -d ' ')" "0"
+sed -i 's/one hour\.$/one hour, refreshable once./' "$REPO/docs/CONTRACTS.md"
+commit "docs(auth): update the contract as the project rule asks"
+merge token-refresh --phase 1
+check "case 9a (copy of a document outside specs/, document updated since): exits 0" "$RC" "0"
+check "case 9a: Replace applied over the copied text" "$(sed -n '3,5p' "$REPO/specs/current/auth.md")" "## Authentication
+Tokens can be refreshed once.
+Since: token-refresh"
+sed -i 's|imported from docs/|imported from /docs/|' "$REPO/specs/current/auth.md"
+git -C "$REPO" checkout -q HEAD~1 -- specs/current/auth.md specs/changes
+sed -i 's|imported from docs/|imported from /docs/|' "$REPO/specs/current/auth.md"
+sed -i 's/one hour\.$/two hours./' "$REPO/specs/current/auth.md"
+commit "docs(specs): edit the copied block"
+merge token-refresh --phase 1
+check "case 9b (copied block edited, Source written with /): exits 1" "$RC" "1"
+check "case 9b: names the block" "$(has "$ERR" "'current/auth.md | Replace | Authentication': block differs from its text at Baseline")" "yes"
+sed -i 's/two hours\.$/one hour./' "$REPO/specs/current/auth.md"
+commit "docs(specs): restore the copied block"
+merge token-refresh --phase 1
+check "case 9c (copied block unchanged, Source written with /): exits 0" "$RC" "0"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
