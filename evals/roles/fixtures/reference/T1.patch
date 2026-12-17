@@ -1,0 +1,345 @@
+diff --git a/src/config.rs b/src/config.rs
+index e02bca2..ac563a9 100644
+--- a/src/config.rs
++++ b/src/config.rs
+@@ -84,6 +84,9 @@ pub struct Config {
+     /// 0 disables the loop guard.
+     pub loop_limit: u32,
+     pub loop_window_ms: u64,
++    /// How many times one streaming request may continue on a later target
++    /// after its stream broke mid-reply; 0 turns recovery off.
++    pub stream_recovery: u32,
+ }
+ 
+ impl Default for Config {
+@@ -102,6 +105,7 @@ impl Default for Config {
+             stale_if_error_ms: 0,
+             loop_limit: 0,
+             loop_window_ms: 10_000,
++            stream_recovery: 1,
+         }
+     }
+ }
+@@ -230,6 +234,7 @@ fn apply_option(cfg: &mut Config, key: &str, value: &str) -> Result<(), String>
+             }
+             cfg.loop_window_ms = w;
+         }
++        "stream_recovery" => cfg.stream_recovery = number(key, value)? as u32,
+         _ => return Err(format!("unknown option {key}")),
+     }
+     Ok(())
+@@ -260,6 +265,7 @@ mod tests {
+         assert_eq!((cfg.retries, cfg.backoff_ms, cfg.wait_budget_ms), (1, 100, 1000));
+         assert_eq!(cfg.cache_ttl_ms, 0);
+         assert_eq!(cfg.loop_limit, 0);
++        assert_eq!(cfg.stream_recovery, 1);
+     }
+ 
+     #[test]
+diff --git a/src/engine.rs b/src/engine.rs
+index 25912a5..f48944e 100644
+--- a/src/engine.rs
++++ b/src/engine.rs
+@@ -7,19 +7,28 @@
+ //!
+ //! A failure is retryable when the upstream status is 429, 500, 502, 503 or
+ //! 504. A retryable failure is retried on the same target up to `retries` times;
+-//! the n-th retry waits `backoff_ms * 2^(n-1)` on the logical clock first. Each
+-//! target gets the full `wait_budget_ms`: moving to a fallback starts a fresh
+-//! budget. When a wait would exceed the budget, the target is given up and the
+-//! engine moves on. Any other upstream status ends the request at once.
++//! the n-th retry waits `backoff_ms * 2^(n-1)` on the logical clock first. One
++//! `wait_budget_ms` covers the whole chain of one logical request. When a wait
++//! would exceed the budget, the target is given up and the engine moves on. Any
++//! other upstream status ends the request at once.
+ //!
+-//! A streaming request whose reply breaks after at least one chunk reached the
+-//! client is never retried or failed over: the client already holds part of a
+-//! reply. A non-streaming request sees nothing until the reply is complete, so
+-//! for it a broken reply is an ordinary failure with the break's status.
++//! Stream recovery: when the reply of a streaming request breaks after at least
++//! one chunk reached the client, the broken target is not retried. If
++//! `stream_recovery` allows another recovery and a later target exists, the
++//! engine writes `recover from=.. delivered_chars=.. count=..` and continues on
++//! the next target as a fallback. The new reply starts from the beginning: the
++//! part the client already holds is checked and not sent again; only what lies
++//! beyond it is delivered. A reply that disagrees with the delivered text ends
++//! the request (`status=diverged`). Otherwise the broken reply is final. Once any
++//! chunk was delivered, every failure ends as `stream_interrupted`.
++//!
++//! A non-streaming request sees nothing until the reply is complete, so for it a
++//! broken reply is an ordinary failure with the break's status.
+ //!
+ //! Trace records written here, per target and attempt:
+ //! `fallback from=.. to=..`, then `adapter ..` or `skip provider=.. code=.. param=..`,
+-//! `attempt provider=.. try=.. status=ok|error|interrupted ..`, `wait ms=.. total_ms=..`.
++//! `attempt provider=.. try=.. status=ok|error|interrupted|diverged ..`,
++//! `wait ms=.. total_ms=..`, `recover ..`.
+ 
+ use crate::clock::Clock;
+ use crate::config::{Config, ModelEntry};
+@@ -52,6 +61,50 @@ pub fn adapter_record(provider: &str, translated: &UpstreamRequest) -> Record {
+     Record::new("adapter").field("provider", provider).list("sent", &translated.sent).list("dropped", &translated.dropped)
+ }
+ 
++/// What the client of a streaming request already holds.
++#[derive(Debug, Default)]
++struct Delivered {
++    chunks: Vec<String>,
++    /// Usage reported by the most recent broken attempt.
++    partial: Option<Usage>,
++    recoveries: u32,
++}
++
++impl Delivered {
++    fn any(&self) -> bool {
++        !self.chunks.is_empty()
++    }
++
++    fn text(&self) -> String {
++        self.chunks.concat()
++    }
++
++    fn fail(&self, error: RelayError) -> Outcome {
++        Outcome::Failed { error, partial: self.partial }
++    }
++}
++
++/// Matches a reply that starts over against the delivered `text`. Returns the
++/// new pieces to deliver and how many characters of `text` the reply covered,
++/// or `None` when the reply disagrees with `text`.
++fn replay(text: &str, chunks: &[String]) -> Option<(Vec<String>, usize)> {
++    let held: Vec<char> = text.chars().collect();
++    let mut covered = 0;
++    let mut fresh = Vec::new();
++    for chunk in chunks {
++        let chars: Vec<char> = chunk.chars().collect();
++        let overlap = chars.len().min(held.len() - covered);
++        if chars[..overlap] != held[covered..covered + overlap] {
++            return None;
++        }
++        covered += overlap;
++        if overlap < chars.len() {
++            fresh.push(chars[overlap..].iter().collect());
++        }
++    }
++    Some((fresh, covered))
++}
++
+ /// Runs the attempts of one logical request. `primary` is the translation for
+ /// the model's own target, already checked and traced by the caller.
+ pub fn run(ctx: &mut Ctx, entry: &ModelEntry, request: &Request, primary: UpstreamRequest) -> Outcome {
+@@ -59,14 +112,15 @@ pub fn run(ctx: &mut Ctx, entry: &ModelEntry, request: &Request, primary: Upstre
+     let mut last_status = 502;
+     let mut last_provider = entry.provider.clone();
+     let mut waited = 0u64;
+-    for (index, target) in targets.iter().enumerate() {
++    let mut held = Delivered::default();
++    'targets: for (index, target) in targets.iter().enumerate() {
+         let translated = if index == 0 {
+             primary.clone()
+         } else {
+             ctx.trace.push(Record::new("fallback").field("from", &last_provider).field("to", &target.provider));
+             let adapter = match providers::lookup(&target.provider) {
+                 Some(a) => a,
+-                None => return Outcome::Failed { error: RelayError::Internal(format!("no adapter {}", target.provider)), partial: None },
++                None => return held.fail(RelayError::Internal(format!("no adapter {}", target.provider))),
+             };
+             match providers::prepare(adapter, request, &target.upstream_model, ctx.config.strict) {
+                 Ok(t) => {
+@@ -91,7 +145,7 @@ pub fn run(ctx: &mut Ctx, entry: &ModelEntry, request: &Request, primary: Upstre
+                 Some(b) => b,
+                 None => {
+                     let msg = format!("no scripted behaviour left for {}", target.provider);
+-                    return Outcome::Failed { error: RelayError::Internal(msg), partial: None };
++                    return held.fail(RelayError::Internal(msg));
+                 }
+             };
+             let attempt = Record::new("attempt").field("provider", &target.provider).field("try", tries);
+@@ -99,17 +153,34 @@ pub fn run(ctx: &mut Ctx, entry: &ModelEntry, request: &Request, primary: Upstre
+                 Behaviour::Reply { chunks, usage } => {
+                     let mut asm = Assembler::new();
+                     asm.absorb(&chunks, usage);
++                    let (count, bytes) = (asm.chunks().len(), asm.delivered_len());
++                    let delivered = if held.any() {
++                        let text = held.text();
++                        match replay(&text, &chunks) {
++                            Some((fresh, covered)) if covered == text.chars().count() => {
++                                let mut all = held.chunks.clone();
++                                all.extend(fresh);
++                                all
++                            }
++                            _ => {
++                                ctx.trace.push(attempt.field("status", "diverged").field("chunk_count", count).field("bytes", bytes));
++                                return held.fail(RelayError::StreamInterrupted { status: last_status });
++                            }
++                        }
++                    } else {
++                        asm.chunks().to_vec()
++                    };
+                     ctx.trace.push(
+                         attempt
+                             .field("status", "ok")
+-                            .field("chunk_count", asm.chunks().len())
+-                            .field("bytes", asm.delivered_len())
++                            .field("chunk_count", count)
++                            .field("bytes", bytes)
+                             .field("input_tokens", usage.input_tokens)
+                             .field("output_tokens", usage.output_tokens),
+                     );
+                     return Outcome::Complete {
+                         provider: target.provider.clone(),
+-                        chunks: asm.chunks().to_vec(),
++                        chunks: delivered,
+                         usage: asm.usage(),
+                         dropped: translated.dropped,
+                     };
+@@ -117,14 +188,39 @@ pub fn run(ctx: &mut Ctx, entry: &ModelEntry, request: &Request, primary: Upstre
+                 Behaviour::Broken { chunks, status, usage } if request.stream => {
+                     let mut asm = Assembler::new();
+                     asm.absorb(&chunks, usage);
++                    let (count, bytes) = (asm.chunks().len(), asm.delivered_len());
++                    let fresh = if held.any() {
++                        match replay(&held.text(), &chunks) {
++                            Some((fresh, _)) => fresh,
++                            None => {
++                                ctx.trace.push(attempt.field("status", "diverged").field("chunk_count", count).field("bytes", bytes));
++                                return held.fail(RelayError::StreamInterrupted { status: last_status });
++                            }
++                        }
++                    } else {
++                        chunks.clone()
++                    };
+                     ctx.trace.push(
+                         attempt
+                             .field("status", "interrupted")
+                             .field("code", status)
+-                            .field("chunk_count", asm.chunks().len())
+-                            .field("bytes", asm.delivered_len()),
++                            .field("chunk_count", count)
++                            .field("bytes", bytes),
+                     );
+-                    return Outcome::Failed { error: RelayError::StreamInterrupted { status }, partial: Some(asm.usage()) };
++                    held.chunks.extend(fresh);
++                    held.partial = Some(asm.usage());
++                    last_status = status;
++                    if held.recoveries < ctx.config.stream_recovery && index + 1 < targets.len() {
++                        held.recoveries += 1;
++                        ctx.trace.push(
++                            Record::new("recover")
++                                .field("from", &target.provider)
++                                .field("delivered_chars", held.text().chars().count())
++                                .field("count", held.recoveries),
++                        );
++                        continue 'targets;
++                    }
++                    return held.fail(RelayError::StreamInterrupted { status });
+                 }
+                 Behaviour::Error { status } | Behaviour::Broken { status, .. } => {
+                     ctx.trace.push(attempt.field("status", "error").field("code", status));
+@@ -133,7 +229,7 @@ pub fn run(ctx: &mut Ctx, entry: &ModelEntry, request: &Request, primary: Upstre
+             };
+             last_status = status;
+             if !RETRYABLE.contains(&status) {
+-                return Outcome::Failed { error: RelayError::Upstream { status }, partial: None };
++                return held.fail(final_error(&held, status));
+             }
+             if tries > ctx.config.retries {
+                 break;
+@@ -147,5 +243,34 @@ pub fn run(ctx: &mut Ctx, entry: &ModelEntry, request: &Request, primary: Upstre
+             ctx.trace.push(Record::new("wait").field("ms", wait).field("total_ms", waited));
+         }
+     }
+-    Outcome::Failed { error: RelayError::Upstream { status: last_status }, partial: None }
++    held.fail(final_error(&held, last_status))
++}
++
++fn final_error(held: &Delivered, status: u16) -> RelayError {
++    if held.any() {
++        RelayError::StreamInterrupted { status }
++    } else {
++        RelayError::Upstream { status }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn v(items: &[&str]) -> Vec<String> {
++        items.iter().map(|s| s.to_string()).collect()
++    }
++
++    #[test]
++    fn replay_skips_the_held_prefix() {
++        assert_eq!(replay("Hello", &v(&["He", "llo w", "orld"])), Some((v(&[" w", "orld"]), 5)));
++        assert_eq!(replay("héllo", &v(&["hé", "llo!"])), Some((v(&["!"]), 5)));
++    }
++
++    #[test]
++    fn replay_detects_divergence_and_short_replies() {
++        assert_eq!(replay("Hello", &v(&["Help"])), None);
++        assert_eq!(replay("Hello", &v(&["Hel"])), Some((vec![], 3)));
++    }
+ }
+diff --git a/tests/session.rs b/tests/session.rs
+index e4f7c09..b3a2e27 100644
+--- a/tests/session.rs
++++ b/tests/session.rs
+@@ -125,12 +125,36 @@ fn fallback_skips_a_target_that_rejects() {
+ }
+ 
+ #[test]
+-fn interrupted_stream_is_final_even_with_fallback() {
++fn interrupted_stream_recovers_on_fallback() {
+     let script = format!(
+-        "upstream alpha {{\"chunks\":[\"Hel\",\"lo\"],\"fail\":503,\"output_tokens\":2}}\nupstream beta {OK}\nat 0 k1 {}\n",
++        "upstream alpha {{\"chunks\":[\"Hel\",\"lo\"],\"fail\":503,\"output_tokens\":2}}\nupstream beta {{\"chunks\":[\"Hell\",\"o!\"],\"input_tokens\":3,\"output_tokens\":6}}\nat 0 k1 {}\n",
+         stream_req("fast")
+     );
+     let out = one(CONFIG, &script);
++    assert_eq!(out.status, 200);
++    assert_eq!(
++        out.body_json,
++        r#"{"model":"fast","provider":"beta","output":"Hello!","usage":{"input_tokens":3,"output_tokens":6},"chunks":["Hel","lo","!"]}"#
++    );
++    assert_eq!(
++        out.trace_lines[3..7],
++        [
++            "attempt provider=alpha try=1 status=interrupted code=503 chunk_count=2 bytes=5",
++            "recover from=alpha delivered_chars=5 count=1",
++            "fallback from=alpha to=beta",
++            "adapter provider=beta",
++        ]
++    );
++}
++
++#[test]
++fn interrupted_stream_is_final_without_recovery() {
++    let cfg = format!("{CONFIG}option stream_recovery 0\n");
++    let script = format!(
++        "upstream alpha {{\"chunks\":[\"Hel\",\"lo\"],\"fail\":503,\"output_tokens\":2}}\nupstream beta {OK}\nat 0 k1 {}\n",
++        stream_req("fast")
++    );
++    let out = one(&cfg, &script);
+     assert_eq!(out.status, 502);
+     assert_eq!(
+         out.trace_lines[3..],
+@@ -141,6 +165,17 @@ fn interrupted_stream_is_final_even_with_fallback() {
+     );
+ }
+ 
++#[test]
++fn recovered_reply_must_match_what_was_delivered() {
++    let script = format!(
++        "upstream alpha {{\"chunks\":[\"Hel\"],\"fail\":503}}\nupstream beta {{\"output\":\"Howdy\",\"input_tokens\":1,\"output_tokens\":1}}\nat 0 k1 {}\n",
++        stream_req("fast")
++    );
++    let out = one(CONFIG, &script);
++    assert_eq!(out.status, 502);
++    assert_eq!(out.trace_lines[out.trace_lines.len() - 2], "attempt provider=beta try=1 status=diverged chunk_count=1 bytes=5");
++}
++
+ #[test]
+ fn broken_reply_is_an_ordinary_failure_without_streaming() {
+     let script = format!("upstream alpha {{\"chunks\":[\"Hel\"],\"fail\":503}}\nupstream alpha {OK}\nat 0 k1 {}\n", req("fast", ""));

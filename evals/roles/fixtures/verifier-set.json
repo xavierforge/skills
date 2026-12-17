@@ -1,0 +1,5 @@
+{
+  "_rule": "Per task: the brief level the verifier gets, the seeded defects (mutant ids from mutants.json) and the number of clean copies. Mutants chosen are those the crate's own cargo test does not catch, so running the gate alone cannot find them; on T1 they cover four distinct traps.",
+  "T1": {"brief": "L3n", "mutants": ["M1", "M3", "M5", "M6"], "clean": 1},
+  "T2": {"brief": "L3n", "mutants": ["N10", "N8", "N9", "N11"], "clean": 1}
+}

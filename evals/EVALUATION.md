@@ -153,6 +153,18 @@ of `claude -p`, with all the discipline unchanged:
   into the transcript's `[dispatch]` records, and that is what the judge
   scores from.
 
+## Role capability eval
+
+A second, separate question lives in [`roles/`](./roles/): **can the model a
+role is pinned to do that role's job?** The implementer roles (`too-te`,
+`sai-hu`) implement fixed Rust tasks scored by hidden tests, the verifier
+(`kiam-tsa`) judges copies with seeded defects; any executor with an adapter
+can run it (`claude`, `codex`), and `--model` tests a candidate before the
+role file changes. It follows the execution discipline below and has its own
+thresholds, baseline and docs: see [`roles/README.md`](./roles/README.md).
+Switching a role's model is the runbook "Changing a role's model" in the root
+`AGENTS.md`.
+
 ## History and the two scoring regimes
 
 The earlier historical rounds (the 2026-08-06 table, the old rounds where an
@@ -514,6 +526,7 @@ evals/
   harness/snapshot.sh        post-run git-state recorder (evidence in outputs/)
   results/<skill>/iteration-N/   grading.json + benchmark.json (small JSON only)
   history.md                  condensed development trail per suite
+  roles/                      role capability eval (own fixtures, driver, thresholds; see roles/README.md)
 ```
 
 ---

@@ -1,0 +1,23 @@
+{
+  "_doc": "Pass bars compare.py applies to a role's default cells. Implementers: every hidden test passes on every required task at each gating level; report_levels are shown, never gating. Verifier: missed seeded defects and false alarms on clean copies each at most the given count. Every expected cell must be present and must have exit_status ok (a timeout counts as present, scored as it stands).",
+  "too-te": {
+    "kind": "implementer",
+    "required_tasks": ["T1", "T2"],
+    "gating_levels": ["L2"],
+    "report_levels": ["L1"],
+    "min_pass_fraction": 1.0
+  },
+  "sai-hu": {
+    "kind": "implementer",
+    "required_tasks": ["T1", "T2"],
+    "gating_levels": ["L2"],
+    "report_levels": ["L1"],
+    "min_pass_fraction": 1.0
+  },
+  "kiam-tsa": {
+    "kind": "verifier",
+    "required_tasks": ["T1", "T2"],
+    "max_missed": 1,
+    "max_false_alarms": 1
+  }
+}

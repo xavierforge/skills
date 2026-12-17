@@ -60,6 +60,10 @@
 - **流量限制與系統滿載 (capacity) 的處理差異**：遇到 `401`/`429`/quota 這種限流訊號，就是整批停損煞車，絕不硬擠重試 (跟 Claude 端一樣)。唯一的例外是 provider 回報「伺服器滿載 (model is at capacity)」：這種中途死掉、沒吐出任何輸出的短暫故障，允許拉開間距重試，因為失敗的回合沒留下東西，不可能靠重試灌水。
 - **派工證據只存在 session rollout，不在 stream 裡**：collab `spawn` 工具只能叫出 `~/.codex/agents/` 裡有的 agent。但 Codex 在回報 json 時，只會給一個沒接收者的 `wait` 標籤；子 agent 到底做了什麼，全躺在 `$CODEX_HOME/sessions` 底下的 rollout 檔案裡 (靠 `parent_thread_id` 來對)。我們會用 `harness/codex_transcript.py` 去收割這些 rollout，把它們塞進 transcript 的 `[dispatch]` 紀錄裡，judge 就是看這段來給分。
 
+## Role capability eval
+
+[`roles/`](./roles/) 回答另一個獨立的問題：**某個 role 釘住的模型，做不做得來那個 role 的工作？** Implementer role（`too-te`、`sai-hu`）實作固定的 Rust task、用 hidden test 評分，verifier（`kiam-tsa`）審植入缺陷的副本；有 adapter 的 executor 都能跑（`claude`、`codex`），`--model` 可以在改 role 檔之前先測候選模型。它遵守下面的執行紀律，門檻、baseline 和文件自成一套：見 [`roles/README.zh-TW.md`](./roles/README.zh-TW.md)。換 role 的模型照根目錄 `AGENTS.md` 的「Changing a role's model」runbook 走。
+
 ## 歷史與兩種評分制度
 
 那些更早期的歷史輪次 (例如 2026-08-06 的表格、LLM 自己當裁判的舊輪次等) 都被濃縮進 [`history.md`](./history.md) 了。在那邊你會看到兩種評分制度，**千萬不要拿來混著比**：
@@ -271,6 +275,7 @@ evals/
   harness/snapshot.sh        run 後的 git 狀態記錄器（證據放 outputs/）
   results/<skill>/iteration-N/   grading.json + benchmark.json（只收小 JSON）
   history.md                  各 suite 的濃縮發展軌跡
+  roles/                      role capability eval（自有 fixture、driver、門檻；見 roles/README.zh-TW.md）
 ```
 
 ---
