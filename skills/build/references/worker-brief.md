@@ -13,6 +13,7 @@ Contract (from specs/changes/<name>/tasks.md and spec.md):
 - Hazards: <`path: what to watch for`, one per line, from the task's Hazards field, or "none">.
 - Test order: <red first | either order>. Focused gate: <command>. Full gate: <command>.
 - Out of scope: <neighbouring behaviour later tasks deliver, or "none">.
+- Key example: <E<n>, when this task is the phase's first to cover it, or "none">.
 - Also read: specs/current/<domain>.md; the execution contract in specs/changes/<name>/record.md (decisions reserved for the user); related record entries <R ids>; earlier patches <paths, or "none">; specs/glossary.md.
 <Only on try 2 or a new brief: the previous report and its failure evidence path, one or two lines on what went wrong.>
 <Only when verification failed: the failed example's entry record.md#R<n> and its evidence folder specs/changes/<name>/verification/phase-<N>/run-<k>/; the example may belong to an earlier, landed phase this task broke. The earlier commit for T<n> stays; fix it with a new commit.>
@@ -34,5 +35,6 @@ Report back, short:
 - Test changes: each removed or weakened assertion and changed fixture, with its justification, or "none".
 - Record entries, in the record contract's shape without an ID: failed approaches and why, flaky tests or tools, behaviour that differs from the spec (the spec said X, the run showed Y).
 - Files touched, one line each.
+- Key example, when named: before (at the start commit), now, where it changed (`file:line`), the test that holds it, and whether it ran on the real interface.
 - Gaps and assumptions: contradictory, missing or wrong items in this brief (mismatches from rule 1 included), and every choice the brief did not settle, each marked local, cheap to reverse or costly to reverse; each non-local one becomes a decision for the owner before your commit is accepted, so leave none out; or "none".
 ```
