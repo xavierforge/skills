@@ -27,7 +27,7 @@ Formats are not restated here. Read `<skill-base>/../adopt/references/contracts/
 ## Step 1. Load only the relevant context
 
 1. Read `specs/README.md`. From its Coverage table pick only the domains the topic touches.
-2. Read those `current/<domain>.md` files (or the `original/` sections a row points to), the matching sections of `current/decisions.md` if it exists, and the glossary entries for terms in play. Skip the rest; a design that loads the whole spec pays for it on every later turn.
+2. Read those `current/<domain>.md` files (or the sections a row points to, under `original/` or in a registered `/<path>` document), the matching sections of `current/decisions.md` if it exists, and the glossary entries for terms in play. Skip the rest; a design that loads the whole spec pays for it on every later turn.
 3. Trust each file by its Coverage state. `landed`: confirmed behaviour. `imported, not verified`: the original intent, possibly stale; check what the decision leans on. `none (read the code)`: no spec exists; dispatch `Explore` (the read-only lookup role) to summarise how the code behaves in that area, with `file:line` citations.
 
 Done when you know which specs and terms bear on the topic and how far each can be trusted.
