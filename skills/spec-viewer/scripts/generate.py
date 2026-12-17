@@ -1944,6 +1944,23 @@ def render_living(page, specs, root):
         for p in files:
             page.section("living--current-" + slugify(p.stem), "current/" + p.name,
                          collapsed(p.name, md_html(_read(p))), level=3)
+    orig = specs / "original"
+    docs = sorted(p for p in orig.rglob("*") if p.is_file() and p.name != ".gitkeep") if orig.is_dir() else []
+    if docs:
+        page.section("living--original", "original/",
+                     '<p class="muted">Documents imported whole at adoption; a section moves to current/ '
+                     'the first time a change touches it.</p>')
+        for p in docs:
+            rel = p.relative_to(orig).as_posix()
+            if p.suffix == ".md":
+                try:
+                    body = md_html(_read(p))
+                except (OSError, UnicodeDecodeError) as exc:
+                    body = note("could not read the file: %s" % exc)
+            else:
+                body = note("not Markdown; open the file itself.")
+            page.section("living--original-" + slugify(rel), "original/" + rel,
+                         collapsed(rel, body), level=3)
     gl = specs / "glossary.md"
     if gl.is_file():
         page.section("living--glossary", "Glossary", collapsed("glossary.md", md_html(_read(gl))))
