@@ -19,4 +19,4 @@ Strip `authorization` and `x-api-key` headers with `scripts/redact.sh` before sa
 ## Cleanup
 Kill the PID written to verification/scratch/router.pid; never kill by process name.
 ```
-Rules: every section holds commands that exist in this repo, no placeholders. Updated only when the interface changes or a step fails, in the same PR. No project content is ever hard-coded into the skills.
+Rules: every section holds commands that exist in this repo, no placeholders; where the interface calls an external service the repo has no stand-in for, a small stand-in may be written inline here, labelled as one, with one line naming the real paths it does not exercise (no new file or dependency in the project's source tree). A command deliberately not attempted is stated as such with its reason and what would unblock it. Updated only when the interface changes or a step fails, in the same PR. No project content is ever hard-coded into the skills.
