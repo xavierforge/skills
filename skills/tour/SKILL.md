@@ -13,8 +13,8 @@ The format is not restated here. Read `<skill-base>/../adopt/references/contract
 ## Step 1. Preconditions
 
 1. Find the change from the branch `<type>/<name>` (`specs/changes/<name>/`), or from the argument, which may name an archived change under `specs/archive/<date>-<name>/`. No `specs/`: stop and point to `adopt`.
-2. Pick the phase: the argument, else the newest phase with a `review/phase-<N>.md`. No review file, or `Outcome: open`: stop and point to `inspect`.
-3. `Head` is the review's `Reviewed head`. If `git diff --quiet <Reviewed head> HEAD -- . ':(exclude)specs'` fails, say the code moved after review and tour the current head only when the user confirms; otherwise read and run at `Head` (a throwaway `git worktree` when HEAD differs). A `Head` missing from the repo (a squash merge dropped it): ask the user to confirm a replacement head (usually the squash commit on the default branch); `Head:` is then that commit and `Replaces:` records the original, as the contract shows.
+2. Usage: `tour [<N>] [current]`. Pick the phase: the argument, else the newest phase with a `review/phase-<N>.md`. No review file, or `Outcome: open`: stop and point to `inspect`.
+3. `Head` is the review's `Reviewed head`. If `git diff --quiet <Reviewed head> HEAD -- . ':(exclude)specs'` fails, tour `Head` by default, reading and running it in a throwaway `git worktree` when HEAD differs, and add one line to the output saying the code has moved since review; with the argument `current`, tour the current head instead, and `Head:` is then that commit. A `Head` missing from the repo (a squash merge dropped it): ask the user to confirm a replacement head (usually the squash commit on the default branch); `Head:` is then that commit and `Replaces:` records the original, as the contract shows.
 4. For an active change, an unmerged landing of phase N (`land`'s Invocation defines it) means the phase is prepared and its pull request not merged: stop, since a commit after it makes `land` undo the landing. Run `tour` before `land`, or after the merge.
 
 ## Step 2. Gather facts cheaply
