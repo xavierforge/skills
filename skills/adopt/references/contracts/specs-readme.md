@@ -7,9 +7,9 @@ Purpose: the single entry point; shows what the living spec covers and the progr
 <hand-written: what this project is, one line>
 [Mode: local]
 ## Coverage
-| Domain | File | State |
-| --- | --- | --- |
-| <domain> | current/<domain>.md, original/<file>[: <section heading>], /<path from the repository root>[: <section heading>], or none | <state> |
+| Domain | File | State | Code | Confirmed |
+| --- | --- | --- | --- | --- |
+| <domain> | current/<domain>.md, original/<file>[: <section heading>], /<path from the repository root>[: <section heading>], or none | <state> | <code paths> | <commit or not confirmed> |
 <!-- progress:begin -->
 ## Active changes
 ### <name>
@@ -23,12 +23,12 @@ Branch: <branch> | Tasks: <total> | Implemented: <n> | Verified: <n> | Blocked: 
 Example:
 ```markdown
 ## Coverage
-| Domain | File | State |
-| --- | --- | --- |
-| invariants | current/invariants.md | landed |
-| routing | current/routing.md | imported, not verified |
-| auth | original/SPEC.md: Authentication | imported, not verified |
-| billing | none | none (read the code) |
+| Domain | File | State | Code | Confirmed |
+| --- | --- | --- | --- | --- |
+| invariants | current/invariants.md | landed | | |
+| routing | current/routing.md | imported, not verified | src/routing/, src/adapters/ | 4b8e2d1 |
+| auth | original/SPEC.md: Authentication | imported, not verified | src/auth/ | not confirmed |
+| billing | none | none (read the code) | src/billing/ | not confirmed |
 <!-- progress:begin -->
 ## Active changes
 ### drop-unsupported-params
@@ -43,7 +43,7 @@ Branch: feat/drop-unsupported-params | Tasks: 6 | Implemented: 1 | Verified: 2 |
 Rules:
 - `Mode: local`, on its own line above `## Coverage`, marks local mode (`adopt local`); without it the mode is tracked. Only `adopt` writes it, and a re-run never changes it.
 - A File cell starting with `/` names a document outside `specs/` by its path from the repository root: local mode registers existing documents where they are.
-- Coverage is a fixed heading with one row per `current/` file except `decisions.md`, plus each domain whose text is still in `original/` (the file, then `: ` and the section heading when the domain is one section) and each domain known to have no spec. State is exactly one of `landed` (every block in the file ends with `Since:`), `imported, not verified` (some block does not, or the text is still in `original/`), `none (read the code)`. A domain or area missing from it means "not specified", never "no rules".
+- Coverage is a fixed heading with one row per `current/` file except `decisions.md`, plus each domain whose text is still in `original/` (the file, then `: ` and the section heading when the domain is one section) and each domain known to have no spec. State is exactly one of `landed` (every block in the file ends with `Since:`), `imported, not verified` (some block does not, or the text is still in `original/`), `none (read the code)`. A domain or area missing from it means "not specified", never "no rules". `Code` lists the paths from the repository root the area covers (a directory ends with `/`), separated by `, `; empty for a project-wide file such as `invariants.md`. `Confirmed` is a commit on the default branch at which the area's spec was last confirmed against the code: `adopt` writes `not confirmed`, and `land` sets the merge base with the default branch each time it lands a block into the area's `current/` file. A row with only the first three cells stays valid and reads as no code paths, not confirmed. The progress script's `--drift [<domain>]` reads both: it lists the commits after `Confirmed` that touched `Code` and that the flow did not make (the `Commits:` entries of every change, the pull requests `record.md` names), with author, date and subject, and marks areas never confirmed; no commit message is parsed.
 - Counts come from `Status` in `tasks.md` (`Implemented` counts tasks whose status is `implemented`, not yet verified); `Pending decisions` counts `record.md` headings ending in `| decision | pending`; `Spec phases landed` counts `### Phase` headings under Detail in `spec.md` marked `(landed <date>)`, over all of them; the last column copies the phase's `Review at phase end:` line.
 - One `###` section per folder under `specs/changes/`, in folder-name order. With no active change the block holds the single line `No active changes.`
 - Nothing outside the markers is generated; nothing inside them is hand-edited. The script rewrites the whole block on every run.

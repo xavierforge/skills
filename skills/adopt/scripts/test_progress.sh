@@ -114,7 +114,7 @@ check "case 1: handoff.md equals the contract example (HEAD line aside: no git h
 run --check
 check "case 1: --check after rewrite exits 0" "$RC" "0"
 check "case 1: a Coverage row pointing into original/ is kept" \
-  "$(grep -c '^| auth | original/SPEC.md: Authentication | imported, not verified |$' "$ROOT/specs/README.md")" "1"
+  "$(grep -c '^| auth | original/SPEC.md: Authentication | imported, not verified | src/auth/ | not confirmed |$' "$ROOT/specs/README.md")" "1"
 # Documents imported whole into original/ (old task lists, plans) are never
 # parsed as changes, whatever they contain.
 mkdir -p "$ROOT/specs/original/tasks"
@@ -695,6 +695,41 @@ check "case 15e: git still sees a clean tree" "$(g status --porcelain | wc -l | 
 ROOT="$WORK/empty"
 run --mode
 check "case 15f (no Mode line): --mode prints tracked" "$OUT" "tracked"
+
+# ---- Case 16: drift report -----------------------------------------------------
+
+ROOT="$WORK/drift"
+mkdir -p "$ROOT/src/routing" "$ROOT/src/auth" "$ROOT/specs/changes/one" "$ROOT/specs/archive/2026-01-01-old"
+git init --quiet "$ROOT"
+echo r > "$ROOT/src/routing/a.rs" && echo t > "$ROOT/src/auth/a.rs"
+g add src && g commit -q -m 'feat(routing): start'
+C0="$(g rev-parse HEAD)"
+echo r2 >> "$ROOT/src/routing/a.rs" && g add src && g commit -q -m 'feat(routing): flow task'
+OWN="$(g rev-parse HEAD)"
+OWNPID="$(g show "$OWN" | git patch-id --stable | cut -d' ' -f1)"
+echo r3 >> "$ROOT/src/routing/b.rs" && g add src && g -c user.name=Alice commit -q -m 'fix(routing): outside change'
+OUTSIDE="$(g rev-parse HEAD)"
+echo s > "$ROOT/src/routing/s.rs" && g add src && g commit -q -m 'feat(routing): squashed pull request'
+SQUASH="$(g rev-parse HEAD)"
+SQPID="$(g show "$SQUASH" | git patch-id --stable | cut -d' ' -f1)"
+printf '  - Commits: %s %s\n' "$OWN" "$OWNPID" > "$ROOT/specs/changes/one/tasks.md"
+printf '## Pull requests\n- Phase 1: #3 prepared at %s, code patch %s\n' "$(printf '%040d' 1)" "$SQPID" > "$ROOT/specs/archive/2026-01-01-old/record.md"
+{ printf '# Specs\nA router.\n## Coverage\n| Domain | File | State | Code | Confirmed |\n| --- | --- | --- | --- | --- |\n'
+  printf '| routing | current/routing.md | landed | src/routing/ | %s |\n' "${C0:0:7}"
+  printf '| auth | original/SPEC.md: Auth | imported, not verified | src/auth/ | not confirmed |\n'
+  printf '| billing | none | none (read the code) |\n'; } > "$ROOT/specs/README.md"
+run --drift
+check "case 16a: --drift exits 0" "$RC" "0"
+check "case 16a: the outside commit is listed with author and subject" "$(has "$OUT" "  ${OUTSIDE:0:7} ")$(has "$OUT" 'Alice: fix(routing): outside change')" "yesyes"
+check "case 16a: one commit outside the flow for routing" "$(has "$OUT" "routing: 1 commits outside the flow since ${C0:0:7}")" "yes"
+check "case 16a: the flow's own task commit is left out" "$(has "$OUT" "${OWN:0:7}")" "no"
+check "case 16a: a squash commit matched by the recorded code patch is left out" "$(has "$OUT" "${SQUASH:0:7}")" "no"
+check "case 16a: an area never confirmed is marked" "$(has "$OUT" 'auth: never confirmed; read src/auth/')" "yes"
+check "case 16a: an old three-cell row stays valid" "$(has "$OUT" 'billing: no code paths recorded')" "yes"
+run --drift auth
+check "case 16b (one domain): only that row" "$(printf '%s\n' "$OUT" | grep -c '^routing:' || true)" "0"
+run --drift nope
+check "case 16c (unknown domain): exits 1" "$RC" "1"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

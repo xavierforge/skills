@@ -46,7 +46,7 @@ specs/
 
 | File | Written by | Read by |
 | --- | --- | --- |
-| `README.md` hand part | `adopt` creates, `land` and `specify` (a section it extracts) update the Coverage table | everyone, first |
+| `README.md` hand part | `adopt` creates, `land` (with `Confirmed`) and `specify` (a section it extracts, a new area's `Code`) update the Coverage table | everyone, first; the progress script's `--drift` |
 | `README.md` progress block | progress script only | user, team, `build` |
 | `glossary.md` | `design`, `specify`; any skill when a term is settled | every skill |
 | `verification.md` | `adopt` creates, `verify` updates | `verify`, `build` |

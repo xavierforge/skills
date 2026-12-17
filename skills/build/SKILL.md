@@ -16,6 +16,7 @@ Formats are not restated here. Read `<skill-base>/../adopt/references/contracts/
 - **The exit condition is fixed before the run.** The contract's `Done when` is set at approval and never relaxed to declare completion. A plateau is a reason to stop and report, not to lower the bar.
 - **One active phase.** Work only on the lowest phase not yet landed; phase N+1 never starts before phase N's pull request is merged.
 - **Fresh agent per task, disposable checkout per attempt.** A reused agent makes every later call more expensive; a worker that writes only in its own worktree can never damage the main checkout's uncommitted bookkeeping.
+- **Small fixes ride along.** A worker that notices a small unrelated problem (a typo, a stale comment, a dead import) fixes it in its commit and lists it in its report, without asking; only a fix that changes externally observable behaviour becomes a decision, as in Step 4.
 - **Check the work, not the narration.** A task counts only when the repo shows its commit and the gate passes on it. Never ask a worker to re-check its own work as a substitute for `verify`: a self re-check does not find its own root cause.
 - **Implemented is not done.** Only `verify` checks a task against the real interface; `build` never ticks a checkbox.
 - **The files are the memory.** A new session resumes from `handoff.md`, `tasks.md` and `record.md`, never from conversation.

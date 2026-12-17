@@ -48,6 +48,7 @@ The brief names paths and asks questions; it never pastes file contents, because
 
 **Milestone weeding brief**:
 
+0. Run `python3 <skill-base>/../adopt/scripts/progress.py --root <project root> --drift` and put its output in the brief: areas whose code changed outside the flow since their spec was confirmed are where spec and code most likely drifted apart.
 1. Start from the `open` entries of `specs/deferred.md`: for each, is it still real, did it grow, was it fixed in passing, does its `Revisit when` now hold. Starting here is cheaper and better aimed than a blank scan; most of what a sweep finds was already seen once and deferred.
 2. Then look across modules for what a single diff cannot show: architecture drift from `specs/current/decisions.md` and the domain specs, accumulated exceptions and special cases, duplicated patterns that should have one owner, old internal paths still being copied.
 3. `specs/current/invariants.md` and the project's agent instruction file, so findings are judged against the rules the project already holds.

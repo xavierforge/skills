@@ -6,6 +6,7 @@ Usage: progress.py [--root DIR] [--check]
        progress.py [--root DIR] --gate CHANGE --phase N
        progress.py [--root DIR] --hashes CHANGE [--phase N]
        progress.py [--root DIR] --rerecord CHANGE --from OLD_HEAD
+       progress.py [--root DIR] --drift [DOMAIN]
        progress.py [--root DIR] --mode
 
 Validates every change first (validate_change: tasks.md against the tasks
@@ -22,7 +23,9 @@ of handoff.md reuses the same checks, so it never disagrees with the gate.
 --hashes prints each Detail phase's spec hash (the approved content of the
 phase, as Approved: and Spec hash: record it) and the hash of
 specs/verification.md. --rerecord rewrites the Commits: fields of tasks.md
-after a history fold (OLD_HEAD is the head before it). --mode prints tracked or local.
+after a history fold (OLD_HEAD is the head before it). --drift lists, per
+Coverage row, the commits that touched its code paths after its Confirmed
+commit and that the flow did not make. --mode prints tracked or local.
 None of these read a commit or pull request message, and none read spec
 files from git, so they work whether or not specs/ is tracked.
 The parsers and the validator here are shared with merge.py.
@@ -783,7 +786,7 @@ def read_text(path):
     return open(path, encoding="utf-8").read() if os.path.exists(path) else ""
 
 
-# ---- mode, hashes, re-recording ------------------------------------
+# ---- mode, hashes, re-recording, drift ------------------------------------
 
 def read_mode(root):
     """'local' when specs/README.md has the line 'Mode: local' above the
@@ -859,6 +862,85 @@ def rerecord(root, name, old_head):
     return msgs or ["rerecord: nothing to change"], True
 
 
+def coverage_rows(root):
+    """[(domain, file, state, code paths, confirmed)] from the Coverage table;
+    a row with only three cells has no code paths and is not confirmed."""
+    rows, inside = [], False
+    for line in read_text(os.path.join(root, "specs", "README.md")).splitlines():
+        if line.startswith("## "):
+            inside = line.strip() == "## Coverage"
+            continue
+        if line.strip() == BEGIN:
+            break
+        cells = [x.strip() for x in line.strip().strip("|").split("|")] if inside and line.startswith("|") else []
+        if len(cells) < 3 or cells[0] == "Domain" or set(cells[0]) <= set("-: "):
+            continue
+        cells += [""] * (5 - len(cells))
+        paths = [x.strip().strip("`") for x in cells[3].split(",") if x.strip().strip("`")]
+        rows.append((cells[0], cells[1], cells[2], paths, cells[4]))
+    return rows
+
+
+def flow_commits(root):
+    """(shas, patch-ids) the flow made: every Commits: entry of an active or
+    archived change, and the code patch of every pull request record.md names."""
+    shas, pids = set(), set()
+    for top in ("changes", "archive"):
+        d = os.path.join(root, "specs", top)
+        for e in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            for line in read_text(os.path.join(d, e, "tasks.md")).splitlines():
+                m = COMMITS_RE.match(line)
+                for sha, pid in commit_entries(m[1]) if m else []:
+                    shas.add(sha)
+                    pids.add(pid)
+            for pr in pull_requests(os.path.join(d, e, "record.md")).values():
+                pids.update(x for x in (pr["patch"],) if x)
+                shas.update(x for x in (pr["merged"],) if x)
+    return shas, pids
+
+
+def code_patch_id(root, sha):
+    """Patch-id of a commit's change outside specs/, or None when it has none."""
+    show = git_run(root, "show", "--format=", sha, "--", ".", ":(exclude)specs")
+    if not show or show.returncode != 0 or not show.stdout.strip():
+        return None
+    r = subprocess.run(["git", "-C", root, "patch-id", "--stable"], input=show.stdout, capture_output=True, text=True)
+    return r.stdout.split()[0] if r.stdout.split() else None
+
+
+def drift(root, domain):
+    """Report lines and an exit status for --drift."""
+    rows = [r for r in coverage_rows(root) if domain in (None, r[0])]
+    if domain and not rows:
+        return [f"drift: no Coverage row named {domain} in specs/README.md"], 1
+    if not git_ok(root, "rev-parse", "--git-dir"):
+        return ["drift: not a git repository"], 1
+    shas, pids = flow_commits(root)
+    out = []
+    for name, _, _, paths, confirmed in rows:
+        if not paths:
+            out.append(f"{name}: no code paths recorded in its Coverage row")
+            continue
+        if not confirmed or confirmed == "not confirmed":
+            out.append(f"{name}: never confirmed; read {', '.join(paths)} before trusting its spec text")
+            continue
+        if not git_ok(root, "cat-file", "-e", f"{confirmed}^{{commit}}"):
+            out.append(f"{name}: confirmed commit {confirmed} is not in this repository")
+            continue
+        log = git_run(root, "log", "--no-merges", "--date=short", "--format=%H%x09%ad%x09%an%x09%s",
+                      f"{confirmed}..HEAD", "--", *paths)
+        found = []
+        for line in log.stdout.splitlines() if log and log.returncode == 0 else []:
+            sha, date, author, subject = (line.split("\t", 3) + ["", "", ""])[:4]
+            if sha in shas or code_patch_id(root, sha) in pids:
+                continue
+            found.append(f"  {sha[:7]} {date} {author}: {subject}")
+        out.append(f"{name}: {len(found)} commits outside the flow since {confirmed[:7]}" if found
+                   else f"{name}: no commits outside the flow since {confirmed[:7]}")
+        out += found
+    return out, 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="Regenerate the progress block in specs/README.md and every handoff.md.")
     ap.add_argument("--root", default=".")
@@ -868,11 +950,17 @@ def main():
     ap.add_argument("--hashes", metavar="CHANGE", help="print the spec hash of each phase and of verification.md")
     ap.add_argument("--rerecord", metavar="CHANGE", help="rewrite Commits: entries after a history fold")
     ap.add_argument("--from", dest="old_head", metavar="OLD_HEAD", help="the head before the fold (--rerecord)")
+    ap.add_argument("--drift", nargs="?", const="", metavar="DOMAIN",
+                    help="list commits outside the flow since each Coverage row was confirmed")
     ap.add_argument("--mode", action="store_true", help="print tracked or local")
     args = ap.parse_args()
     if args.mode:
         print(read_mode(args.root))
         return 0
+    if args.drift is not None:
+        lines, rc = drift(args.root, args.drift or None)
+        print("\n".join(lines), file=sys.stderr if rc else sys.stdout)
+        return rc
     if args.rerecord:
         if not args.old_head:
             ap.error("--rerecord needs --from")

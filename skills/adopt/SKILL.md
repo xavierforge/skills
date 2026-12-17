@@ -46,7 +46,7 @@ Build one table from the survey, each row with the handling this skill proposes 
 - **Documents**: each to `specs/original/` under its current relative path (`tasks/todo.md` to `specs/original/tasks/todo.md`); local mode: stays, named in Coverage as `/<path>`.
 - **References** (tracked mode): a path reference moves to the new path (the default); a mention by name in prose or comments is left; one a path update does not fix gets a proposed action.
 - **Deferred**: each leftover item, citing its new `path:line`.
-- **Coverage**: one row per code domain, named after the code's subsystem (kebab-case): `original/<file>` (plus the section heading when it is one section) and `imported, not verified` where a moved document holds its text, else `none (read the code)`.
+- **Coverage**: one row per code domain, named after the code's subsystem (kebab-case), with its code paths and `not confirmed`: `original/<file>` (plus the section heading when it is one section) and `imported, not verified` where a moved document holds its text, else `none (read the code)`.
 - **Other sections** (project rules, success criteria, out of scope, resolved questions): stay in their document, no row; a rules section also becomes an invariant source and a `Project rules:` line.
 - **Unanticipated**: anything else, with its proposed handling.
 
