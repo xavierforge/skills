@@ -731,6 +731,25 @@ check "case 16b (one domain): only that row" "$(printf '%s\n' "$OUT" | grep -c '
 run --drift nope
 check "case 16c (unknown domain): exits 1" "$RC" "1"
 
+# ---- Case 16d: a registered document in Code is watched for drift -----------
+
+ROOT="$WORK/drift-doc"
+mkdir -p "$ROOT/src/auth" "$ROOT/docs" "$ROOT/specs"
+git init --quiet "$ROOT"
+echo t > "$ROOT/src/auth/a.rs" && printf '# Auth\n' > "$ROOT/docs/AUTH.md"
+g add src docs && g commit -q -m 'feat(auth): start'
+C0="$(g rev-parse HEAD)"
+printf '# Auth\nTokens last a day.\n' > "$ROOT/docs/AUTH.md"
+g add docs && g -c user.name=Bob commit -q -m 'docs(auth): edit the project document'
+EDIT="$(g rev-parse HEAD)"
+{ printf '# Specs\nA service.\n## Coverage\n| Domain | File | State | Code | Confirmed |\n| --- | --- | --- | --- | --- |\n'
+  printf '| auth | current/auth.md | imported, not verified | src/auth/, docs/AUTH.md | %s |\n' "${C0:0:7}"
+  printf '| auth-root | current/auth-root.md | imported, not verified | src/auth/, /docs/AUTH.md | %s |\n' "${C0:0:7}"; } > "$ROOT/specs/README.md"
+run --drift auth
+check "case 16d: an edit to a registered document in Code is listed" "$(has "$OUT" "  ${EDIT:0:7} ")$(has "$OUT" 'auth: 1 commits outside the flow')" "yesyes"
+run --drift auth-root
+check "case 16d: a Code path written from the root with / is read the same" "$(has "$OUT" "  ${EDIT:0:7} ")$(has "$OUT" 'auth-root: 1 commits outside the flow')" "yesyes"
+
 # ---- Case 17: document survey --------------------------------------------------
 
 ROOT="$WORK/survey"

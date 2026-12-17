@@ -876,7 +876,7 @@ def coverage_rows(root):
         if len(cells) < 3 or cells[0] == "Domain" or set(cells[0]) <= set("-: "):
             continue
         cells += [""] * (5 - len(cells))
-        paths = [x.strip().strip("`") for x in cells[3].split(",") if x.strip().strip("`")]
+        paths = [x.strip().strip("`").lstrip("/") for x in cells[3].split(",") if x.strip().strip("`").lstrip("/")]
         rows.append((cells[0], cells[1], cells[2], paths, cells[4]))
     return rows
 
