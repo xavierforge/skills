@@ -24,7 +24,7 @@ The file formats are not restated here. They live in `<skill-base>/references/co
 ## Step 1. Guards
 
 1. Tracked mode only: `git status` must be clean (stop and ask the user to commit or stash; never stash for them: unrelated changes must not ride along in the adoption commit). On the default branch from the remote (`git symbolic-ref refs/remotes/origin/HEAD`, falling back to `main`), the adoption branch is created from it in Step 4, named in the Step 3 table; on a branch that already holds the adoption commit, continue on it without asking; on any other branch, ask once whether it is meant for the adoption, and stop if not.
-2. **Re-run**: `specs/README.md` exists and the `<!-- dev-flow:begin -->` and `<!-- dev-flow:end -->` markers are in `AGENTS.md` or `CLAUDE.md` (tracked) or `CLAUDE.local.md` (local). When `python3 <skill-base>/scripts/progress.py --root <project root> --mode` names the other mode, stop: "This project is adopted in <mode> mode; re-run `adopt` in that mode. Converting is not supported." Otherwise go to Step 8. **First adoption**: anything else. If `specs/` exists without the markers, it belongs to something else: stop and ask how to treat it before moving anything.
+2. **Re-run**: `specs/README.md` exists and the `<!-- dev-flow:begin -->` and `<!-- dev-flow:end -->` markers are in `AGENTS.md` or `CLAUDE.md` (tracked) or `CLAUDE.local.md` (local); the pointer markers alone do not count. When `python3 <skill-base>/scripts/progress.py --root <project root> --mode` names the other mode, stop: "This project is adopted in <mode> mode; re-run `adopt` in that mode. Converting is not supported." Otherwise go to Step 8. **First adoption**: anything else. If `specs/` exists without the markers, it belongs to something else: stop and ask how to treat it before moving anything.
 
 ## Step 2. Survey
 
@@ -80,7 +80,7 @@ Write `specs/verification.md` per `verification-instructions.md`, every section 
 
 ## Step 6. Rule block
 
-Write the block from `agents-rule-block.md`, with the confirmed ship stage, a `Coexisting process:` line per process kept with coexist, and one `Project rules:` line per confirmed rule passage (any file, by section heading or line range), into `AGENTS.md`, or into `CLAUDE.md` when only that exists; when neither exists, create `AGENTS.md` with just the block. Local mode: into `CLAUDE.local.md`, created if missing. Append at the end; never edit text outside the markers.
+Write the block from `agents-rule-block.md`, with the confirmed ship stage, a `Coexisting process:` line per process kept with coexist, and one `Project rules:` line per confirmed rule passage (any file, by section heading or line range), into `AGENTS.md`, or into `CLAUDE.md` when only that exists; when neither exists, create `AGENTS.md` with just the block. When the block is in `AGENTS.md` and a separate `CLAUDE.md` is not a link to it and neither imports nor points to it, append the contract's pointer to `CLAUDE.md`. Local mode: into `CLAUDE.local.md`, created if missing. Append at the end; never edit text outside the markers.
 
 ## Step 7. Progress, summary, commit
 
@@ -93,7 +93,7 @@ Write the block from `agents-rule-block.md`, with the confirmed ship stage, a `C
 The rule: replace what the flow owns, add what the contracts newly require, never overwrite what the project wrote.
 
 1. Survey only what changed: compare the contract overview in `<skill-base>/references/contracts/README.md` with the `specs/` tree, and find tracked documents outside `specs/` that no `Source:` line, Coverage row or `Project documents` line names and that are not a one-line `Moved to` pointer; `Explore` sorts them with the Step 2 document bullet, and only spec documents are offered (never the root README, agent instruction files or fixtures), through Steps 3 and 4, to be registered where they are. A re-run moves nothing, and nothing already under `specs/` is imported again, whether the project was adopted with `original/` or with the earlier split into `current/`.
-2. Replace everything between the rule block markers whole, from `agents-rule-block.md` (so a re-run adds the fixed lines a newer contract has), keeping the existing `Ship stage`, `Coexisting process:` and `Project rules:` lines; do not ask for them again.
+2. Replace everything between the rule block markers whole, from `agents-rule-block.md` (so a re-run adds the fixed lines a newer contract has), keeping the existing `Ship stage`, `Coexisting process:` and `Project rules:` lines; do not ask for them again. Add, replace or remove the `CLAUDE.md` pointer as Step 6 now requires.
 3. Create what the contracts now require at adoption and the project lacks, as in Steps 4 and 5; files a later skill creates (such as `current/decisions.md`) are left to it. Never rewrite existing content in `current/`, `original/`, `changes/`, `archive/`, `glossary.md`, `deferred.md` or `verification.md`, even if its shape is outdated: list each such mismatch in the summary for the user to decide.
 4. Run Step 7 in the project's mode, with the summary reporting what changed since the last adoption. If nothing changed, say so; no commit.
 
