@@ -15,6 +15,8 @@
 #      Add fails when the heading exists
 #   6. archive refusal while a phase is open, then the happy path with git mv,
 #      and a plain move outside git
+#   7. a block extracted from original/ after Baseline lands while its body
+#      still matches the original at Baseline, and conflicts once edited
 # Pure local filesystem, no network. Usage: test_merge.sh
 set -euo pipefail
 
@@ -288,6 +290,39 @@ cp -r "$REPO/specs/archive/2026-12-16-drop-unsupported-params" "$PLAIN/specs/cha
 REPO="$PLAIN" merge drop-unsupported-params --archive
 check "case 6c (archive outside git): exits 0" "$RC" "0"
 check "case 6c: folder moved" "$([ -d "$PLAIN/specs/archive/2026-12-16-drop-unsupported-params" ] && echo moved)" "moved"
+
+# ---- Case 7: a block extracted from original/ after Baseline ------------------
+
+REPO="$WORK/extract"
+git init --quiet -b main "$REPO"
+mkdir -p "$REPO/specs/original" "$REPO/specs/current"
+printf '# Service spec\nIntro text.\n## Authentication\nTokens expire after one hour.\nRefresh is not supported.\n## Limits\nTen requests per second.\n' \
+  > "$REPO/specs/original/SPEC.md"
+commit "chore(specs): adopt development flow"
+BASE="$(g rev-parse HEAD)"
+CH="$REPO/specs/changes/token-refresh"
+mkdir -p "$CH"
+printf '# Auth\nSource: imported from specs/original/SPEC.md on 2026-12-16, not verified\n## Authentication\nTokens expire after one hour.\nRefresh is not supported.\n' \
+  > "$REPO/specs/current/auth.md"
+printf '# Service spec\nIntro text.\nMoved to specs/current/auth.md.\n## Limits\nTen requests per second.\n' > "$REPO/specs/original/SPEC.md"
+printf '# Spec: token-refresh\n## Examples\n### E1 One\n### E2 Two\n## Detail\n### Phase 1\n#### current/auth.md | Replace | Authentication\nTokens expire after one hour and can be refreshed once.\n### Phase 2\n#### current/auth.md | Add | Refresh\nz\n' > "$CH/spec.md"
+tasks token-refresh verified pending
+commit "docs(specs): spec token-refresh"
+cp "$REPO/specs/current/auth.md" "$WORK/auth.extracted"
+sed -i 's/one hour\.$/two hours./' "$REPO/specs/current/auth.md"
+commit "docs(specs): edit the extracted block"
+merge token-refresh --phase 1
+check "case 7a (extracted block edited after extraction): exits 1" "$RC" "1"
+check "case 7a: names the block" "$(has "$ERR" "'current/auth.md | Replace | Authentication': block differs from its text at Baseline")" "yes"
+cp "$WORK/auth.extracted" "$REPO/specs/current/auth.md"
+commit "docs(specs): restore the extracted block"
+merge token-refresh --phase 1
+check "case 7b (extracted block unchanged): exits 0" "$RC" "0"
+check "case 7b: Replace applied over the extracted text" "$(cat "$REPO/specs/current/auth.md")" "# Auth
+Source: imported from specs/original/SPEC.md on 2026-12-16, not verified
+## Authentication
+Tokens expire after one hour and can be refreshed once.
+Since: token-refresh"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -21,6 +21,7 @@ import sys
 from progress import read_lines, strip_blank, validate_change
 
 TARGET_RE = re.compile(r"^current/[\w.-]+\.md$")
+SOURCE_RE = re.compile(r"^Source: imported from (\S+) on ")
 
 
 class Refuse(Exception):
@@ -70,6 +71,21 @@ def baseline_body(root, baseline, target, heading):
     lines = show.stdout.splitlines()
     found = find_block(lines, heading)
     return lines[found[0] + 1:found[1]] if found else None
+
+
+def extracted_unchanged(root, baseline, lines, body):
+    """A block absent at Baseline was extracted from original/ by this change:
+    it is unchanged while its body still appears, line for line, in a Source:
+    document of its file as that stood at Baseline."""
+    for line in lines[:next((i for i, ln in enumerate(lines) if ln.startswith("## ")), len(lines))]:
+        m = SOURCE_RE.match(line)
+        show = git(root, "show", f"{baseline}:./{m[1]}") if m else None
+        if show is None or show.returncode != 0:
+            continue
+        src = show.stdout.splitlines()
+        if any(src[i:i + len(body)] == body for i in range(len(src) - len(body) + 1)):
+            return True
+    return False
 
 
 def land_phase(root, change, num, dry_run):
@@ -126,7 +142,8 @@ def land_phase(root, change, num, dry_run):
         start, body_end, end = found
         current = lines[start + 1:body_end]
         base = baseline_body(root, header["Baseline"], b["target"], b["heading"])
-        if current != base and current != landed_text.get((b["target"], b["heading"])):
+        if current != base and current != landed_text.get((b["target"], b["heading"])) and \
+                not (base is None and extracted_unchanged(root, header["Baseline"], lines, current)):
             errors.append(f"{name}: block differs from its text at Baseline {header['Baseline'][:12]} "
                           "and from what this change landed there (another change touched it)")
             continue

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /specify: write down a change before it is sequenced
 
-A spec is where misunderstandings are cheap. This skill turns a design (or a clear request) into `specs/changes/<name>/spec.md` with two layers: a short reading layer the user reads before anything is built, and a complete layer that lands in `specs/current/` verbatim. It is one stage of the set (`adopt`, `design`, `specify`, `sequence`, `build`, `verify`, `inspect`, `land`, `weed`).
+A spec is where misunderstandings are cheap. This skill turns a design (or a clear request) into `specs/changes/<name>/spec.md` with two layers: a short reading layer the user reads before anything is built, and a complete layer that lands in `specs/current/` verbatim. It is one stage of the set (`adopt`, `design`, `specify`, `sequence`, `build`, `verify`, `inspect`, `tour`, `land`, `weed`).
 
 The file formats are not restated here. Read `<skill-base>/../adopt/references/contracts/spec.md` before writing, and `glossary.md` and `README.md` in the same folder for terms and shared conventions. When this skill and a contract disagree, the contract wins.
 
@@ -25,6 +25,7 @@ The file formats are not restated here. Read `<skill-base>/../adopt/references/c
 1. If `specs/changes/<name>/design.md` exists for this change, it is the input: the Decision and Lasting decisions bound the spec, and the change is already open.
 2. Otherwise the input is the user's request. Run `<skill-base>/../adopt/references/start-change.md` first (clean tree, fresh default branch, branch or worktree, change folder). If the request turns out to need options and trade-offs weighed, stop and suggest `design` instead.
 3. From `specs/README.md` Coverage, find the domains the change touches and note each one's state. Read those `current/<domain>.md` files, `specs/glossary.md`, `specs/current/invariants.md` (if present), and the Real interface, Drive and Observe sections of `specs/verification.md`.
+4. **Extract on first touch.** A touched domain whose Coverage row points into `specs/original/` is first moved into `current/<domain>.md` by the extraction rule of `spec.md` (verbatim, a one-line pointer left in the original, the Coverage row updated), through `too-te`; then read it there. Before moving, search for code, scripts or CI that read that original's content (an include at build or test time); if the move would change what they read, list it with a proposed handling in Step 2. The extraction is committed with the spec.
 
 ## Step 2. Surface assumptions and open questions
 
@@ -78,7 +79,7 @@ Tell the user exactly what to read: the Diagrams if any, the Examples, the Varia
 
 Ask them to answer the open questions and approve or request changes. Write each answer back as the contract allows (tick the `Q<n>` and add `Answer: <text>`) and update the examples and blocks it affects. Repeat until the user approves.
 
-Stop after asking. Do not start planning, write tasks, or touch code in the same turn: planning starts only after an explicit approval in a later turn. On that approval, commit `spec.md` and the glossary changes on the change branch as `docs(specs): spec <name>`, since later skills require a clean tree. Never push.
+Stop after asking. Do not start planning, write tasks, or touch code in the same turn: planning starts only after an explicit approval in a later turn. On that approval, commit `spec.md`, the glossary changes and any extraction from Step 1 on the change branch as `docs(specs): spec <name>`, since later skills require a clean tree. Never push.
 
 ## Answering a verification decision
 
