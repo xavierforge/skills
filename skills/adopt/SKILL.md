@@ -28,7 +28,7 @@ The file formats are not restated here. They live in `<skill-base>/references/co
 
 ## Step 2. Survey
 
-Run `python3 <skill-base>/scripts/survey_docs.py --root <project root>`: it lists the tracked documents. Dispatch one `Explore` lookup with that list and this brief, and wait for its report:
+Run `python3 <skill-base>/scripts/survey_docs.py --root <project root>`: it lists the tracked documents (a document it could not read, being binary, over the size limit or not UTF-8, is named with its reason and gets a row in the Step 3 table). Dispatch one `Explore` lookup with that list and this brief, and wait for its report:
 
 - Only the listed files and other files git tracks; nothing untracked or ignored is read.
 - Which listed documents are spec or design documents, or documents an earlier process left (plans, task lists, merged delta specs): path, one-line summary, `##` headings. Leave out changelogs, setup-only READMEs and generated API docs.

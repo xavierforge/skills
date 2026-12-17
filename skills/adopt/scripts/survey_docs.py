@@ -6,9 +6,12 @@ Usage: survey_docs.py [--root DIR]               list tracked documents
 
 Reads only files git tracks (git ls-files); untracked and ignored files are
 never opened. Without DOC it prints each tracked documentation file (Markdown,
-reStructuredText, AsciiDoc, plain text; changelogs and licences left out) with
-its line count and first heading, for a reader to sort into spec documents and
-the rest. With DOC paths (from the repository root) it prints one line per
+MDX, reStructuredText, AsciiDoc, Org, Gherkin, plain text; changelogs and
+licences left out; a YAML or JSON file only when its top-level key is openapi,
+swagger or asyncapi) with its line count and first heading, for a reader to sort
+into spec documents and the rest. A PDF or Word file, and a listed file that is
+binary, over MAX_BYTES or not UTF-8, is printed with its path and the reason
+instead of a line count. With DOC paths (from the repository root) it prints one line per
 reference found in any tracked text file:
 
   <file>:<line>: <kind> <DOC> | <the line, shortened>
@@ -22,16 +25,22 @@ kind is one of
   name     DOC's bare file name, without a path that resolves to it
 and ends with "(moves together)" when the referencing file is itself one of
 the DOCs: a relative link between documents that move together keeps working
-as long as their relative paths are kept. Exit 0, or 1 outside a git
-repository or for a DOC git does not track.
+as long as their relative paths are kept. A tracked file over MAX_BYTES is not
+searched and is named on stderr. Exit 0, or 1 outside a git repository or for
+a DOC git does not track.
 """
 import argparse
+import json
 import os
 import re
 import subprocess
 import sys
 
-DOC_EXT = (".md", ".markdown", ".rst", ".adoc", ".txt")
+DOC_EXT = (".md", ".markdown", ".mdx", ".rst", ".adoc", ".txt", ".org", ".feature")
+API_EXT = (".yaml", ".yml", ".json")
+API_KEYS = ("openapi", "swagger", "asyncapi")
+API_KEY_RE = re.compile(r"^[\"']?(openapi|swagger|asyncapi)[\"']?[ \t]*:", re.M)
+BINARY_EXT = (".pdf", ".docx", ".doc", ".odt")
 SKIP_NAMES = re.compile(r"^(CHANGELOG|CHANGES|HISTORY|LICENSE|LICENCE|COPYING|NOTICE)(\.|$)", re.I)
 PATH_CHARS = r"[A-Za-z0-9_./-]"
 READ_RE = re.compile(r"include_str!|include_bytes!|include!|read_to_string|read_text|readFile|"
@@ -49,29 +58,64 @@ def tracked(root):
     return [p for p in r.stdout.split("\0") if p]
 
 
-def read(root, rel):
-    path = os.path.join(root, rel)
+def load(root, rel, whole=False):
+    """(text, None) for a file read as text, else (None, why it is not read).
+    whole reads past MAX_BYTES, to judge a file's content."""
     try:
-        if not os.path.isfile(path) or os.path.getsize(path) > MAX_BYTES:
+        with open(os.path.join(root, rel), "rb") as f:
+            raw = f.read() if whole else f.read(MAX_BYTES + 1)
+    except OSError:
+        return None, "unreadable"
+    if b"\0" in raw[:8000]:
+        return None, "binary"
+    if len(raw) > MAX_BYTES and not whole:
+        return None, f"over {MAX_BYTES} bytes"
+    try:
+        return raw.decode("utf-8"), None
+    except UnicodeDecodeError:
+        return None, "not UTF-8"
+
+
+def api_kind(rel, text):
+    """The API description format a YAML or JSON file declares at its top level, or None."""
+    if rel.lower().endswith(".json"):
+        try:
+            data = json.loads(text)
+        except ValueError:
             return None
-        with open(path, encoding="utf-8") as f:
-            return f.read()
-    except (OSError, UnicodeDecodeError):
-        return None
+        keys = data if isinstance(data, dict) else {}
+        return next((k for k in API_KEYS if k in keys), None)
+    m = API_KEY_RE.search(text)
+    return m.group(1) if m else None
 
 
 def list_docs(root, files):
     out = []
     for rel in files:
-        base = os.path.basename(rel)
-        if not rel.lower().endswith(DOC_EXT) or SKIP_NAMES.match(base):
+        low = rel.lower()
+        if SKIP_NAMES.match(os.path.basename(rel)):
             continue
-        text = read(root, rel)
-        if text is None:
+        if low.endswith(BINARY_EXT):
+            out.append(f"{rel} | not read: binary")
             continue
-        lines = text.splitlines()
-        title = next((l.strip() for l in lines if l.startswith("#") or l.startswith("=")), "")
-        out.append(f"{rel} | {len(lines)} lines | {title[:80]}")
+        if low.endswith(API_EXT):
+            text, _ = load(root, rel, whole=True)
+            kind = api_kind(rel, text) if text is not None else None
+            if kind is None:
+                continue
+            lines = text.splitlines()
+            if os.path.getsize(os.path.join(root, rel)) > MAX_BYTES:
+                out.append(f"{rel} | not read: over {MAX_BYTES} bytes")
+                continue
+            out.append(f"{rel} | {len(lines)} lines | API description ({kind})")
+        elif low.endswith(DOC_EXT):
+            text, why = load(root, rel)
+            if text is None:
+                out.append(f"{rel} | not read: {why}")
+                continue
+            lines = text.splitlines()
+            title = next((l.strip() for l in lines if l.startswith("#") or l.startswith("=")), "")
+            out.append(f"{rel} | {len(lines)} lines | {title[:80]}")
     return out
 
 
@@ -99,7 +143,9 @@ def references(root, files, docs):
     out = []
     names = {d: os.path.basename(d) for d in docs}
     for rel in files:
-        text = read(root, rel)
+        text, why = load(root, rel)
+        if why and why.startswith("over"):
+            print(f"survey: {rel} is over {MAX_BYTES} bytes, not searched", file=sys.stderr)
         if text is None:
             continue
         for n, line in enumerate(text.splitlines(), 1):

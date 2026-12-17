@@ -773,5 +773,44 @@ check "case 18a: that line is the link" "$(has "$OUT" 'tasks/plan.md:1: link SPE
 check "case 18b: a shell source at the start of a line is an include" "$(has "$OUT" 'tasks/env.sh:1: include SPEC.md |')" "yes"
 check "case 18c: prose source is a bare name" "$(has "$OUT" 'notes.md:1: name SPEC.md |')" "yes"
 
+# ---- Case 19: every document kind is listed, unreadable ones with a reason -----
+
+ROOT="$WORK/kinds"
+mkdir -p "$ROOT/api" "$ROOT/docs" "$ROOT/config"
+git init --quiet "$ROOT"
+printf 'openapi: 3.0.3\npaths: {}\n' > "$ROOT/api/openapi.yaml"
+printf 'swagger: "2.0"\n' > "$ROOT/api/legacy.yml"
+printf '{"asyncapi": "2.6.0"}\n' > "$ROOT/api/events.json"
+printf 'name: app\nversion: 1\n' > "$ROOT/config/app.yaml"
+printf '{"name": "app"}\n' > "$ROOT/package.json"
+printf '# Guide\n' > "$ROOT/docs/guide.mdx"
+printf '* Heading\n' > "$ROOT/docs/notes.org"
+printf 'Feature: login\n' > "$ROOT/docs/login.feature"
+printf '%%PDF-1.4\0\1\2\377' > "$ROOT/docs/report.pdf"
+printf 'PK\0\3\377' > "$ROOT/docs/offer.docx"
+printf '\320\317\021\340\241\261' > "$ROOT/docs/old.doc"
+printf 'PK\0\3\377' > "$ROOT/docs/memo.odt"
+printf '# Latin \377 text\n' > "$ROOT/docs/latin.md"
+head -c 2100000 /dev/zero | tr '\0' a > "$ROOT/docs/huge.md"
+g add -A
+survey
+check "case 19a: an OpenAPI file is listed by content" "$(has "$OUT" 'api/openapi.yaml | 2 lines | API description (openapi)')" "yes"
+check "case 19a: a Swagger YAML file is listed by content" "$(has "$OUT" 'api/legacy.yml | 1 lines | API description (swagger)')" "yes"
+check "case 19a: an AsyncAPI JSON file is listed by content" "$(has "$OUT" 'api/events.json | 1 lines | API description (asyncapi)')" "yes"
+check "case 19b: other YAML is not listed" "$(has "$OUT" 'config/app.yaml')" "no"
+check "case 19b: other JSON is not listed" "$(has "$OUT" 'package.json')" "no"
+check "case 19c: .mdx is listed" "$(has "$OUT" 'docs/guide.mdx | ')" "yes"
+check "case 19c: .org is listed" "$(has "$OUT" 'docs/notes.org | ')" "yes"
+check "case 19c: .feature is listed" "$(has "$OUT" 'docs/login.feature | ')" "yes"
+check "case 19d: a PDF is named with its reason" "$(has "$OUT" 'docs/report.pdf | not read: binary')" "yes"
+check "case 19d: a Word file is named" "$(has "$OUT" 'docs/offer.docx | not read: binary')" "yes"
+check "case 19d: an old Word file is named" "$(has "$OUT" 'docs/old.doc | not read: binary')" "yes"
+check "case 19d: an OpenDocument file is named" "$(has "$OUT" 'docs/memo.odt | not read: binary')" "yes"
+check "case 19e: a non-UTF-8 document is named with its reason" "$(has "$OUT" 'docs/latin.md | not read: not UTF-8')" "yes"
+check "case 19e: an oversized document is named with its reason" "$(has "$OUT" 'docs/huge.md | not read: over 2000000 bytes')" "yes"
+survey docs/guide.mdx
+check "case 19f (reference): an oversized tracked file is named on stderr" "$(has "$ERR" 'docs/huge.md')" "yes"
+check "case 19f (reference): a binary file is not mentioned" "$(has "$ERR" 'report.pdf')" "no"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
