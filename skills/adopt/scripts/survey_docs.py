@@ -2,7 +2,8 @@
 """Survey the documents a project tracks, and every reference to them.
 
 Usage: survey_docs.py [--root DIR]               list tracked documents
-       survey_docs.py [--root DIR] DOC [DOC ...]  list references to DOCs
+       survey_docs.py [--root DIR] [--unit DIR ...] DOC [DOC ...]
+                                                  list references to DOCs
 
 Reads only files git tracks (git ls-files); untracked and ignored files are
 never opened. Without DOC it prints each tracked documentation file (Markdown,
@@ -52,13 +53,20 @@ references outside them cannot fix, and prints:
       to tracked files or folders that are not DOCs: a moved document is never
       edited, so the move would break them; a link with a scheme, an anchor
       alone or a leading "/" does not count), or "<n> links to documents that
-      stay". Leaving one DOC in place can break another's link, so the
+      stay", or for a unit "unit <dir>/ stays with <DOC>" or "unit <dir>/
+      holds <document>, which does not move". A unit (--unit DIR, repeatable:
+      a live process's folder, one change folder, a numbered series of
+      records with its template) moves or stays whole: one DOC that stays
+      keeps every DOC under it, a document under it that is not a DOC keeps
+      it all, and a unit that moves takes its other tracked files along, so a
+      link to one of them does not break. Leaving one DOC in place can break another's link, so the
       verdicts are computed to a fixed point: the DOCs marked moves can all
       move together.
   summary: <n> documents, <m> may move, <k> stay; <l> links from them to files outside the documents
 
 A tracked file over MAX_BYTES is not searched and is named on stderr. Exit 0,
-or 1 outside a git repository or for a DOC git does not track.
+or 1 outside a git repository, for a DOC git does not track, or for a unit
+holding no tracked file.
 """
 import argparse
 import json
@@ -309,7 +317,7 @@ def count(n, word):
     return f"{n} {word}{'' if n == 1 else 's'}"
 
 
-def stable_set(root, files, docs, refs, mentions):
+def stable_set(root, files, docs, refs, mentions, units=()):
     """(documents that may move, {document that stays: [reasons]}, links out)."""
     tracked_set = set(files)
     used, includes, folders = {d: {} for d in docs}, {d: [] for d in docs}, {d: [] for d in docs}
@@ -334,14 +342,39 @@ def stable_set(root, files, docs, refs, mentions):
             if inside:
                 targets[d].append((n, t, inside))
 
-    def broken(d, moving, outside_only):
-        return [(n, t) for n, t, inside in targets[d]
-                if any(f not in moving for f in inside)
-                and (not outside_only or any(f not in docs for f in inside))]
+    unit_of = {d: next((u for u in units if d.startswith(u + "/")), None) for d in docs}
+    held = {}
+    for u in units:
+        other = [f for f in files if f.startswith(u + "/") and is_doc_file(f) and f not in docs]
+        if other:
+            held[u] = other[0]
 
-    moving = {d for d in docs if not (used[d] or includes[d] or folders[d])}
+    def moving_files(moving):
+        """The DOCs that move plus every file of a unit that moves whole."""
+        out = set(moving)
+        for u in units:
+            if any(unit_of[d] == u for d in moving):
+                out.update(f for f in files if f.startswith(u + "/"))
+        return out
+
+    def broken(d, moving, outside_only):
+        here = moving_files(moving)
+        return [(n, t) for n, t, inside in targets[d]
+                if any(f not in here for f in inside)
+                and (not outside_only or any(f not in docs and f not in here for f in inside))]
+
+    unit_reason = {}
+    moving = {d for d in docs if not (used[d] or includes[d] or folders[d]) and unit_of[d] not in held}
     while True:
         leaving = {d for d in moving if broken(d, moving, False)}
+        for u in units:
+            members = [d for d in docs if unit_of[d] == u]
+            out = [d for d in members if d not in moving or d in leaving]
+            if out:
+                for d in members:
+                    if d in moving and d not in leaving:
+                        leaving.add(d)
+                        unit_reason[d] = out[0]
         if not leaving:
             break
         moving -= leaving
@@ -356,7 +389,9 @@ def stable_set(root, files, docs, refs, mentions):
         outside_total += len(out)
         if d in moving:
             continue
-        rs = [f"include {x}" for x in includes[d]]
+        rs = [f"unit {unit_of[d]}/ holds {held[unit_of[d]]}, which does not move"] if unit_of[d] in held else []
+        rs += [f"unit {unit_of[d]}/ stays with {unit_reason[d]}"] if d in unit_reason else []
+        rs += [f"include {x}" for x in includes[d]]
         rs += [f"used by {rel}:{','.join(lines)}" for rel, lines in used[d].items()]
         rs += [f"folder {f}/ named in {count(len({r for r, x in mentions if x == f}), 'file')}" for f in folders[d]]
         if out:
@@ -410,13 +445,13 @@ def ancestors(d):
         parent = os.path.dirname(parent)
 
 
-def decision_lines(root, files, docs, refs):
+def decision_lines(root, files, docs, refs, units=()):
     out = []
     mentions = folder_mentions(root, files, docs)
     for (rel, folder), (lines, first) in sorted(mentions.items()):
         count = sum(1 for d in docs if d.startswith(folder + "/"))
         out.append(f"{rel}:{','.join(map(str, lines))}: folder {folder}/ ({count} documents) | {short(first)}")
-    moving, reasons, outside = stable_set(root, files, docs, refs, mentions)
+    moving, reasons, outside = stable_set(root, files, docs, refs, mentions, units)
     verdict = {d: "moves" if d in moving else "stays: " + "; ".join(reasons[d]) for d in docs}
     for where, key in grouped(sorted(docs), verdict):
         verb, _, why = key.partition(": ")
@@ -429,6 +464,8 @@ def decision_lines(root, files, docs, refs):
 def main():
     ap = argparse.ArgumentParser(description="List tracked documents, or every reference to some of them.")
     ap.add_argument("--root", default=".")
+    ap.add_argument("--unit", action="append", default=[], metavar="DIR",
+                    help="a folder whose documents move or stay together (repeatable)")
     ap.add_argument("docs", nargs="*")
     args = ap.parse_args()
     files = tracked(args.root)
@@ -444,8 +481,14 @@ def main():
         print(f"survey: {d} is not tracked by git", file=sys.stderr)
     if missing:
         return 1
+    units = [os.path.normpath(u).rstrip("/") for u in args.unit]
+    bad = [u for u in units if not any(f.startswith(u + "/") for f in files)]
+    for u in bad:
+        print(f"survey: unit {u}/ holds no tracked file", file=sys.stderr)
+    if bad:
+        return 1
     refs = references(args.root, files, docs)
-    print("\n".join(reference_lines(refs, docs) + decision_lines(args.root, files, docs, refs)))
+    print("\n".join(reference_lines(refs, docs) + decision_lines(args.root, files, docs, refs, units)))
     return 0
 
 

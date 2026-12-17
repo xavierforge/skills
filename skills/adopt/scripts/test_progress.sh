@@ -873,5 +873,32 @@ check "case 20i: a bare name matching several documents is one line" "$(printf '
 check "case 20i: that line counts the documents" "$(has "$OUT" 'README.md:1: name tasks.md (2 documents) |')" "yes"
 check "case 20j: the summary counts the stable set" "$(has "$OUT" 'summary: 10 documents, 4 may move, 6 stay; 2 links from them to files outside the documents')" "yes"
 
+# ---- Case 21: units move whole, ---------------------------------------------
+
+ROOT="$WORK/units"
+mkdir -p "$ROOT/u1" "$ROOT/u2" "$ROOT/u3" "$ROOT/src" "$ROOT/x" "$ROOT/y" "$ROOT/notes"
+git init --quiet "$ROOT"
+printf '# A\n' > "$ROOT/u1/a.md"
+printf '# B\nSee [code](../src/a.rs).\n' > "$ROOT/u1/b.md"
+printf '# C\n' > "$ROOT/u2/c.md"
+printf '# D\n' > "$ROOT/u2/d.md"
+printf 'kind: change\n' > "$ROOT/u2/meta.yaml"
+printf '# E\nThe change [metadata](../u2/meta.yaml).\n' > "$ROOT/notes/e.md"
+printf '# F\n' > "$ROOT/u3/f.md"
+printf '# G, still open\n' > "$ROOT/u3/g.md"
+printf 'fn a() {}\n' > "$ROOT/src/a.rs"
+printf '# Design\nRead [proposal.md](proposal.md) first; proposal.md says why.\n' > "$ROOT/x/design.md"
+printf '# X\n' > "$ROOT/x/proposal.md"
+printf '# Y\n' > "$ROOT/y/proposal.md"
+g add -A
+survey --unit u1 --unit u2 --unit u3 u1/a.md u1/b.md u2/c.md u2/d.md notes/e.md u3/f.md x/proposal.md y/proposal.md
+check "case 21a: exits 0" "$RC" "0"
+check "case 21a: a document that stays keeps its whole unit" "$(has "$OUT" 'stays u1/a.md | unit u1/ stays with u1/b.md')" "yes"
+check "case 21b: a unit that moves is one line" "$(has "$OUT" 'moves u2/ (2 documents, all under it)')" "yes"
+check "case 21b: a link to a file inside a moving unit does not break" "$(has "$OUT" 'moves notes/e.md')" "yes"
+check "case 21c: a unit holding a document not given stays whole" "$(has "$OUT" 'stays u3/f.md | unit u3/ holds u3/g.md, which does not move')" "yes"
+survey --unit nope u1/a.md
+check "case 21e (a unit folder git does not track): exits 1" "$RC" "1"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
