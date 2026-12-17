@@ -280,6 +280,13 @@ one_task() {
     printf 'Review at phase end: E1\n'; } > "$CH/tasks.md"
 }
 check "case 8a (no spec.md): next step" "$(step)" "specify"
+printf '# Design: one\n## Decision\n- Choice: undecided\n## Lasting decisions\n' > "$CH/design.md"
+check "case 8a (draft design, Choice undecided): next step" "$(step)" "design"
+printf '# Design: one\n## Opening\n- Goal: g\n## Decision\n<the option chosen, by whom, on what date, and why>\n## Lasting decisions\n' > "$CH/design.md"
+check "case 8a (earlier-shape design, placeholder Decision): next step" "$(step)" "design"
+printf '# Design: one\n## Decision\nOption 1, chosen by the owner on 2026-12-01: simplest.\n## Lasting decisions\n' > "$CH/design.md"
+check "case 8a (earlier-shape design, decided): next step" "$(step)" "specify"
+rm "$CH/design.md"
 printf '# Spec: one\n## Examples\n### E1 One\n- Rule: r\n## Detail\n### Phase 1\n#### current/a.md | Add | A\nx\n' > "$CH/spec.md"
 check "case 8b (no tasks.md): next step" "$(step)" "sequence"
 one_task pending

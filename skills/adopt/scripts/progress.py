@@ -649,11 +649,28 @@ def held_tasks(decisions):
             for t in re.findall(r"\bT\d+\b", d["Acted"])}
 
 
+def design_undecided(path):
+    """True when design.md exists and its Decision is still open: `Choice:
+    undecided`, or (the earlier shape) a Decision section missing, empty or
+    holding only template placeholders."""
+    if not os.path.exists(path):
+        return False
+    body, inside = [], False
+    for line in read_lines(path):
+        if line.startswith("## "):
+            inside = line.strip() == "## Decision"
+        elif inside and line.strip():
+            body.append(line.strip())
+    if any(re.fullmatch(r"(- )?Choice:\s*undecided\.?", l, re.I) for l in body):
+        return True
+    return not [l for l in body if not re.fullmatch(r"(- )?([^:<]+: )?<[^>]*>", l)]
+
+
 def next_step(c, phase, runnable, review, decisions, gate=None, review_covers=False, asked=()):
     """The skill to run next, from the state of the current phase; gate is
     gate_failures of the phase once every task is implemented or verified."""
     if not c["has_spec"]:
-        return "specify"
+        return "design" if design_undecided(os.path.join(c["dir"], "design.md")) else "specify"
     if not c["has_tasks"] or not c["phases"]:
         return "sequence"
     if phase is None:
