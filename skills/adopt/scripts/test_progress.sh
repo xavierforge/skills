@@ -757,5 +757,21 @@ check "case 17b: untracked files are never read" "$(has "$OUT" 'untracked.md')" 
 survey untracked.md
 check "case 17c (untracked candidate): exits 1" "$RC" "1"
 
+# ---- Case 18: a link label and prose "source" are not separate mentions --------
+
+ROOT="$WORK/labels"
+mkdir -p "$ROOT/tasks"
+git init --quiet "$ROOT"
+printf '# Spec\n' > "$ROOT/SPEC.md"
+printf 'Source spec: [SPEC.md](../SPEC.md)\n' > "$ROOT/tasks/plan.md"
+printf 'source ../SPEC.md\n' > "$ROOT/tasks/env.sh"
+printf 'The source of truth is SPEC.md.\n' > "$ROOT/notes.md"
+g add -A
+survey SPEC.md
+check "case 18a: a link whose label names the document is one line" "$(printf '%s\n' "$OUT" | grep -c '^tasks/plan.md:' || true)" "1"
+check "case 18a: that line is the link" "$(has "$OUT" 'tasks/plan.md:1: link SPEC.md |')" "yes"
+check "case 18b: a shell source at the start of a line is an include" "$(has "$OUT" 'tasks/env.sh:1: include SPEC.md |')" "yes"
+check "case 18c: prose source is a bare name" "$(has "$OUT" 'notes.md:1: name SPEC.md |')" "yes"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

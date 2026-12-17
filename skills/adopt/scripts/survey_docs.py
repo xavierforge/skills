@@ -16,7 +16,8 @@ reference found in any tracked text file:
 kind is one of
   link     a Markdown or HTML link whose target resolves to DOC
   include  code, a script or a build file that reads DOC's content (a
-           compile-time include, an open or read call, a docs build entry)
+           compile-time include, an open or read call, a shell source line,
+           a docs build entry)
   path     DOC's path anywhere else (prose, a comment, a config value)
   name     DOC's bare file name, without a path that resolves to it
 and ends with "(moves together)" when the referencing file is itself one of
@@ -35,7 +36,9 @@ SKIP_NAMES = re.compile(r"^(CHANGELOG|CHANGES|HISTORY|LICENSE|LICENCE|COPYING|NO
 PATH_CHARS = r"[A-Za-z0-9_./-]"
 READ_RE = re.compile(r"include_str!|include_bytes!|include!|read_to_string|read_text|readFile|"
                      r"\bopen\(|fs\.read|\bcat\s|\bload\(|@import|\{%\s*include|--8<--|"
-                     r"\.\. include::|\binclude::|\bembed\b|//go:embed|\bsource\s", re.I)
+                     r"\.\. include::|\binclude::|\bembed\b|//go:embed", re.I)
+SHELL_SOURCE_RE = re.compile(r"^\s*source\s")
+LINK_RE = re.compile(r"\[([^\]\n]*)\]\(\s*<?([^)\s>]*)")
 MAX_BYTES = 2_000_000
 
 
@@ -87,7 +90,7 @@ def classify(line, token):
     if re.search(r"\]\(\s*<?" + re.escape(token), line) or re.search(r"href=[\"']" + re.escape(token), line) \
             or re.search(r"<" + re.escape(token) + r">", line):
         return "link"
-    if READ_RE.search(line):
+    if READ_RE.search(line) or SHELL_SOURCE_RE.match(line):
         return "include"
     return "path" if "/" in token else "name"
 
@@ -103,9 +106,12 @@ def references(root, files, docs):
             for doc, name in names.items():
                 if rel == doc or name not in line:
                     continue
+                labels = [m.span(1) for m in LINK_RE.finditer(line) if resolves(m.group(2), rel, doc)]
                 for m in re.finditer(PATH_CHARS + "*" + re.escape(name) + r"(?![A-Za-z0-9_-])", line):
                     token = m.group(0)
                     start = m.start()
+                    if any(a <= start < b for a, b in labels):
+                        continue
                     if start and re.match(PATH_CHARS, line[start - 1]):
                         continue
                     if resolves(token, rel, doc):
