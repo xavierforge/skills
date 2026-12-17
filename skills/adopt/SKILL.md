@@ -30,7 +30,7 @@ The file formats are not restated here. They live in `<skill-base>/references/co
 
 Run `python3 <skill-base>/scripts/survey_docs.py --root <project root>`: it lists the tracked documents (a document it could not read, being binary, over the size limit or not UTF-8, is named with its reason and gets a row in the Step 3 table). Dispatch one `Explore` lookup with that list and this brief, and wait for its report:
 
-- Only the listed files and other files git tracks; nothing untracked or ignored is read.
+- Only the files named in the list file: this session writes `git ls-files` to a temporary file outside the repository (`mktemp`) and gives its path to `Explore`, which has no shell and cannot tell tracked from ignored; nothing else is read.
 - Which listed documents are spec or design documents, or documents an earlier process left (plans, task lists, merged delta specs): path, one-line summary, `##` headings. Leave out changelogs, setup-only READMEs and generated API docs.
 - Leftover work: unchecked task-list items, and items a document plans that the code does not implement, with `path:line`, each marked current, stale or superseded with one line of evidence.
 - Sections that hold project rules (what must run before a commit, what needs asking first), and every statement about security, privacy, secrets, resource limits or spend in the documents and agent instruction files (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules`, similar), quoted with `file:line`.
