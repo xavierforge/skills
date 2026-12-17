@@ -1,18 +1,20 @@
 ---
 name: adopt
-description: Brings a project in line with the spec-first development flow in one commit, setting up the specs folder, importing existing spec documents verbatim, drafting invariants and verification instructions, and writing the agent rule block. Run manually once per project before the first change, and again whenever the flow's file contracts change.
+description: Brings a project in line with the spec-first development flow, setting up the specs folder, importing or registering existing spec documents verbatim, drafting invariants and verification instructions, and writing the agent rule block. Run manually as `adopt` (tracked, one commit) or `adopt local` (every flow file kept out of git), once per project before the first change and again whenever the flow's file contracts change.
 disable-model-invocation: true
 ---
 
 # /adopt: bring a project into the development flow
 
-The flow keeps every spec, change and decision under one `specs/` folder, and every agent learns where to look from a short rule block in `AGENTS.md`. This skill sets that up in one reviewable commit. It is the first of the set (`design`, `specify`, `sequence`, `build`, `verify`, `inspect`, `tour`, `land`, `weed`), and it is idempotent: re-run it after the flow changes and it brings the project up to the current contracts without touching what the project has written since.
+Usage: `adopt` (tracked mode) or `adopt local` (local mode). The argument alone decides; never ask which.
+
+The flow keeps every spec, change and decision under one `specs/` folder, and every agent learns where to look from a short rule block. Tracked mode puts both in git in one reviewable commit. Local mode keeps the flow the owner's private habit, for a repo whose other contributors should see none of it: `/specs/` and `/CLAUDE.local.md` go to `.git/info/exclude`, no tracked file is moved or edited, and nothing is committed; its cost, said once in the summary, is that local specs have no history and do not travel between machines. It is the first of the set (`design`, `specify`, `sequence`, `build`, `verify`, `inspect`, `tour`, `land`, `weed`), and it is idempotent: re-run it after the flow changes and it brings the project up to the current contracts without touching what the project has written since.
 
 The file formats are not restated here. They live in `<skill-base>/references/contracts/`; start with its `README.md` (the overview and the "Adopting a project" section), and read each contract file before producing the file it describes. When this skill and a contract disagree, the contract wins.
 
 ## Principles
 
-- **Import whole, never split.** Existing spec documents, and documents an earlier process left (plans, task lists, merged delta specs, design notes), move verbatim and whole into `specs/original/`. Sorting a document into domains needs the context of a concrete change, and at adoption nobody has it; `specify` moves a section into `current/` the first time a change touches it. Never infer a spec from code: it would describe what the code does, bugs included, as intended behaviour.
+- **Import whole, never split.** Existing spec documents, and documents an earlier process left (plans, task lists, merged delta specs, design notes), move verbatim and whole into `specs/original/` (local mode: stay where they are, registered by path). Sorting a document into domains needs the context of a concrete change, and at adoption nobody has it; `specify` moves a section into `current/` the first time a change touches it. Never infer a spec from code: it would describe what the code does, bugs included, as intended behaviour.
 - **One source of truth.** A document is moved with `git mv`, never copied, and every path reference to it moves in the same commit. Two copies drift apart.
 - **Only what git tracks.** Untracked and ignored files are never read, moved or listed: they are someone's local material.
 - **One confirmation, not a questionnaire.** A case this skill does not cover gets a proposed handling, a row in the confirmation table, and the run continues; never one question per case. The user is asked only what the repo cannot answer (invariants, credentials and spend, ship stage, final go-ahead), batched where the steps allow. No config file is ever required.
@@ -21,9 +23,8 @@ The file formats are not restated here. They live in `<skill-base>/references/co
 
 ## Step 1. Guards
 
-1. `git status` must be clean. If not, stop and ask the user to commit or stash; never stash for them: unrelated changes must not ride along in the adoption commit.
-2. Find the default branch from the remote (`git symbolic-ref refs/remotes/origin/HEAD`, falling back to `main`). On the default branch, create `chore/adopt-dev-flow` from it. On another branch, ask once whether it is meant for the adoption; if not, stop. Never adopt onto unrelated feature work.
-3. Detect the mode. **Re-run**: `specs/` exists and `AGENTS.md` or `CLAUDE.md` holds the `<!-- dev-flow:begin -->` and `<!-- dev-flow:end -->` markers; go to Step 8. **First adoption**: anything else. If `specs/` exists without the markers, it belongs to something else: stop and ask how to treat it before moving anything.
+1. Tracked mode only: `git status` must be clean (stop and ask the user to commit or stash; never stash for them: unrelated changes must not ride along in the adoption commit); on the default branch from the remote (`git symbolic-ref refs/remotes/origin/HEAD`, falling back to `main`), create `chore/adopt-dev-flow` from it; on another branch, ask once whether it is meant for the adoption, and stop if not.
+2. **Re-run**: `specs/README.md` exists and the `<!-- dev-flow:begin -->` and `<!-- dev-flow:end -->` markers are in `AGENTS.md` or `CLAUDE.md` (tracked) or `CLAUDE.local.md` (local). When `python3 <skill-base>/scripts/progress.py --root <project root> --mode` names the other mode, stop: "This project is adopted in <mode> mode; re-run `adopt` in that mode. Converting is not supported." Otherwise go to Step 8. **First adoption**: anything else. If `specs/` exists without the markers, it belongs to something else: stop and ask how to treat it before moving anything.
 
 ## Step 2. Survey
 
@@ -42,8 +43,8 @@ Dispatch one `Explore` lookup with this brief, and wait for its report:
 
 Build one table from the survey, each row with the handling this skill proposes (greenfield: only Coverage and Unanticipated rows):
 
-- **Documents**: each to `specs/original/` under its current relative path (`SPEC.md` to `specs/original/SPEC.md`, `tasks/todo.md` to `specs/original/tasks/todo.md`).
-- **References**: a path reference moves to the new path (the default); a mention by name in prose or comments is left; one a path update does not fix gets a proposed action.
+- **Documents**: each to `specs/original/` under its current relative path (`tasks/todo.md` to `specs/original/tasks/todo.md`); local mode: stays, named in Coverage as `/<path>`.
+- **References** (tracked mode): a path reference moves to the new path (the default); a mention by name in prose or comments is left; one a path update does not fix gets a proposed action.
 - **Deferred**: each leftover item, citing its new `path:line`.
 - **Coverage**: one row per code domain, named after the code's subsystem (kebab-case): `original/<file>` (plus the section heading when it is one section) and `imported, not verified` where a moved document holds its text, else `none (read the code)`.
 - **Other sections** (project rules, success criteria, out of scope, resolved questions): stay in their document, no row; a rules section also becomes an invariant source and a `Project rules:` line.
@@ -55,13 +56,13 @@ Draft candidate invariants in the same pass, from the survey's quotes only: one 
 
 Create, each in its contract's shape and with no invented content:
 
-- `specs/README.md` per `specs-readme.md`: a one-line project description from its README or manifest, the confirmed Coverage rows, and empty progress markers (the script fills them in Step 7).
+- `specs/README.md` per `specs-readme.md`: a one-line project description from its README or manifest, `Mode: local` in local mode, the confirmed Coverage rows, and empty progress markers (the script fills them in Step 7).
 - `specs/glossary.md` per `glossary.md`: the `# Glossary` title only; `design` and `specify` add settled terms.
 - `specs/deferred.md` per `deferred.md`: a `# Deferred` title, then the confirmed entries.
 - `specs/current/invariants.md` with the confirmed invariants in the shape at the end of `spec.md`, numbered `INV-1` upward, each ending `Since: adopt`, and the Coverage row `invariants | current/invariants.md | landed`. With none confirmed, no file; `specify` adds the first as an ordinary Add block.
-- `specs/current/`, `specs/changes/`, `specs/archive/`, each holding a `.gitkeep` until it has content, since git does not track empty folders.
-- The lines `specs/**/verification/scratch/` (also covers a change moved to `archive/`) and `specs/review.html` in the root `.gitignore` (created if missing, each added only if absent): scratch holds unredacted working material that must never be committed, and the page `spec-viewer` generates would trip the clean-tree guards of later skills.
-- Brownfield: dispatch `too-te` with the confirmed table: `git mv` each document, content unchanged; update each path reference, nothing else in that file; run the build or test command that reads a moved file, if any. It reports moves, edited `file:line`s and exit statuses.
+- `specs/current/`, `specs/changes/`, `specs/archive/`, in tracked mode each holding a `.gitkeep` until it has content, since git does not track empty folders.
+- Tracked mode: the lines `specs/**/verification/scratch/` (also covers a change moved to `archive/`) and `specs/review.html` in the root `.gitignore` (created if missing, each added only if absent): scratch holds unredacted working material that must never be committed, and the page `spec-viewer` generates would trip the clean-tree guards of later skills. Local mode: `/specs/` and `/CLAUDE.local.md` in the file `git rev-parse --git-path info/exclude` names, each only if absent; never `.gitignore`.
+- Brownfield, tracked mode: dispatch `too-te` with the confirmed table: `git mv` each document, content unchanged; update each path reference, nothing else in that file; run the build or test command that reads a moved file, if any. It reports moves, edited `file:line`s and exit statuses.
 
 ## Step 5. Verification instructions
 
@@ -75,23 +76,23 @@ Write `specs/verification.md` per `verification-instructions.md`, every section 
 
 ## Step 6. Rule block
 
-Write the block from `agents-rule-block.md`, with the confirmed ship stage and one `Project rules:` line per confirmed rule section, into `AGENTS.md`, or into `CLAUDE.md` when only that exists; when neither exists, create `AGENTS.md` with just the block. Append it at the end; never edit text outside the markers.
+Write the block from `agents-rule-block.md`, with the confirmed ship stage and one `Project rules:` line per confirmed rule section, into `AGENTS.md`, or into `CLAUDE.md` when only that exists; when neither exists, create `AGENTS.md` with just the block. Local mode: into `CLAUDE.local.md`, created if missing. Append it at the end; never edit text outside the markers.
 
 ## Step 7. Progress, summary, commit
 
 1. Run `python3 <skill-base>/scripts/progress.py --root <project root>` to fill the progress block, then again with `--check`.
-2. Show the user a short summary: mode; files created; documents moved and references updated; deferred entries; invariants; verification sections complete versus blocked and on what; the rule block's file and ship stage.
-3. After the user confirms, stage only the files this run touched, the moves and reference updates included, and make exactly one commit: `chore(specs): adopt development flow`. Never push; the user opens the PR.
+2. Show the user a short summary: mode (in local mode, with its cost); files created; documents moved or registered and references updated; deferred entries; invariants; verification sections complete versus blocked and on what; the rule block's file and ship stage.
+3. Tracked mode: after the user confirms, stage only the files this run touched, the moves and reference updates included, and make exactly one commit: `chore(specs): adopt development flow`. Never push; the user opens the PR. Local mode: nothing is staged or committed.
 
 ## Step 8. Re-run
 
 The rule: replace what the flow owns, add what the contracts newly require, never overwrite what the project wrote.
 
-1. Survey only what changed: compare the contract overview in `<skill-base>/references/contracts/README.md` with the `specs/` tree, and find tracked documents outside `specs/` that neither a `Source:` line names nor are a one-line `Moved to` pointer; offer those through Steps 3 and 4. Nothing already under `specs/` is imported again, whether the project was adopted with `original/` or with the earlier split into `current/`.
+1. Survey only what changed: compare the contract overview in `<skill-base>/references/contracts/README.md` with the `specs/` tree, and find tracked documents outside `specs/` that no `Source:` line or Coverage row names and that are not a one-line `Moved to` pointer; offer those through Steps 3 and 4. Nothing already under `specs/` is imported again, whether the project was adopted with `original/` or with the earlier split into `current/`.
 2. Replace everything between the rule block markers whole, keeping the existing `Ship stage` and `Project rules:` lines; do not ask for them again.
 3. Create what the contracts now require at adoption and the project lacks, as in Steps 4 and 5; files a later skill creates (such as `current/decisions.md`) are left to it. Never rewrite existing content in `current/`, `original/`, `changes/`, `archive/`, `glossary.md`, `deferred.md` or `verification.md`, even if its shape is outdated: list each such mismatch in the summary for the user to decide.
-4. Run Step 7, with the summary reporting what changed since the last adoption. If nothing changed, say so; no commit.
+4. Run Step 7 in the project's mode, with the summary reporting what changed since the last adoption. If nothing changed, say so; no commit.
 
 ## Hand off
 
-End by naming the next skill: run `design` to start a change. Remind the user that `current/` now changes only through `land` and the first-touch move out of `original/` in `specify`, and that imported text stays unverified until a change confirms it with examples.
+End by naming the next skill: run `design` to start a change (tracked mode: after this commit is merged). Remind the user that `current/` now changes only through `land` and the first-touch extraction in `specify`, and that imported text stays unverified until a change confirms it with examples.

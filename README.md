@@ -25,7 +25,7 @@ flowchart LR
 
 | Skill | What it does | What it writes |
 | --- | --- | --- |
-| [`adopt`](skills/adopt/) | Sets a project up for the flow in one commit; imports existing spec documents verbatim, drafts invariants | `specs/` skeleton, `verification.md`, `current/invariants.md`, the `AGENTS.md` rule block |
+| [`adopt`](skills/adopt/) | Sets a project up for the flow in one commit, or with `adopt local` keeps every flow file out of git; imports or registers existing spec documents verbatim, drafts invariants | `specs/` skeleton, `verification.md`, `current/invariants.md`, the rule block in `AGENTS.md` (`CLAUDE.local.md` in local mode) |
 | [`design`](skills/design/) | Turns an article, a library or a goal into a confirmed direction; opens the change branch | `changes/<name>/design.md`, `glossary.md` |
 | [`specify`](skills/specify/) | Writes examples, variation tables, invariants and open questions to read, plus the final blocks that land; gates on approval | `changes/<name>/spec.md` |
 | [`sequence`](skills/sequence/) | Splits the spec into phases and vertical-slice tasks; one approval covers scope and the execution contract | `tasks.md`, `record.md` |
@@ -75,7 +75,7 @@ Role files: `agents/claude/*.md` (Claude Code, symlinked) and `agents/codex/*.to
    - or by hand: `for s in skills/*/; do ln -sfn "$PWD/$s" ~/.claude/skills/"$(basename "$s")"; done` (idempotent; re-run after a skill is added)
    - or as a Claude Code plugin (a copy of the skills, no roles): `claude plugin marketplace add xavierforge/skills`, then `claude plugin install xavierforge-skills@xavierforge`
 2. **Roles**: per [`agents/README.md`](agents/README.md).
-3. **Project**: run `adopt` in the target project, merge its commit, then start a change with `design` or `specify`.
+3. **Project**: run `adopt` in the target project and merge its commit (or run `adopt local` to keep the flow out of git), then start a change with `design` or `specify`.
 
 Tools: `git`; `gh` for `land`; `python3` (or `uv`) for the scripts.
 

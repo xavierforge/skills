@@ -17,6 +17,9 @@
 #      and a plain move outside git
 #   7. a block extracted from original/ after Baseline lands while its body
 #      still matches the original at Baseline, and conflicts once edited
+#   8. local mode (specs/ excluded from git): the Baseline text comes from the
+#      copy sequence saved, a later edit conflicts, no copy conflicts, and the
+#      untracked change folder is archived with a plain move
 # Pure local filesystem, no network. Usage: test_merge.sh
 set -euo pipefail
 
@@ -323,6 +326,43 @@ Source: imported from specs/original/SPEC.md on 2026-12-16, not verified
 ## Authentication
 Tokens expire after one hour and can be refreshed once.
 Since: token-refresh"
+
+# ---- Case 8: local mode, specs/ untracked --------------------------------------
+
+REPO="$WORK/local"
+git init --quiet -b main "$REPO"
+printf '/specs/\n' >> "$REPO/.git/info/exclude"
+mkdir -p "$REPO/src" "$REPO/specs/current"
+echo a > "$REPO/src/a.rs"
+commit "feat(a): add a"
+BASE="$(g rev-parse HEAD)"
+printf '# Routing\n## Model resolution\nAliases first.\n' > "$REPO/specs/current/routing.md"
+CH="$REPO/specs/changes/alias-only"
+mkdir -p "$CH/baseline/current"
+cp "$REPO/specs/current/routing.md" "$CH/baseline/current/routing.md"
+printf '# Spec: alias-only\n## Examples\n### E1 One\n### E2 Two\n## Detail\n### Phase 1\n#### current/routing.md | Replace | Model resolution\nAliases only.\n### Phase 2\n#### current/routing.md | Add | Fallback\ny\n' > "$CH/spec.md"
+tasks alias-only verified verified
+check "case 8: nothing under specs/ is tracked" "$(g ls-files specs | wc -l | tr -d ' ')" "0"
+sed -i 's/Aliases first\./Aliases first, then lists./' "$REPO/specs/current/routing.md"
+merge alias-only --phase 1
+check "case 8a (block edited after the saved Baseline copy): exits 1" "$RC" "1"
+check "case 8a: names the block" "$(has "$ERR" "'current/routing.md | Replace | Model resolution': block differs from its text at Baseline")" "yes"
+cp "$CH/baseline/current/routing.md" "$REPO/specs/current/routing.md"
+mv "$CH/baseline" "$WORK/saved-baseline"
+merge alias-only --phase 1
+check "case 8b (no saved copy, nothing in git): Replace refuses" "$RC" "1"
+mv "$WORK/saved-baseline" "$CH/baseline"
+merge alias-only --phase 1
+check "case 8c (block equals the saved copy): exits 0" "$RC" "0"
+check "case 8c: Replace applied" "$(sed -n '3,4p' "$REPO/specs/current/routing.md")" "Aliases only.
+Since: alias-only"
+merge alias-only --phase 2
+check "case 8c: phase 2 lands" "$RC" "0"
+merge alias-only --archive
+check "case 8d (archive an untracked folder inside git): exits 0" "$RC" "0"
+check "case 8d: plain move, no git mv" "$(has "$OUT" '(git mv)')" "no"
+check "case 8d: folder moved" "$([ -f "$REPO/specs/archive/2026-12-16-alias-only/spec.md" ] && [ ! -e "$CH" ] && echo moved)" "moved"
+check "case 8d: git still sees a clean tree" "$(clean)" "clean"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

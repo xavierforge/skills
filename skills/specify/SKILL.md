@@ -25,7 +25,7 @@ The file formats are not restated here. Read `<skill-base>/../adopt/references/c
 1. If `specs/changes/<name>/design.md` exists for this change, it is the input: the Decision and Lasting decisions bound the spec, and the change is already open.
 2. Otherwise the input is the user's request. Run `<skill-base>/../adopt/references/start-change.md` first (clean tree, fresh default branch, branch or worktree, change folder). If the request turns out to need options and trade-offs weighed, stop and suggest `design` instead.
 3. From `specs/README.md` Coverage, find the domains the change touches and note each one's state. Read those `current/<domain>.md` files, `specs/glossary.md`, `specs/current/invariants.md` (if present), and the Real interface, Drive and Observe sections of `specs/verification.md`.
-4. **Extract on first touch.** A touched domain whose Coverage row points into `specs/original/` is first moved into `current/<domain>.md` by the extraction rule of `spec.md` (verbatim, a one-line pointer left in the original, the Coverage row updated), through `too-te`; then read it there. Before moving, search for code, scripts or CI that read that original's content (an include at build or test time); if the move would change what they read, list it with a proposed handling in Step 2. The extraction is committed with the spec.
+4. **Extract on first touch.** A touched domain whose Coverage row points into `specs/original/` (or, in local mode, at a tracked document) is first moved into `current/<domain>.md` by the extraction rule of `spec.md` (verbatim, a one-line pointer left in the original, the Coverage row updated; local mode copies and leaves the document untouched), through `too-te`; then read it there. Before moving, search for code, scripts or CI that read that original's content (an include at build or test time); if the move would change what they read, list it with a proposed handling in Step 2. The extraction is committed with the spec.
 
 ## Step 2. Surface assumptions and open questions
 
@@ -79,11 +79,11 @@ Tell the user exactly what to read: the Diagrams if any, the Examples, the Varia
 
 Ask them to answer the open questions and approve or request changes. Write each answer back as the contract allows (tick the `Q<n>` and add `Answer: <text>`) and update the examples and blocks it affects. Repeat until the user approves.
 
-Stop after asking. Do not start planning, write tasks, or touch code in the same turn: planning starts only after an explicit approval in a later turn. On that approval, commit `spec.md`, the glossary changes and any extraction from Step 1 on the change branch, the subject saying what the spec covers in plain words (`docs(specs): specify dropping unsupported parameters`), since later skills require a clean tree. Never push.
+Stop after asking. Do not start planning, write tasks, or touch code in the same turn: planning starts only after an explicit approval in a later turn. On that approval, commit `spec.md`, the glossary changes and any extraction from Step 1 on the change branch, the subject saying what the spec covers in plain words (`docs(specs): specify dropping unsupported parameters`), since later skills require a clean tree; in local mode nothing is committed. Never push.
 
 ## Answering a verification decision
 
-When the user answers a decision `verify` recorded with "the spec is wrong", skip Steps 1 to 6: edit the example, table row or not yet landed Detail block as the answer says (the "Allowed edits after approval" rule of `spec.md`), fill `Answer` and `Written to`, set the heading to `decided`, set each task it names to the state the result precedence of `tasks.md` gives, run `python3 <skill-base>/../adopt/scripts/progress.py --root <project root>`, and commit with a subject that names the corrected rule in plain words. The next step is the one the regenerated `handoff.md` names.
+When the user answers a decision `verify` recorded with "the spec is wrong", skip Steps 1 to 6: edit the example, table row or not yet landed Detail block as the answer says (the "Allowed edits after approval" rule of `spec.md`), fill `Answer` and `Written to`, set the heading to `decided`, set each task it names to the state the result precedence of `tasks.md` gives, run `python3 <skill-base>/../adopt/scripts/progress.py --root <project root>`, and commit with a subject that names the corrected rule in plain words (local mode: no commit). The next step is the one the regenerated `handoff.md` names.
 
 ## Hand off
 

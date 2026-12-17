@@ -82,7 +82,7 @@ Stop dispatching and go to Step 6 when any holds: no task of the phase is runnab
 Every run ends here, whether the phase finished or stopped.
 
 1. Run `python3 <skill-base>/../adopt/scripts/progress.py --root <project root>`; it regenerates the progress block and `handoff.md`, reading the working tree's `spec.md`, so an answer just written there already routes to `verify`. Fix any `file:line` it reports. Add a line or two to the `## Notes` section at the end of `handoff.md` only for what no file records (an environment quirk, a suspicion not yet an entry).
-2. Commit `tasks.md`, `record.md`, `handoff.md`, `spec.md` and `specs/glossary.md` if touched, and `specs/README.md`, with a subject that says what the bookkeeping records in plain words (the commit rule of the contracts README), for example `docs(specs): record parameter translation progress`. Never push.
+2. Commit `tasks.md`, `record.md`, `handoff.md`, `spec.md` and `specs/glossary.md` if touched, and `specs/README.md`, with a subject that says what the bookkeeping records in plain words (the commit rule of the contracts README), for example `docs(specs): record parameter translation progress`; in local mode nothing is committed. Never push.
 3. Send the user one message:
    - Status: tasks implemented, blocked and why, limits used (time, attempts, spend, saying which figures are estimates).
    - Pending `Acted: no` decisions first, each with what was found in example form (the spec said X, the run showed Y), the options, the recommendation, and an explanation the user can follow without the code.

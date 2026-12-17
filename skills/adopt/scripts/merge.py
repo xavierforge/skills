@@ -6,7 +6,11 @@ Usage:
   merge.py <change> --archive [--root DIR] [--dry-run]
 
 Every check runs before any write, so a refusal leaves the tree untouched;
-the first check is the validator shared with progress.py.
+the first check is the validator shared with progress.py. It works on the
+files whether or not git tracks specs/: a target block's text at Baseline
+comes from git when specs/ was tracked then, otherwise from the copy sequence
+saved in specs/changes/<change>/baseline/current/ (local mode), and an
+untracked change folder is archived with a plain move.
 The date written is SPECS_DATE (YYYY-MM-DD) when set, otherwise today.
 """
 import argparse
@@ -64,11 +68,15 @@ def find_block(lines, heading):
     return start, body_end, end
 
 
-def baseline_body(root, baseline, target, heading):
+def baseline_body(root, change, baseline, target, heading):
     show = git(root, "show", f"{baseline}:./specs/{target}")
-    if show.returncode != 0:
+    copy = os.path.join(root, "specs", "changes", change, "baseline", target)
+    if show.returncode == 0:
+        lines = show.stdout.splitlines()
+    elif os.path.exists(copy):
+        lines = read_lines(copy)
+    else:
         return None
-    lines = show.stdout.splitlines()
     found = find_block(lines, heading)
     return lines[found[0] + 1:found[1]] if found else None
 
@@ -141,7 +149,7 @@ def land_phase(root, change, num, dry_run):
             continue
         start, body_end, end = found
         current = lines[start + 1:body_end]
-        base = baseline_body(root, header["Baseline"], b["target"], b["heading"])
+        base = baseline_body(root, change, header["Baseline"], b["target"], b["heading"])
         if current != base and current != landed_text.get((b["target"], b["heading"])) and \
                 not (base is None and extracted_unchanged(root, header["Baseline"], lines, current)):
             errors.append(f"{name}: block differs from its text at Baseline {header['Baseline'][:12]} "
@@ -189,7 +197,8 @@ def archive(root, change, dry_run):
         old = read_lines(path) if os.path.exists(path) else ["# Decisions"]
         files[path] = strip_blank(old) + [f"## {change}"] + lasting
 
-    in_git = git(root, "rev-parse", "--is-inside-work-tree").returncode == 0
+    ls = git(root, "ls-files", "--", os.path.relpath(src, root))
+    in_git = ls.returncode == 0 and bool(ls.stdout.strip())
     print(f"move {os.path.relpath(src, root)} -> {os.path.relpath(dst, root)}" + (" (git mv)" if in_git else ""))
     if not dry_run:
         os.makedirs(os.path.dirname(dst), exist_ok=True)

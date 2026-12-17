@@ -5,10 +5,11 @@ Purpose: the single entry point; shows what the living spec covers and the progr
 ```markdown
 # Specs
 <hand-written: what this project is, one line>
+[Mode: local]
 ## Coverage
 | Domain | File | State |
 | --- | --- | --- |
-| <domain> | current/<domain>.md, original/<file>[: <section heading>], or none | <state> |
+| <domain> | current/<domain>.md, original/<file>[: <section heading>], /<path from the repository root>[: <section heading>], or none | <state> |
 <!-- progress:begin -->
 ## Active changes
 ### <name>
@@ -40,6 +41,8 @@ Branch: feat/drop-unsupported-params | Tasks: 6 | Implemented: 1 | Verified: 2 |
 <!-- progress:end -->
 ```
 Rules:
+- `Mode: local`, on its own line above `## Coverage`, marks local mode (`adopt local`); without it the mode is tracked. Only `adopt` writes it, and a re-run never changes it.
+- A File cell starting with `/` names a document outside `specs/` by its path from the repository root: local mode registers existing documents where they are.
 - Coverage is a fixed heading with one row per `current/` file except `decisions.md`, plus each domain whose text is still in `original/` (the file, then `: ` and the section heading when the domain is one section) and each domain known to have no spec. State is exactly one of `landed` (every block in the file ends with `Since:`), `imported, not verified` (some block does not, or the text is still in `original/`), `none (read the code)`. A domain or area missing from it means "not specified", never "no rules".
 - Counts come from `Status` in `tasks.md` (`Implemented` counts tasks whose status is `implemented`, not yet verified); `Pending decisions` counts `record.md` headings ending in `| decision | pending`; `Spec phases landed` counts `### Phase` headings under Detail in `spec.md` marked `(landed <date>)`, over all of them; the last column copies the phase's `Review at phase end:` line.
 - One `###` section per folder under `specs/changes/`, in folder-name order. With no active change the block holds the single line `No active changes.`

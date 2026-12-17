@@ -88,7 +88,7 @@ Write `review/phase-<N>.md` per `review-phase.md`: the fixed point and how it wa
 
 ## Step 9. Commit
 
-Always run `python3 <skill-base>/../adopt/scripts/progress.py --root <project root>` first: `handoff.md` depends on the review outcome. Stage only the review record, `handoff.md`, `specs/deferred.md`, `record.md`, `tasks.md` when Step 7.4 re-recorded it, `spec.md` when answers were written into it, and `specs/README.md` when the script changed it, and make one commit whose subject says what was reviewed in plain words, for example `docs(specs): record review of parameter dropping`. It touches only `specs/`, so `Reviewed head` still covers the code. Never push.
+Always run `python3 <skill-base>/../adopt/scripts/progress.py --root <project root>` first: `handoff.md` depends on the review outcome. Stage only the review record, `handoff.md`, `specs/deferred.md`, `record.md`, `tasks.md` when Step 7.4 re-recorded it, `spec.md` when answers were written into it, and `specs/README.md` when the script changed it, and make one commit whose subject says what was reviewed in plain words, for example `docs(specs): record review of parameter dropping` (local mode: no commit). It touches only `specs/`, so `Reviewed head` still covers the code. Never push.
 
 ## Step 10. Report
 

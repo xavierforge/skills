@@ -25,7 +25,7 @@ flowchart LR
 
 | Skill | 做什麼 | 寫出什麼 |
 | --- | --- | --- |
-| [`adopt`](skills/adopt/) | 用一個 commit 把專案接上這套流程；原有的 spec 文件逐字匯入，並起草 invariants | `specs/` 骨架、`verification.md`、`current/invariants.md`、`AGENTS.md` 的規則區塊 |
+| [`adopt`](skills/adopt/) | 用一個 commit 把專案接上這套流程，或用 `adopt local` 讓所有流程檔案都不進 git；原有的 spec 文件逐字匯入或原地登記，並起草 invariants | `specs/` 骨架、`verification.md`、`current/invariants.md`、`AGENTS.md` 的規則區塊 (local 模式放在 `CLAUDE.local.md`) |
 | [`design`](skills/design/) | 把一篇文章、一個 library 或一個目標收斂成確認過的方向；開出 change 分支 | `changes/<name>/design.md`、`glossary.md` |
 | [`specify`](skills/specify/) | 寫給人讀的範例、變化表、invariants 與待決問題，加上最後要 land 的區塊；等你核准 | `changes/<name>/spec.md` |
 | [`sequence`](skills/sequence/) | 把 spec 切成 phase 和 vertical-slice task；一次核准就涵蓋範圍與執行契約 | `tasks.md`、`record.md` |
@@ -75,7 +75,7 @@ Skill 派工時指定的是角色，不是模型名稱。每個角色的等級�
    - 或手動：`for s in skills/*/; do ln -sfn "$PWD/$s" ~/.claude/skills/"$(basename "$s")"; done` (可重複跑；新增 skill 後再跑一次)
    - 或裝成 Claude Code plugin (skills 的副本，不含角色)：`claude plugin marketplace add xavierforge/skills`，再 `claude plugin install xavierforge-skills@xavierforge`
 2. **角色**：照 [`agents/README.md`](agents/README.md)。
-3. **專案**：在目標專案跑 `adopt`，把它的 commit merge 進去，再用 `design` 或 `specify` 開始一個 change。
+3. **專案**：在目標專案跑 `adopt`，把它的 commit merge 進去 (或跑 `adopt local`，讓流程不進 git)，再用 `design` 或 `specify` 開始一個 change。
 
 需要的工具：`git`；`land` 要用 `gh`；script 需要 `python3` (或 `uv`)。
 

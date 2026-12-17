@@ -658,5 +658,43 @@ check "case 14a (pull request recorded, not merged): next step confirms the merg
 sed -i "s/^\(- Phase 1: .*\)$/\1, merged $P on 2026-12-17/" "$CH/record.md"
 check "case 14b (record says merged): next step is build" "$(step)" "build"
 
+# ---- Case 15: local mode, specs/ untracked ------------------------------------
+
+ROOT="$WORK/local"
+CH="$ROOT/specs/changes/one"
+VF="$CH/verification/phase-1.md"
+mkdir -p "$CH/verification/phase-1/run-1" "$ROOT/src" "$ROOT/specs/archive/2026-01-01-old"
+git init --quiet "$ROOT"
+printf '/specs/\n/CLAUDE.local.md\n' >> "$ROOT/.git/info/exclude"
+printf '# Specs\nA router.\nMode: local\n## Coverage\n| Domain | File | State | Code | Confirmed |\n| --- | --- | --- | --- | --- |\n' > "$ROOT/specs/README.md"
+echo a > "$ROOT/src/a.rs"
+g add -A && g commit -q -m 'feat(a): add a'
+A="$(g rev-parse HEAD)"
+check "case 15a: specs/ is not tracked" "$(g ls-files specs | wc -l | tr -d ' ')" "0"
+run --mode
+check "case 15a: --mode prints local" "$OUT" "local"
+printf '# Spec: one\n## Examples\n### E1 One\n- Rule: r\n## Detail\n### Phase 1\n#### current/a.md | Add | A\nx\n' > "$CH/spec.md"
+for f in e1 suite cx1; do echo ok > "$CH/verification/phase-1/run-1/$f.txt"; done
+{ printf 'Baseline: %s\nBranch: feat/one\n## Phase 1: Only\n\n' "$A"
+  EVID=" ${A:0:7}, verification/phase-1.md#E1" task T1 x verified
+  printf 'Review at phase end: E1\n'; } > "$CH/tasks.md"
+vfile "$A"
+sed -i '/^| V1#/d' "$VF"
+gate
+check "case 15b (local, fresh): gate exits 0 with no spec file in git" "$RC" "0"
+sed -i 's/^- Rule: r$/- Rule: r, changed/' "$CH/spec.md"
+gate
+check "case 15c (local, approved spec edited): gate exits 1" "$RC" "1"
+check "case 15c: names the spec hash" "$(has "$ERR" 'is stale (Spec hash')" "yes"
+sed -i 's/^- Rule: r, changed$/- Rule: r/' "$CH/spec.md"
+gate
+check "case 15d (local, edit undone): gate holds again" "$RC" "0"
+run
+check "case 15e (local): progress block written" "$RC" "0"
+check "case 15e: git still sees a clean tree" "$(g status --porcelain | wc -l | tr -d ' ')" "0"
+ROOT="$WORK/empty"
+run --mode
+check "case 15f (no Mode line): --mode prints tracked" "$OUT" "tracked"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

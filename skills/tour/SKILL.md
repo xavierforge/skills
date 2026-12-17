@@ -52,7 +52,7 @@ Write `tour/phase-<N>.md` in the change folder (for an archived change, in its `
 2. Run the viewer generator, `uv run <skill-base>/../spec-viewer/scripts/generate.py <project root>`, and search the page it writes for `Diagram not drawn` and `Larger than the diagram rule`; fix and rerun until neither appears and the tour shows no contract note (missing section, order, head mismatch; a confirmed replacement head keeps its mismatch warning). An archived change's tours are checked the same way: the page shows them in that change's Archive section, collapsed.
 3. The file stays within the contract's length limit.
 
-For an active change, commit the tour file alone, its subject saying what the tour shows in plain words (`docs(specs): add tour of parameter dropping`). It touches only `specs/`, so the review still covers the code. For an archived change leave it uncommitted for the user. Never push.
+For an active change in tracked mode, commit the tour file alone, its subject saying what the tour shows in plain words (`docs(specs): add tour of parameter dropping`). It touches only `specs/`, so the review still covers the code. For an archived change leave it uncommitted for the user. Never push.
 
 ## Hand off
 

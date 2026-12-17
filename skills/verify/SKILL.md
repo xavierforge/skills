@@ -86,7 +86,7 @@ When a step of `specs/verification.md` failed or drifted from what actually work
 
 1. Run Cleanup for exactly the handles this run recorded; never by process name, since a name match kills the user's own instances. Confirm afterwards that the evidence under `verification/phase-<N>/run-<k>/` and everything the user's steps use still exist.
 2. Run `python3 <skill-base>/../adopt/scripts/progress.py --root <project root>`, which also regenerates `handoff.md`, then `--check`.
-3. Stage only this run's files (the phase file, its evidence, `tasks.md`, `record.md`, `handoff.md`, `specs/README.md`, and `specs/verification.md` if Step 3 or 8 changed it) and make one commit whose subject says what was verified in plain words (the commit rule of the contracts README), for example `test(specs): record verification of parameter dropping`. Never push.
+3. Stage only this run's files (the phase file, its evidence, `tasks.md`, `record.md`, `handoff.md`, `specs/README.md`, and `specs/verification.md` if Step 3 or 8 changed it) and make one commit whose subject says what was verified in plain words (the commit rule of the contracts README), for example `test(specs): record verification of parameter dropping`; in local mode nothing is staged or committed. Never push.
 
 ## Step 10. Hand over to the user
 

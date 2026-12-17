@@ -6,6 +6,7 @@ Usage: progress.py [--root DIR] [--check]
        progress.py [--root DIR] --gate CHANGE --phase N
        progress.py [--root DIR] --hashes CHANGE [--phase N]
        progress.py [--root DIR] --rerecord CHANGE --from OLD_HEAD
+       progress.py [--root DIR] --mode
 
 Validates every change first (validate_change: tasks.md against the tasks
 contract, spec.md's Detail section, and the two against each other); any
@@ -21,7 +22,7 @@ of handoff.md reuses the same checks, so it never disagrees with the gate.
 --hashes prints each Detail phase's spec hash (the approved content of the
 phase, as Approved: and Spec hash: record it) and the hash of
 specs/verification.md. --rerecord rewrites the Commits: fields of tasks.md
-after a history fold (OLD_HEAD is the head before it).
+after a history fold (OLD_HEAD is the head before it). --mode prints tracked or local.
 None of these read a commit or pull request message, and none read spec
 files from git, so they work whether or not specs/ is tracked.
 The parsers and the validator here are shared with merge.py.
@@ -53,6 +54,7 @@ OUTCOME_ROW_RE = re.compile(r"^\| Outcome \|(.*)\|\s*$")
 PR_LINE_RE = re.compile(r"^- Phase (\d+): #(\d+) prepared at ([0-9a-f]{40})(?:, code patch ([0-9a-f]{40}))?"
                         r"(?:, merged ([0-9a-f]{7,40}) on (\d{4}-\d{2}-\d{2}))?\s*$")
 COMMITS_RE = re.compile(r"^\s+- Commits:(.*)$")
+MODE_RE = re.compile(r"^Mode: (tracked|local)\s*$")
 NOTES = "## Notes"
 VOLATILE = ("- Date: ", "- HEAD: ")
 
@@ -781,7 +783,19 @@ def read_text(path):
     return open(path, encoding="utf-8").read() if os.path.exists(path) else ""
 
 
-# ---- hashes, re-recording ------------------------------------
+# ---- mode, hashes, re-recording ------------------------------------
+
+def read_mode(root):
+    """'local' when specs/README.md has the line 'Mode: local' above the
+    progress block, otherwise 'tracked' (specs-readme.md)."""
+    for line in read_text(os.path.join(root, "specs", "README.md")).splitlines():
+        if line.strip() == BEGIN:
+            break
+        m = MODE_RE.match(line)
+        if m:
+            return m[1]
+    return "tracked"
+
 
 def hashes(root, c, num):
     """Lines 'phase <N> <spec hash>' for each Detail phase (or phase num) and
@@ -854,7 +868,11 @@ def main():
     ap.add_argument("--hashes", metavar="CHANGE", help="print the spec hash of each phase and of verification.md")
     ap.add_argument("--rerecord", metavar="CHANGE", help="rewrite Commits: entries after a history fold")
     ap.add_argument("--from", dest="old_head", metavar="OLD_HEAD", help="the head before the fold (--rerecord)")
+    ap.add_argument("--mode", action="store_true", help="print tracked or local")
     args = ap.parse_args()
+    if args.mode:
+        print(read_mode(args.root))
+        return 0
     if args.rerecord:
         if not args.old_head:
             ap.error("--rerecord needs --from")
