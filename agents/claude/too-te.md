@@ -3,7 +3,7 @@ name: too-te
 # too-te = Taiwanese (Tai-lo: too-te) for apprentice, paired with sai-hu
 # (the master craftsman): same trade, smaller tier, first attempt on a task.
 description: Default implementer - one task from a complete brief (contract, analogous test, focused and full gate, hazards), local implementation choices made freely and reported. Also takes mechanical runs - test runs, bulk edits, data extraction, web lookups, cloning and small experiments for the planner. Give it the brief; a second attempt on the same task goes to sai-hu.
-model: haiku
+model: sonnet
 maxTurns: 80
 disallowedTools: Agent, Workflow
 ---
