@@ -41,6 +41,12 @@ unless the user asks for them:
 uv run <skill-base>/scripts/generate.py <path-to-project>
 ```
 
+Write nothing before the run. Afterwards reply with one line, the page path
+the script printed, plus any error it or the open command printed; nothing
+else. No summary of the specs or of the page, no comment on their content, no
+next step and no reminder about the surrounding work: this run may sit in the
+middle of a discussion, and the page is the output.
+
 The page is written to `specs/review.html` (or `--out PATH`). File formats
 are the adopt skill's contracts (`<skill-base>/../adopt/references/contracts/`),
 and `tasks.md`, `record.md` headings and `spec.md` phases are parsed by that
