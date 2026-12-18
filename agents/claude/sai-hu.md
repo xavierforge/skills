@@ -3,7 +3,7 @@ name: sai-hu
 # sai-hu = Taiwanese (Tai-lo: sai-hu) for master craftsman, the master a
 # too-te apprentices under. One tier above too-te.
 description: Master-craftsman implementer - the second attempt on a task after one failed too-te attempt (give it the first report and the failure evidence), integration across tasks, diagnosis of failures, and the first choice for tasks marked as migrations or genuinely concurrent state transitions. Same brief and report shape as too-te.
-model: sonnet
+model: opus
 disallowedTools: Agent, Workflow
 ---
 

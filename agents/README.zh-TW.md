@@ -10,7 +10,7 @@
 |---|---|---|
 | `Explore` (唯讀偵察) | smallest | 本機查找：檔案、symbol、跨檔掃描。結論附上 file:line 引用，絕不改動程式碼，也沒有網路或 shell 權限。 |
 | `too-te` (學徒) | mid-small | 預設的實作者：依完整的 brief 做一個 task，局部實作選擇自己決定並回報。也負責機械化的工作：跑測試、批次修改、抽資料、上網查資料、clone 套件和小實驗。 |
-| `sai-hu` (師傅) | mid-small | `too-te` 失敗後的第二次嘗試、跨 task 的整合、診斷失敗原因，以及 migration 和真正並行的狀態轉換 (concurrent state transition) 的首選。 |
+| `sai-hu` (師傅) | middle | `too-te` 失敗後的第二次嘗試、跨 task 的整合、診斷失敗原因，以及 migration 和真正並行的狀態轉換 (concurrent state transition) 的首選。 |
 | `kiam-tsa` (檢查員) | middle | 獨立的 verifier 和 reviewer：什麼都能讀、什麼都能跑，但只寫自己的驗證、review 檔案和 scratch 測試，絕不改 source。 |
 
 這套機制的重點在於：`SKILL.md` 內永遠只寫角色名稱，所以之後不管是要換模型還是換平台，原本寫好的 `SKILL.md` 都不用改，而 `agents/claude/` 和 `agents/codex/` 只是這套契約在不同平台上的實作，核心規則是一樣的，只差在設定檔格式不同。

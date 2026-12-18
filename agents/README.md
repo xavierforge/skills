@@ -11,7 +11,7 @@ custom sub-agents, each pinned to a model tier:
 |---|---|---|
 | `Explore` (read-only recon) | smallest | Local lookups: files, symbols, sweeps. Conclusions come with file:line citations; it never touches the code and has no web or shell access. |
 | `too-te` (apprentice) | mid-small | The default implementer: one task from a complete brief, local implementation choices made freely and reported. Also mechanical runs: test runs, bulk edits, data extraction, web lookups, cloning and small experiments. |
-| `sai-hu` (master) | mid-small | The second attempt after a failed `too-te` attempt, integration across tasks, diagnosis of failures, and the first choice for migrations and genuinely concurrent state transitions. |
+| `sai-hu` (master) | middle | The second attempt after a failed `too-te` attempt, integration across tasks, diagnosis of failures, and the first choice for migrations and genuinely concurrent state transitions. |
 | `kiam-tsa` (inspector) | middle | The independent verifier and reviewer: reads and runs anything, writes only its own verification and review files and scratch tests, never edits source. |
 
 The point of this setup: a `SKILL.md` only ever names roles, so later swaps of
