@@ -6,7 +6,7 @@ Conventions for every file:
 
 - Field keys, headings marked as fixed, IDs and state words are fixed English tokens: a script parses them. Content after a key may be in any language.
 - Dates are `YYYY-MM-DD`. IDs never get reused or renumbered: `E<n>`, `V<n>`, `G<n>` (a diagram in `spec.md`), `INV-<n>`, `Q<n>`, `T<n>`, `R<n>`, `D<n>`.
-- Evidence is a pointer (commit sha, path, `path#anchor`), never pasted output.
+- Evidence is a pointer (commit sha, path, `path#anchor`), never pasted output. Run output (`verification/phase-<N>/run-<k>/`) is local working material, never committed; the phase file is the lasting record (`verification-phase.md`).
 - Commit and pull request text describe the change only, in the project's own commit convention: never a task, example, decision or phase id, a change name used as a flow term, or a reference to a spec or verification file (a commit that edits tracked spec files may name them as paths, as in `docs(specs): update routing spec`). No script or skill reads a commit or pull request message: a task's commits live in `tasks.md` (`Commits:`), a phase's pull request in `record.md` (`## Pull requests`).
 - A phase lands in exactly one pull request; there are no partial pull requests.
 - Mode: `specs/` is tracked in git (the default) or local, when `specs/README.md` has the line `Mode: local` (`adopt local`; `progress.py --mode` prints it). In local mode the flow is the owner's habit and leaves no trace: nothing under `specs/` is ever staged or committed, so every skill skips its spec commit and its clean-tree checks never see `specs/`; the pull request carries code only and never mentions the flow; and a skill or worker in another git worktree reads `specs/` from the main working copy by absolute path, since an untracked folder does not exist in a new worktree. Every skill honours the mode without asking.
@@ -34,7 +34,7 @@ specs/
       baseline/current/        local mode: copies of the current/ files a Replace or Remove block targets, saved by sequence at Baseline
       verification/
         phase-<N>.md           Verified head, steps for the user, results of the latest run
-        phase-<N>/run-<k>/     redacted evidence of run k, committed; earlier runs kept
+        phase-<N>/run-<k>/     redacted evidence of run k, git-ignored, local to the checkout that ran it; not kept once the change lands
         scratch/               git-ignored working material
       review/
         phase-<N>.md           review record: fixed point, findings, outcome

@@ -15,7 +15,7 @@ Keys come from `.env.verify` (git-ignored). Spend cap: 2 USD per run, set in ver
 ## Observe
 Every response carries `x-request-id`; grep that id in `logs/trace.jsonl` to get the upstream request and the trace span.
 ## Evidence
-Strip `authorization` and `x-api-key` headers with `scripts/redact.sh` before saving to specs/changes/<name>/verification/phase-<N>/run-<k>/.
+Strip `authorization` and `x-api-key` headers with `scripts/redact.sh` before saving to specs/changes/<name>/verification/phase-<N>/run-<k>/ (git-ignored, never committed).
 ## Cleanup
 Kill the PID written to verification/scratch/router.pid; never kill by process name.
 ```

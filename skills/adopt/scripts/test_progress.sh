@@ -478,7 +478,19 @@ sed -i 's/^### Phase 1$/### Phase 1 (landed 2026-12-16)/' "$CH/spec.md"
 g commit -q -am mark
 gate
 check "case 10l: the landed mark alone keeps the gate" "$RC" "0"
+# Run folders are git-ignored and local: a landed phase in another checkout has none.
+rm -r "$CH/verification/phase-1/run-1"
+sed -i "s#Evidence: ${CODE:0:7}#Evidence: ${CODE:0:7}, verification/phase-1/run-1/e1.txt#" "$CH/tasks.md"
+gate
+check "case 10w (landed phase, run files absent as in a fresh clone): gate exits 0" "$RC" "0"
+mkdir -p "$ROOT/specs/archive/2026-12-17-done" && cp -r "$CH/." "$ROOT/specs/archive/2026-12-17-done/"
+run && run --check
+check "case 10w (archived change without run files): --check exits 0" "$RC" "0"
+rm -r "$ROOT/specs/archive/2026-12-17-done"
 g reset -q --hard "$BASE"
+rm -r "$CH/verification/phase-1/run-1"
+gate_case "case 10w (phase not landed, run files absent)" "E1 names no evidence file in verification/phase-1/run-1/"
+g checkout -q -- "$CH/verification/phase-1/run-1"
 echo b > "$ROOT/src/a.rs"
 g add -A && g commit -q -m fix
 gate_case "case 10m (code changed since the verified head)" "is stale"

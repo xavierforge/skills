@@ -462,6 +462,7 @@ RESULT_ROW_RE = re.compile(r"^\|([^|]*)\|([^|]*)\|([^|]*)\|(.*)\|\s*$")
 RECHECK_RE = re.compile(r"^User re-check: \d{4}-\d{2}-\d{2}, run-(\d+) at ([0-9a-f]{7,40}), "
                         r"spec ([0-9a-f]{16}), verification\.md ([0-9a-f]{16}), (.+?)\s*$")
 SHA_RE = re.compile(r"^(?=.*\d)[0-9a-f]{7,40}$")
+RUN_RE = re.compile(r"(^|/)verification/phase-\d+/run-\d+/")  # a path inside a run folder
 HEX_RE = re.compile(r"^[0-9a-f]{7,40}$")  # a task's Evidence: commit context, letters-only ids too
 
 
@@ -595,10 +596,12 @@ def gate_failures(root, c, num):
               for r in rows if r[2] == "passed" and r[1] == "no"]
     latest = max((int(k) for r in rows for k in re.findall(rf"phase-{num}/run-(\d+)/", r[3])), default=None)
     run_dir = os.path.realpath(os.path.join(c["dir"], "verification", f"phase-{num}", f"run-{latest}"))
+    # Run folders are git-ignored and local: once the phase landed, a missing run file is no failure.
+    landed = any(p["num"] == num and p["landed"] for p in c["spec_phases"])
     for r in rows:
         paths = [p for tok in evidence_targets(r[3]) if not SHA_RE.match(tok)
                  for p in (os.path.join(c["dir"], tok.split("#")[0]), os.path.join(root, tok.split("#")[0]))]
-        if latest is None or not any(os.path.isfile(p) and os.path.realpath(p).startswith(run_dir + os.sep)
+        if latest is None or not any((landed or os.path.isfile(p)) and os.path.realpath(p).startswith(run_dir + os.sep)
                                      for p in paths):
             fails.append(("check", f"{rel_vf}: {r[0]} names no evidence file in "
                                    f"verification/phase-{num}/run-{latest or '<k>'}/ (the latest run)"))
@@ -620,7 +623,8 @@ def gate_failures(root, c, num):
                 ok = ok or bool(found)
             else:
                 path = tok.split("#")[0]
-                ok = os.path.exists(os.path.join(c["dir"], path)) or os.path.exists(os.path.join(root, path))
+                ok = os.path.exists(os.path.join(c["dir"], path)) or os.path.exists(os.path.join(root, path)) \
+                    or (landed and RUN_RE.search(path) is not None)
             if not ok:
                 fails.append(("check", f"{where}: Evidence {tok} does not exist"
                                        + (" and its Commits: entries do not resolve" if tid and sha.match(tok) else "")))
