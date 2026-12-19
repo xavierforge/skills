@@ -12,9 +12,11 @@ Inputs: `specs/<change>/spec.md`, `specs/<change>/tasks.md` and `specs/project.m
 
 ## The instance
 
-Start the project as `## Real interface` in `specs/project.md` says.
+The independent verifier below owns the instance from launch to teardown; the lead does not start it. The verifier follows these rules, starting the project as `## Real interface` in `specs/project.md` says:
 
+- Run it with the test configuration and safe downstream targets.
 - Wait for readiness a bounded number of times: a fixed number of checks at a fixed interval. If it is not ready, stop and report. Never send a request to something not confirmed ready.
+- Before sending anything, confirm the endpoint belongs to the process it started, not another instance of the same build.
 - Confirm the instance is this branch's build: compare a version, commit or build marker it reports with the branch. If the project exposes none, say how it was confirmed, for example the process was started from this checkout in this run.
 - Use only the safe test data named in `specs/project.md`.
 - Never print a secret value, and redact it in anything shown.
@@ -51,13 +53,13 @@ Raw output goes to a temporary folder outside the repository. Keep a result unde
 
 ## Try it
 
-End with one or two self-contained commands (or interface paths) the owner can run against the local instance, each taken from a row. For each, give the expected result and name in plain words the one or two fields to look at. Each command includes its own readiness check and stops if the instance is not ready.
+End with one or two self-contained commands (or interface paths) the owner can run against the local instance, each taken from a row. For each, give the expected result and name in plain words the one or two fields to look at. Each command targets the local endpoint, includes its own readiness check and stops if the instance is not ready, and says which configuration to start the instance with.
 
 Trying them is optional. Nothing is pasted back, and completion never waits for it.
 
 ## Findings
 
-- A failed row, or a counterexample that breaks a rule, becomes a new task in `tasks.md` with `State: pending` and the reproduction under `Notes`. It goes back to `build`. Nothing is fixed here.
+- A failed row, or a counterexample that breaks a rule, becomes a new task in `tasks.md`, written in the task format of `sequence` with its own `Done when` and `Check`, `State: pending` and the reproduction under `Notes`. It goes back to `build`. Nothing is fixed here.
 - If the observation shows the spec is wrong, or silent on something only the owner can decide, stop that row and return one question with the evidence and a recommendation.
 - A boundary case where present behaviour does not change and no rule is violated is reported as an observation only.
 
