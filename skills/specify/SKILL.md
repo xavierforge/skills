@@ -13,6 +13,7 @@ A spec is where misunderstandings are cheap. This skill writes `specs/<change>/s
 - If `specs/<change>/spec.md` already exists as a draft, build on it (one from `design` holds the purpose, the decided choice and the key example) and do not ask again what was settled there.
 - Otherwise the input is the owner's request. If options still need weighing, suggest `design` and stop. If the request is clear, open the change first as `<skill-base>/../adopt/references/start-change.md` says.
 - Read the glossary named in `specs/project.md` and use its terms; a term settled here is written there at once, as `design` does.
+- Read the research notes on the topic in `specs/research/`; what a run of existing behaviour shows about an outside system is also noted there.
 - Read `specs/project.md` (conventions noted by `adopt`: how to run the project and its checks, where decision records go, which documents describe behaviour).
 - Facts the repository can answer go to `Explore` (the read-only lookup role). Facts that need a command or the web go to `too-te` (the role for fully specified mechanical work). The owner is asked only about choices.
 

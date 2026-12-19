@@ -62,6 +62,10 @@ Once the owner has decided, and every fact whose reversal would change the decis
 
 Before the decision nothing is written. If the owner asks to pause, write the same file with the undecided points listed under `### Proposed by the agent` as open.
 
+Research notes: what was learned by investigation and cannot be read from this project's code (how an outside system actually behaves, an approach tried and dropped with the reason, measurements) goes to `specs/research/<topic>.md` when it is learned. Each finding has its date and its source (the version, the command, or the first-party document). Nothing that describes this project's own system goes there: the code is the truth for that. A throwaway prototype is deleted, and what it showed is written here.
+
+At the start, read the research notes on the topic and the backlog items that touch it. A research note is a lead, not a fact: it counts as `(recalled)`, and the one a decision rests on is checked again before the decision, the older the more so.
+
 Open the change (branch and folder) as `<skill-base>/../adopt/references/start-change.md` says. If `specs/project.md` is missing, say to run `adopt` first.
 
 Glossary: the file named under `## Glossary` in `specs/project.md` holds the project's own domain words, one term each with a one sentence meaning and the words to avoid for it, and no implementation detail (it is not a spec and not a place for decisions). Write a term into it the moment its meaning is settled, not at the end; create the file with the first term.
