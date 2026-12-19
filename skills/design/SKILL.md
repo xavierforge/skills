@@ -45,7 +45,7 @@ When the discussion has converged, dispatch one fresh agent that took no part in
 
 Choose a concrete case whose outcome shows what the owner values, usually the Step 2 example under the proposed approach: input, expected result, and where it is observed. The decision stands when the owner showed a preference between different consequences, corrected the example, explained a priority, or delegated. A bare yes is weak evidence: show the consequence more concretely once.
 
-Then list the core behaviours in the owner's own words. More than about five: ask whether it is one change or should be split.
+Then list the core behaviours in the owner's own words. More than about five: first group the ones that are variations of one decision, then ask whether it is one change or should be split.
 
 A lasting decision is only one that is hard to reverse, surprising without context, and a real trade-off, all three.
 
@@ -55,7 +55,7 @@ Once the owner has decided, and every fact whose reversal would change the decis
 
 - `Status: draft`, and `## Purpose`.
 - The key example as the first row of `## What happens`, the other core behaviours as further rows. Cells the discussion did not settle stay `?` for `specify`.
-- Under `### Agreed in discussion`: the choice in one line, why in one line, and each rejected approach in one line with the reason. A lasting decision gets `(record)`.
+- Under `### Agreed in discussion`: the choice in one line, why in one line, with each rejected approach going under `## Detail`, one line each with the reason. A lasting decision gets `(record)`.
 - Everything else stays empty for `specify`.
 
 Before the decision nothing is written. If the owner asks to pause, write the same file with the undecided points listed under `### Proposed by the agent` as open.
