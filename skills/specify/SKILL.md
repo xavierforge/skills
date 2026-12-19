@@ -10,7 +10,7 @@ A spec is where misunderstandings are cheap. This skill writes `specs/<change>/s
 
 ## Inputs
 
-- If `specs/<change>/spec.md` already exists as a draft from `design`, it holds the purpose, the decided choice and the key example. Build on it and do not ask again what was settled there.
+- If `specs/<change>/spec.md` already exists as a draft, build on it (one from `design` holds the purpose, the decided choice and the key example) and do not ask again what was settled there.
 - Otherwise the input is the owner's request. If options still need weighing, suggest `design` and stop. If the request is clear, open the change first as `<skill-base>/../adopt/references/start-change.md` says.
 - Read `specs/project.md` (conventions noted by `adopt`: how to run the project and its checks, where decision records go, which documents describe behaviour).
 - Facts the repository can answer go to `Explore` (the read-only lookup role). Facts that need a command or the web go to `too-te` (the role for fully specified mechanical work). The owner is asked only about choices.
@@ -20,6 +20,7 @@ A spec is where misunderstandings are cheap. This skill writes `specs/<change>/s
 ````markdown
 # <change name>
 Status: draft
+Branch: <the change's branch, exactly>
 ## Purpose
 <one sentence: whose situation improves and how. One sentence: where the change stops.>
 ## What happens
@@ -38,7 +39,7 @@ Status: draft
 - What happens: the core behaviours, usually two to four rows. Each row is executable: concrete input, the decision and why, concrete expected output, and how to see it through the project's real interface (the method only, no results). "Works correctly" is not an expected output: name an observation that would differ if the behaviour were wrong (a success status alone often proves nothing).
 - More than five rows: are they variations of one decision (move them to Detail as a table) or separate changes (suggest splitting)? Never hide a consequential decision to shorten the table.
 - What stays true: rules that must not break and the neighbouring behaviours most likely to be disturbed, with an unchanged example where confusion is plausible.
-- Decisions come in three kinds, kept apart because they deserve different attention. Agreed in discussion: one line each. Established from existing behaviour: one line each with a `file:line` or the command that showed it (behaviour no test shows: run it once through the real interface and cite that). Proposed by the agent: each with its consequence and the alternative, for example "Keys expire after 24 hours. A later retry could create a second order. Alternative: never expire." The owner's attention goes here.
+- Decisions come in three kinds, kept apart because they deserve different attention. Agreed in discussion: one line each. Established from existing behaviour: one line each with a `file:line` or the command that showed it (behaviour no test shows: run it once through the real interface and cite that, on an instance started for the purpose with the safe test data from `specs/project.md`, never one that is already running). Proposed by the agent: each with its consequence and the alternative, for example "Keys expire after 24 hours. A later retry could create a second order. Alternative: never expire." The owner's attention goes here.
 - A decision that is hard to reverse, surprising without context and a real trade-off (all three) is also marked `(record)`: `land` writes it to the project's decision record. Anything less is not marked.
 - Detail is for agents: variation tables, edge cases with expected results, error paths, out of scope items with a line of why. No implementation plan or code pointers.
 

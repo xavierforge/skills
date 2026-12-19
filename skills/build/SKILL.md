@@ -12,7 +12,7 @@ The lead (the session running this skill) decides and reviews; it does not write
 
 ## Before the first task
 
-The tree is clean and the project's gate from `specs/project.md` passes on the branch as it is, and the current branch is the one `specs/<change>/` is named for (otherwise stop). If it does not pass before any change, stop and say so: nothing built on a failing baseline can be judged, unless fixing that failure is the approved change, in which case it is the baseline.
+The tree is clean and the project's gate from `specs/project.md` passes on the branch as it is, and the current branch is the one on the spec's `Branch:` line (otherwise stop). If it does not pass before any change, stop and say so: nothing built on a failing baseline can be judged, unless fixing that failure is the approved change, in which case it is the baseline.
 
 ## Per task
 
@@ -30,7 +30,7 @@ The tree is clean and the project's gate from `specs/project.md` passes on the b
 - Missing context is not a failure of judgement: supply the context and let the same role finish.
 - Otherwise give `sai-hu` the existing diff and that failure evidence. At most two attempts per task, one per role.
 - After a rejected attempt whose edits will not be continued, always save them (new files included) as a patch file in `specs/<change>/` and remove only those edits from the tree before any other task runs; never leave rejected edits in the checkout.
-- After a second failure set `State: failed`. Continue with tasks that do not depend on it, and report.
+- After the last allowed attempt fails set `State: failed`. Continue with tasks that do not depend on it, and report.
 
 ## Resuming an interrupted build
 
@@ -46,7 +46,7 @@ Only when one of these holds:
 
 - New facts require changing the agreement, or a consequential decision the spec does not cover has come up. An implementation choice that can be changed later without anyone outside noticing is not one; a choice that fixes a public contract is, even if the code is one line.
 - The next step needs authority the owner did not grant.
-- A necessary check cannot establish the result, or both attempts on a task failed.
+- A necessary check cannot establish the result, or the last allowed attempt on a task failed.
 
 Stop the affected task, finish what is independent and safe, and return one concrete question with the evidence and a recommendation. Everything else (replanning task order, review findings, recoverable failures) stays with the lead.
 
