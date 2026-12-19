@@ -12,7 +12,7 @@ This skill lets a project start using the flow, not reorganise it. It makes thre
 
 - The project must be a git repository; otherwise stop.
 - If `specs/` exists and git tracks any file in it, stop and ask the owner: it belongs to something else, or to an earlier layout that needs its own migration.
-- If `specs/` holds anything this skill did not write (anything other than `project.md` with the headings below, `research/`, `backlog.md` and change folders), stop and ask instead of treating it as a re-run.
+- If `specs/` holds anything this skill did not write (anything other than `project.md` with the headings below, `research/`, `backlog.md`, `archive/` and change folders), stop and ask instead of treating it as a re-run.
 - If `specs/project.md` already exists, this is a re-run: refresh it in step 2 and show the owner what changed.
 
 ## 1. Create the working folder
@@ -41,7 +41,7 @@ Ask the owner only where the project contradicts itself (two different gate comm
 
 Say what was created and that the next step is `design`, or `specify` for a change that is already clear.
 
-`specs/` holds `project.md`, `research/` (notes on what was learned by investigation), `backlog.md` (what was set aside) and one folder per change.
+`specs/` holds `project.md`, `research/` (notes on what was learned by investigation), `backlog.md` (what was set aside), one folder per change in progress, and `archive/` (the specs of merged changes, kept for the reasons they hold).
 
 ## Opening a change
 

@@ -18,7 +18,7 @@ Give each step as `file:line`, found by `Explore` (the read-only lookup role) an
 
 ## 2. Why it is this way
 
-For each non obvious choice, give the reason from the commit that introduced it, its pull request (through the forge's command line tool when available), or a decision record listed in `specs/project.md`.
+For each non obvious choice, give the reason from the commit that introduced it, its pull request (through the forge's command line tool when available), a decision record listed in `specs/project.md`, or the spec of the change that shaped it under `specs/archive/`.
 
 If no reason can be found, say so. Never invent one.
 

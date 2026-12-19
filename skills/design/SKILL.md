@@ -64,7 +64,7 @@ Before the decision nothing is written. If the owner asks to pause, write the sa
 
 Research notes: what was learned by investigation and cannot be read from this project's code (how an outside system actually behaves, an approach tried and dropped with the reason, measurements) goes to `<topic>.md` in the folder named under `## Research notes` in `specs/project.md`, when it is learned. Each finding has its date and its source (the version, the command, or the first-party document). Nothing that describes this project's own system goes there: the code is the truth for that. Only the distilled finding goes there, a few lines, never raw output or logs, and never a credential or an internal address. A throwaway prototype is deleted, and what it showed is written here.
 
-At the start, read the research notes on the topic and the backlog items that touch it. A research note is a lead, not a fact: it counts as `(recalled)`, and the one a decision rests on is checked again before the decision, the older the more so.
+At the start, read the research notes on the topic and the backlog items that touch it. `specs/archive/` is not read by default: open the spec of an earlier change only when this change alters something that change settled, for why it was settled so, never for what the code does today. A research note is a lead, not a fact: it counts as `(recalled)`, and the one a decision rests on is checked again before the decision, the older the more so.
 
 Open the change (branch and folder) as `<skill-base>/../adopt/references/start-change.md` says. If `specs/project.md` is missing, say to run `adopt` first.
 
