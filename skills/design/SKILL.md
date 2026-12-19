@@ -41,7 +41,7 @@ Set out the approaches, each by what it would do to the Step 2 example. If one f
 
 ## Step 4. One blind spot pass
 
-When the discussion has converged, dispatch one fresh agent that took no part in it. Give it paths only and ask what the owner has probably not considered and could change the design: at most five findings, each with a concrete example, recalled or checked. None is a valid result. Sort each: overturns the direction (discuss now), changes behaviour (a row or a decision in the draft), implementation only (decide it, `decided on the owner's behalf`), not now (one line with the reason in `## Detail`).
+When the discussion has converged, dispatch one fresh agent that took no part in it. Give it paths only and ask what the owner has probably not considered and could change the design: at most five findings, each with a concrete example, recalled or checked. None is a valid result. Sort each: overturns the direction (discuss now), changes behaviour (a row or a decision in the draft), implementation only (decide it, `decided on the owner's behalf`), not now (one line in `specs/backlog.md`: what, why not now, when to look again).
 
 ## Step 5. Settle through one key example
 

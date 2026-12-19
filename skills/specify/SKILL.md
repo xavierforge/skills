@@ -43,7 +43,7 @@ Branch: <the change's branch, exactly>
 - What stays true: rules that must not break and the neighbouring behaviours most likely to be disturbed, with an unchanged example where confusion is plausible.
 - Decisions come in three kinds, kept apart because they deserve different attention. Agreed in discussion: one line each. Established from existing behaviour: one line each with a `file:line` or the command that showed it (behaviour no test shows: run it once through the real interface and cite that). Proposed by the agent: each with its consequence and the alternative, for example "Keys expire after 24 hours. A later retry could create a second order. Alternative: never expire." The owner's attention goes here.
 - A decision that is hard to reverse, surprising without context and a real trade-off (all three) is also marked `(record)`: `land` writes it to the project's decision record. Anything less is not marked.
-- Detail is for agents: variation tables, edge cases with expected results, error paths, out of scope items with a line of why. No implementation plan or code pointers.
+- Detail is for agents: variation tables, edge cases with expected results, error paths, out of scope items with a line of why (something set aside for later goes to `specs/backlog.md` in one line). No implementation plan or code pointers.
 
 ## Independent challenge
 
