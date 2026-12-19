@@ -1,5 +1,5 @@
 interface:
   display_name: "Tour"
-  short_description: "Write a picture-first tour of a reviewed phase for the owner"
+  short_description: "Walk the owner through one area of the code by tracing an example"
 policy:
   allow_implicit_invocation: false
