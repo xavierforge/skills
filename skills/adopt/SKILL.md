@@ -12,11 +12,12 @@ This skill lets a project start using the flow, not reorganise it. It makes thre
 
 - The project must be a git repository; otherwise stop.
 - If `specs/` exists and git tracks any file in it, stop and ask the owner: it belongs to something else, or to an earlier layout that needs its own migration.
+- If `specs/` holds anything this skill did not write (anything other than `project.md` with the headings below and change folders), stop and ask instead of treating it as a re-run.
 - If `specs/project.md` already exists, this is a re-run: refresh it in step 2 and show the owner what changed.
 
 ## 1. Create the working folder
 
-Create `specs/` and add the line `specs/` to `$(git rev-parse --git-common-dir)/info/exclude`, unless `git check-ignore -q specs/` already succeeds. Never edit `.gitignore`.
+Create `specs/` and add the line `/specs/` to `$(git rev-parse --git-common-dir)/info/exclude`, unless `git check-ignore -q specs/` already succeeds. Afterwards confirm `git check-ignore -q specs/` succeeds. Never edit `.gitignore`.
 
 ## 2. Note the conventions
 
@@ -31,7 +32,7 @@ Dispatch `Explore` (the read-only lookup role) to find each item below from the 
 
 ## 3. Ask only about contradictions
 
-Ask the owner only where the project contradicts itself (two different gate commands, two decision record folders) or where a command could not be confirmed to exist. Ask in one batch, each with a recommendation. An item the project simply does not have is written as `none`, not asked.
+Ask the owner only where the project contradicts itself (two different gate commands that CI does not all require, two decision record folders; several commands that CI all requires are all the gate, so settle that from the CI configuration first) or where a command could not be confirmed to exist. Ask in one batch, each with a recommendation. An item the project simply does not have is written as `none`, not asked.
 
 ## 4. Hand off
 
