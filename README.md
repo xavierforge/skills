@@ -2,7 +2,7 @@
 
 [繁體中文](README.zh-TW.md)
 
-A spec-first development flow for coding agents: a change is designed, specified with examples, planned in phases, then built, verified against the real interface, reviewed and landed one phase (one pull request) at a time. What a phase lands moves into a living spec, so the spec in the repo always says what the code does. The flow needs no external tool: its files are plain Markdown under `specs/`, kept in shape by two standard-library scripts.
+A spec-first development flow for coding agents: a change is designed, agreed in a short spec the owner reviews and approves, cut into tasks, then built, verified against the real interface, reviewed and landed as a pull request. The flow needs no external tool and leaves no flow files in the project's repository.
 
 This repo is the single source of truth. The symlink installs below follow it, so make changes here, never in the installed copy.
 
@@ -10,48 +10,46 @@ This repo is the single source of truth. The symlink installs below follow it, s
 
 ```mermaid
 flowchart LR
-  adopt["adopt<br/>(once per project)"] --> design --> specify --> sequence
-  subgraph phase["per phase, one pull request"]
-    build --> verify --> inspect --> tour["tour<br/>(optional)"] --> land
+  adopt["adopt<br/>(once per project)"] --> design --> specify --> sequence --> build --> verify --> inspect --> land
+  subgraph deliver["deliver (unattended)"]
+    sequence
+    build
+    verify
+    inspect
+    land
   end
-  sequence --> build
-  land -- next phase --> build
-  land -- last phase --> weed
+  tour["tour<br/>(on request)"]
 ```
 
-`design` is optional for a request already clear enough to specify. `weed` also runs when a review marks a finding as repeated.
-
+`design` is optional for a request already clear enough to specify. After the owner approves the spec, `deliver` runs `sequence` through `land` without the owner present and calls back only for a decision that is theirs. Intent lives in short commit subjects, the pull request description, tests and decision records; the working files stay local.
 ## The skills
 
 | Skill | What it does | What it writes |
 | --- | --- | --- |
-| [`adopt`](skills/adopt/) | Sets a project up for the flow in one commit, or with `adopt local` keeps every flow file out of git; moves finished spec documents verbatim and registers the ones still in use where they are, drafts invariants | `specs/` skeleton, `verification.md`, `current/invariants.md`, the rule block in `AGENTS.md` (`CLAUDE.local.md` in local mode) |
-| [`design`](skills/design/) | Turns an article, a library or a goal into a confirmed direction; opens the change branch | `changes/<name>/design.md`, `glossary.md` |
-| [`specify`](skills/specify/) | Writes examples, variation tables, invariants and open questions to read, plus the final blocks that land; gates on approval | `changes/<name>/spec.md` |
-| [`sequence`](skills/sequence/) | Splits the spec into phases and vertical-slice tasks; one approval covers scope and the execution contract | `tasks.md`, `record.md` |
-| [`build`](skills/build/) | Implements the current phase unattended, one fresh agent per task in a disposable worktree; records gaps and decisions | code commits, `tasks.md`, `record.md`, `handoff.md` |
-| [`verify`](skills/verify/) | Runs every example of the phase against the real interface in an isolated instance; hands you copy-paste re-check steps | `verification/phase-<N>.md`, evidence per run |
-| [`inspect`](skills/inspect/) | Fresh reviewers check the phase diff against standards and spec; confirmed findings fixed in small batches | `review/phase-<N>.md`, `deferred.md` |
-| [`tour`](skills/tour/) | Optional: a picture-first walk of one example through the reviewed code, so you can stand behind the pull request | `tour/phase-<N>.md` |
-| [`land`](skills/land/) | Moves the phase's spec blocks into `current/` by script, opens the pull request (never merges); after the merge readies the next phase; archives the change after its last phase | `current/*.md`, `archive/` |
-| [`weed`](skills/weed/) | A reviewer from another model family traces a repeated finding or sweeps the deferred list; changes nothing until you rule | proposals, `deferred.md` |
-| [`spec-viewer`](skills/spec-viewer/) | Renders the whole `specs/` tree as one HTML page: flow map, progress, decisions, spec diagrams, verification, review, tours | `specs/review.html` (git-ignored) |
-
-Scripts: `skills/adopt/scripts/progress.py` regenerates the progress block and every `handoff.md` (including the next step); `merge.py` moves a phase's spec blocks into `current/` verbatim; `survey_docs.py` lists a project's tracked documents, every reference to them and their location dependencies, and computes which can move. All are python3 standard library only.
+| [`adopt`](skills/adopt/) | Once per project, notes its conventions | `specs/project.md` |
+| [`design`](skills/design/) | Settles a direction by example | draft `spec.md` |
+| [`specify`](skills/specify/) | Completes the spec, has it challenged, gets approval | `specs/<change>/spec.md` |
+| [`sequence`](skills/sequence/) | Cuts the spec into checkable tasks | `specs/<change>/tasks.md` |
+| [`build`](skills/build/) | Implements task by task, commits each accepted task | code and tests |
+| [`verify`](skills/verify/) | Shows each core behaviour on the real interface | nothing stored |
+| [`inspect`](skills/inspect/) | Independent code review | nothing stored |
+| [`land`](skills/land/) | Updates from the default branch, writes the pull request, never merges | the pull request |
+| [`deliver`](skills/deliver/) | Runs `sequence` through `land` after approval | a draft pull request |
+| [`tour`](skills/tour/) | On request, walks you through code | nothing stored |
+| [`weed`](skills/weed/) | A reviewer from another model family sweeps for repeated mistakes | proposals |
+| [`spec-viewer`](skills/spec-viewer/) | Renders an OpenSpec change as one HTML page | `review.html` |
 
 ## Where the files live in a project
 
+`adopt` creates the local `specs/` folder and excludes it through the repository's own exclude file, so it is never committed.
+
 ```
 specs/
-  README.md          index plus generated progress block
-  glossary.md, verification.md, deferred.md
-  current/           the living spec, changed only by landing
-  changes/<name>/    design.md, spec.md, tasks.md, record.md, handoff.md,
-                     verification/, review/, tour/
-  archive/<date>-<name>/
+  project.md         the project's conventions
+  <change>/spec.md, tasks.md
 ```
 
-The file contracts are in [`skills/adopt/references/contracts/`](skills/adopt/references/contracts/).
+What stays in the repository: code, tests, existing documents that describe a changed behaviour (updated, never created by the flow), and a decision record for the rare lasting decision.
 
 ## Roles
 
@@ -75,9 +73,9 @@ Role files: `agents/claude/*.md` (Claude Code, symlinked) and `agents/codex/*.to
    - or by hand: `for s in skills/*/; do ln -sfn "$PWD/$s" ~/.claude/skills/"$(basename "$s")"; done` (idempotent; re-run after a skill is added)
    - or as a Claude Code plugin (a copy of the skills, no roles): `claude plugin marketplace add xavierforge/skills`, then `claude plugin install xavierforge-skills@xavierforge`
 2. **Roles**: per [`agents/README.md`](agents/README.md).
-3. **Project**: run `adopt` in the target project and merge its commit (or run `adopt local` to keep the flow out of git), then start a change with `design` or `specify`.
+3. **Project**: run `adopt` in the target project (it commits nothing), then start a change with `design` or `specify`.
 
-Tools: `git`; `gh` for `land`; `python3` (or `uv`) for the scripts.
+Tools: `git`; `gh` for `land`; `python3` (or `uv`) for `spec-viewer`.
 
 ## Conventions
 
