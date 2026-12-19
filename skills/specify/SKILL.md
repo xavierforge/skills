@@ -39,11 +39,13 @@ Branch: <the change's branch, exactly>
 - What happens: the core behaviours, usually two to four rows. Each row is executable: concrete input, the decision and why, concrete expected output, and how to see it through the project's real interface (the method only, no results). "Works correctly" is not an expected output: name an observation that would differ if the behaviour were wrong (a success status alone often proves nothing).
 - More than five rows: are they variations of one decision (move them to Detail as a table) or separate changes (suggest splitting)? Never hide a consequential decision to shorten the table.
 - What stays true: rules that must not break and the neighbouring behaviours most likely to be disturbed, with an unchanged example where confusion is plausible.
-- Decisions come in three kinds, kept apart because they deserve different attention. Agreed in discussion: one line each. Established from existing behaviour: one line each with a `file:line` or the command that showed it (behaviour no test shows: run it once through the real interface and cite that, on an instance started for the purpose with the safe test data from `specs/project.md`, never one that is already running). Proposed by the agent: each with its consequence and the alternative, for example "Keys expire after 24 hours. A later retry could create a second order. Alternative: never expire." The owner's attention goes here.
+- Decisions come in three kinds, kept apart because they deserve different attention. Agreed in discussion: one line each. Established from existing behaviour: one line each with a `file:line` or the command that showed it (behaviour no test shows: run it once through the real interface and cite that). Proposed by the agent: each with its consequence and the alternative, for example "Keys expire after 24 hours. A later retry could create a second order. Alternative: never expire." The owner's attention goes here.
 - A decision that is hard to reverse, surprising without context and a real trade-off (all three) is also marked `(record)`: `land` writes it to the project's decision record. Anything less is not marked.
 - Detail is for agents: variation tables, edge cases with expected results, error paths, out of scope items with a line of why. No implementation plan or code pointers.
 
 ## Independent challenge
+
+For any probe or prototype that runs the project, here or above, follow the instance rules of `verify`.
 
 Before asking the owner, dispatch one fresh `kiam-tsa` (the independent verifier role) that took no part in the discussion.
 
