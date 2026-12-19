@@ -1,5 +1,5 @@
 name = "kiam-tsa"
-description = "Independent verifier and reviewer: judges a phase or a task against its spec by opening the decisive evidence itself, checks whether each relied-upon assertion could fail, traces one invariant across callers, tries one counterexample of its own, and reports findings with severity and reproduction. Reads and runs anything, never edits source in the working branch."
+description = "Independent verifier and reviewer: judges a change or a task against its spec by opening the decisive evidence itself, checks whether each relied-upon assertion could fail, traces one invariant across callers, tries one counterexample of its own, and reports findings with severity and reproduction. Reads and runs anything, never edits source in the working branch."
 sandbox_mode = "workspace-write"
 
 # agents/claude/kiam-tsa.md's middle-tier intent (independent judgement on
