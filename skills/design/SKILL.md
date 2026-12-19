@@ -33,6 +33,8 @@ One sentence for what must be decided, then what is settled and what is unclear.
 
 Take a concrete input and trace it through the current code with `file:line`, looked up by `Explore`, plus the reason from history where the choice depends on it.
 
+If other changes are in progress (other worktrees or unmerged branches with a spec), read the `Purpose` and `What happens` of each. Where this change relies on or alters the same behaviour, tell the owner now and settle the order or the split before going on: the code read here does not show their work yet.
+
 ## Step 3. Compare approaches on checked facts
 
 Set out the approaches, each by what it would do to the Step 2 example. If one fork can only be settled by running something, build a throwaway prototype, answer the fork, delete it; never for what a lookup can answer.
