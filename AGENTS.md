@@ -18,7 +18,7 @@ Machine setup (once per machine):
 
 Project setup (per project):
 
-5. **Adopt**: run the `adopt` skill in the target project. Tracked mode (`adopt`) creates `specs/` and the `AGENTS.md` rule block in one commit; merge that commit before starting a change. Local mode (`adopt local`) writes `specs/` and `CLAUDE.local.md`, kept out of git, and commits nothing. No OpenSpec is needed.
+5. **Adopt**: run the `adopt` skill in the target project; it creates the local `specs/` folder, kept out of git, and notes the project's conventions, commits nothing, and no OpenSpec is needed.
 
 Previous pipeline only (a project that stays on the OpenSpec-based skills listed in the README):
 
