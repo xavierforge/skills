@@ -14,7 +14,7 @@ Dispatch one fresh `kiam-tsa` (the independent reviewer role) with paths and com
 
 Never give it the implementer's reports, the `Notes` in the task list, or your own opinion of the change.
 
-Where the project or the owner has configured a different reviewer (another tool or vendor), use that one in the same way. A second pair of eyes from a different family is welcome but never replaces this review.
+Where the project or the owner has configured a different reviewer (another tool or vendor), use that one in the same way, but only when the owner or the project's rules allow sending it the source and the spec; with `run: local` and no such permission use the local role. A second pair of eyes from a different family is welcome but never replaces this review.
 
 ## Step 2. What it reviews
 
@@ -49,7 +49,7 @@ A finding about code that changed after the reviewed commit is checked against t
 
 ## Step 5. Act on the findings
 
-A confirmed `Required` becomes a new task in `tasks.md` (`State: pending`, the scenario under `Notes`) and goes back to `build`. A worry with no spec row behind it and no reproduced wrong result is not sent for repair: such repairs break what works.
+A confirmed `Required` becomes a new task in `tasks.md`, written in the task format of `sequence` with its own `Done when` and `Check` (`State: pending`, the scenario under `Notes`), and goes back to `build`. A worry with no spec row behind it and no reproduced wrong result is not sent for repair: such repairs break what works.
 
 Fix the `Recommended` findings that are cheap and clearly right, as tasks too. List the rest in the final report.
 
