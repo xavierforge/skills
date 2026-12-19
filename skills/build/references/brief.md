@@ -17,9 +17,13 @@ Rules:
 - Confirm every symbol and path named here exists before editing, and report mismatches.
 - For new behaviour write the test first and watch it fail for the right reason.
 - Expected values in tests come from the spec rows or an independent calculation, never from running the code under test. Mock only at the system boundary.
-- Stay inside this task. Report an unrelated problem you notice; do not fix it.
+- Stay inside `Area`. Outside it, change nothing.
+- A known bad form is one of exactly four things: something the project's agent instruction files say not to do; code that marks itself (deprecated, or a comment calling it a workaround or due for removal); an old path that this task leaves with no caller; a form this brief names under Known hazards.
+- When the nearest example is a known bad form, follow the rule, not the example.
+- Remove known bad forms inside `Area` as part of this task.
+- Anything else that only looks wrong: do not change it; list it in the report as file and one line.
 - Make local implementation choices freely and report them. A choice that would be costly to reverse or that others outside would notice: stop and report it instead.
 - Do not commit.
 - Never remove or weaken an assertion without a one-line reason in the report.
-- Report: summary, checks run and results, choices made, doubts.
+- Report: summary, checks run and results, choices made, doubts, known bad forms removed, suspected problems left alone.
 ```
