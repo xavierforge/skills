@@ -49,6 +49,12 @@ specs/
   <change>/spec.md, tasks.md
 ```
 
+研究筆記 (`specs/research/<topic>.md`) 和 `specs/` 一樣只留在本機：調查得來的發現，每條附日期與來源。
+
+Backlog (`specs/backlog.md`) 同樣只留在本機：每件擱置的事一行，寫明為何現在不做、何時再看。
+
+詞彙表 (glossary，放在 repository 根目錄的 `GLOSSARY.md`，或專案原本用的路徑) 是流程文件中唯一進 git 的：記錄專案自己的領域詞彙，由 `design` 與 `specify` 在詞義確定的當下寫入。
+
 留在 repository 裡的：程式碼、測試、描述了被改動行為的既有文件 (只更新，流程絕不新建)，以及少數長期決策的 decision record。
 
 ## 角色

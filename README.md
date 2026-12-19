@@ -49,6 +49,12 @@ specs/
   <change>/spec.md, tasks.md
 ```
 
+Research notes (`specs/research/<topic>.md`) stay local like `specs/`: what was learned by investigation, each finding with its date and source.
+
+The backlog (`specs/backlog.md`) is local too: one line for each thing set aside, with why not now and when to look again.
+
+The glossary (`GLOSSARY.md` at the repository root, or the path the project already uses) is the one flow document kept in git: the project's own domain terms, written by `design` and `specify` the moment a term is settled.
+
 What stays in the repository: code, tests, existing documents that describe a changed behaviour (updated, never created by the flow), and a decision record for the rare lasting decision.
 
 ## Roles
