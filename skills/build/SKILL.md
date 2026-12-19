@@ -12,27 +12,29 @@ The lead (the session running this skill) decides and reviews; it does not write
 
 ## Before the first task
 
-The tree is clean and the project's gate from `specs/project.md` passes on the branch as it is. If it does not pass before any change, stop and say so: nothing built on a failing baseline can be judged.
+The tree is clean and the project's gate from `specs/project.md` passes on the branch as it is, and the current branch is the one `specs/<change>/` is named for (otherwise stop). If it does not pass before any change, stop and say so: nothing built on a failing baseline can be judged, unless fixing that failure is the approved change, in which case it is the baseline.
 
 ## Per task
 
 - Set `State: started by <role>` before dispatching, so an interruption cannot silently buy another attempt.
-- Brief `too-te` (the default implementer role) with the form in `<skill-base>/references/brief.md`: the outcome, `Done when`, the `Check` command, the area, the spec rows it covers quoted in full, the project's conventions that apply, and known hazards. A task marked `Tier: second` goes straight to `sai-hu` (the stronger implementer role). Never pass a model to a role.
+- Brief `too-te` (the default implementer role) with the form in `<skill-base>/references/brief.md`: the outcome, `Done when`, the `Check` command, the area, the spec rows it covers quoted in full, the project's conventions that apply, and known hazards. A task marked `Tier: second` starts with `sai-hu` (the stronger implementer role) and its failure is final, with no second attempt. Never pass a model to a role.
 - For new behaviour the test is written first and must fail for the right reason before the implementation. A test that passed before the change proves nothing about it.
 - The implementer edits directly in the checkout, makes local implementation choices freely and reports them. It does not commit.
 - Accept from the diff, not from the report: read the diff against the spec rows, run `Check`, then the project's gate. A change that passes the checks but does not do what the row says is not accepted, and neither is one that removed or weakened an assertion without a stated reason.
 - Commit the accepted task as one coherent commit in the project's own convention from `specs/project.md`: a short subject in plain words saying what changed, a body only when the reason is not obvious, no task numbers and no vocabulary of this flow. If the task changed a behaviour that a listed document describes, the document update is in the same commit.
-- Set `State: done`. An implementation choice worth knowing later goes in `Notes` in one line.
+- Set `State: done`.
 
 ## When an attempt fails
 
 - Write under `Notes` the reproduction, the approach that failed and what remains unacceptable.
 - Missing context is not a failure of judgement: supply the context and let the same role finish.
 - Otherwise give `sai-hu` the existing diff and that failure evidence. At most two attempts per task, one per role.
-- After a second failure set `State: failed`. Leave the diff in place for inspection only if it does not break the gate; otherwise save it as a patch file in `specs/<change>/` and restore the tree. Continue with tasks that do not depend on it, and report.
+- After a rejected attempt whose edits will not be continued, always save them (new files included) as a patch file in `specs/<change>/` and remove only those edits from the tree before any other task runs; never leave rejected edits in the checkout.
+- After a second failure set `State: failed`. Continue with tasks that do not depend on it, and report.
 
 ## Resuming an interrupted build
 
+- `State: started by <role>` means that role's attempt is spent: inspect its work and finish or reject it, never dispatch the same role again.
 - Read `tasks.md`, `git status`, the branch log and the diff from the merge base.
 - For each task match its outcome to the code actually present and rerun its `Check`. Trust that, not the `State` line.
 - Uncommitted edits are inspected first and never discarded unread: finish and accept them, or record why not. Never reset the tree to throw work away.
@@ -50,7 +52,7 @@ Stop the affected task, finish what is independent and safe, and return one conc
 
 ## Boundary cases
 
-A boundary case found while building, where present behaviour does not change and no rule in the spec is violated, is noted in `Notes` as an observation. It does not block the task and does not reopen the spec.
+A boundary case found while building, where present behaviour does not change and no rule in the spec is violated, is noted in `Notes` as an observation (`Notes` keeps failure evidence, unresolved questions and boundary observations only). It does not block the task and does not reopen the spec.
 
 ## Hand off
 
