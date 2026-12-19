@@ -14,7 +14,7 @@ Does the code do what each row of `What happens` says, by reading, not by trusti
 
 ## Axis: Standards
 
-The project's written rules and conventions (the files `specs/project.md` lists), leftovers (debug output, dead or commented code, files not to ship), and whether a document describing the changed behaviour was updated. Skip what tooling already enforces.
+The project's written rules and conventions (the files `specs/project.md` lists), leftovers (debug output, dead or commented code, files not to ship), and whether each changed document or decision record says what the approved spec and the code actually do. Skip what tooling already enforces.
 
 ## Axis: Smells
 

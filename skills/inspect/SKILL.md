@@ -10,7 +10,7 @@ One job: review the code. `verify` looked at behaviour from outside; this reads 
 
 ## Step 1. Dispatch four reviewers
 
-Dispatch four fresh `kiam-tsa` (the independent reviewer role) in one message so they run in parallel, each with a clean context and one axis, none knowing the others exist. One hunting style problems reads past wrong behaviour.
+Dispatch four fresh `kiam-tsa` (the independent reviewer role), each with a clean context and one axis, none knowing the others exist: in one message so they run in parallel, or as many at once as the harness allows with the rest queued. Wait for all four reports, each naming the same commit, before acting; a missing report is not a clean one. One hunting style problems reads past wrong behaviour.
 
 Each gets paths and commands only, as written in `<skill-base>/references/reviewer-brief.md`: the command for the diff from the merge base and the commit it ends at, `specs/<change>/spec.md`, `specs/project.md`, the agent instruction files it lists, and its own axis.
 
@@ -21,7 +21,7 @@ Where the project or the owner has configured a different reviewer (another tool
 ## Step 2. The four axes
 
 - **Spec**: does the code do what each row of `What happens` says, by reading and not by trusting tests; is each `What stays true` item still protected; is there behaviour in the diff that the spec did not ask for.
-- **Standards**: the project's written rules and conventions (the files `specs/project.md` lists), leftovers (debug output, dead or commented code, files that should not ship), and whether a document describing the changed behaviour was updated. Skip what tooling already enforces.
+- **Standards**: the project's written rules and conventions (the files `specs/project.md` lists), leftovers (debug output, dead or commented code, files that should not ship), and whether each changed document or decision record says what the approved spec and the code actually do. Skip what tooling already enforces.
 - **Smells**: design smells in the diff, against the baseline in the brief. A documented project rule always wins over the baseline, and a smell is always `Recommended` or `Note`, never `Required`. A smell names the hunk it is in and the smallest reshaping.
 - **Risk**: what could go wrong when this runs, checked only as far as the stage calls for:
 
@@ -57,7 +57,7 @@ A finding about code that changed after the reviewed commit is checked against t
 
 A confirmed `Required` becomes a new task in `tasks.md`, written in the task format of `sequence` with its own `Done when` and `Check` (`State: pending`, the scenario under `Notes`), and goes back to `build`. A worry with no spec row behind it and no reproduced wrong result is not sent for repair: such repairs break what works.
 
-Fix the `Recommended` findings, smells included, that are cheap and clearly right, as tasks too. List the rest in the final report, so the owner sees the shape of the code they are accepting.
+Fix the `Recommended` findings, smells included, that are cheap and clearly right, as tasks too. A task that came from a `Recommended` finding and fails is undone and listed, never retried on the stronger role and never a reason to stop. List the rest in the final report, so the owner sees the shape of the code they are accepting.
 
 After repairs, fresh reviewers read the repair diff only, against the same spec, and only the axes the repair could affect review it, and `verify` reruns the rows the repair could affect. One repair round is reviewed; if a confirmed `Required` remains after it, stop and report instead of starting another.
 
