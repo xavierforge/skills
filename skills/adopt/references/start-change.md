@@ -1,18 +1,9 @@
 # Starting a change
 
-Shared by `design` and `specify`: whichever runs first for a change runs these steps once; the other finds the change already open and resumes. Plain git, any harness.
+How any skill opens a change. One writer per checkout.
 
-1. **Clean tree.** `git status --porcelain --untracked-files=no` must print nothing. If it does not, stop and ask the user to commit or stash; never stash for them. A silent stash strands their work on the wrong branch.
-2. **Default branch.** Read it from the remote: `git symbolic-ref --short refs/remotes/origin/HEAD` (use `upstream` instead of `origin` when that remote exists), falling back to `git remote show <remote>`; never assume `main`.
-3. **Fresh base, fast-forward only.** `git fetch <remote>`, then bring `<default>` level with `<remote>/<default>`: `git merge --ff-only <remote>/<default>` when it is checked out here, otherwise `git fetch <remote> <default>:<default>` (skip when both already point at the same commit). If the fast-forward fails, the branches diverged: stop and report. Never reset or force past it.
-4. **Project adopted.** In local mode (`progress.py --mode` prints `local`), `specs/README.md` in this working copy is enough. Otherwise `specs/` must exist on the up-to-date default branch (`git cat-file -e <default>:specs`), not only in this checkout: a new branch starts from there. If it is missing there but present here or on another branch, adoption is not merged yet: stop and say so, naming that branch. If it is missing everywhere, stop and point the user to `adopt`. Never create the folder here.
-5. **Name.** Agree on `<type>/<name>` with the user. `<type>` is a Conventional Commits type (feat, fix, docs, test, refactor, chore, perf, build, ci); `<name>` is kebab-case, names the subject, and is also the change folder name. Propose one from the conversation and let the user correct it; never a placeholder such as `feat/wip`.
-6. **Resume or open.**
-   - Branch `<type>/<name>` exists locally or on `<remote>` (fetched in step 3): this change was started before. Switch to it, to the worktree holding it (`git worktree list`), or, remote only, `git switch --track <remote>/<type>/<name>`; resume from `specs/changes/<name>/`. Do not recreate anything.
-   - Neither has it: decide by the lane rule, with no question. This checkout hosts an active lane when HEAD is on a non-default branch **and** work is in flight (a dirty tree, or commits on that branch not pushed).
-     - No active lane: create the branch in place from `<default>` with an explicit start point, `git switch -c <type>/<name> <default>`. Without the start point the change silently builds on whatever branch is checked out.
-     - Active lane, local mode: a worktree would have no `specs/` (git ignores it), so stop and say the lane must be finished or parked first.
-     - Active lane, tracked mode: never switch branches in place, since that moves every window on this checkout. Run `git worktree list` to avoid a collision, then `git worktree add ../<checkout-dir>-<type>-<name> -b <type>/<name> <default>` (the `/` of the branch name becomes `-` in the path; branch from `<default>` explicitly, never from the lane's HEAD). Move the session into it: on Claude Code `EnterWorktree` given that path; on another harness make it the working directory for every later step and say so. Verify the working directory moved, and tell the user the path.
-7. **Change folder.** Create `specs/changes/<name>/` if it is missing. Nothing else is created here, and nothing is pushed. In local mode `specs/` survives branch switches untouched, since git ignores it.
-
-The baseline commit is not recorded here: `sequence` writes it into `tasks.md` as the merge base with the default branch.
+1. The working tree must be clean. If not, stop and say what is uncommitted.
+2. Update the default branch named in `specs/project.md`.
+3. Create a branch from it, named by the convention in `specs/project.md` (a `<type>/<kebab-case-description>` name when the project shows none).
+4. When the current checkout is occupied by another change in progress, use a separate worktree instead, and copy `specs/project.md` into the new worktree's `specs/` (the folder is untracked, so a new worktree starts without it).
+5. Create `specs/<change>/`, where `<change>` is the branch's description part.

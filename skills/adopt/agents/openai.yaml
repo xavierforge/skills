@@ -1,5 +1,5 @@
 interface:
   display_name: "Adopt"
-  short_description: "Set up the specs folder and agent rule block for the development flow; `adopt local` keeps them out of git"
+  short_description: "Prepare a project for the development flow once: a local working folder kept out of git and the project conventions noted for later skills"
 policy:
   allow_implicit_invocation: false
