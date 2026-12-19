@@ -79,7 +79,7 @@ Tools: `git`; `gh` for `land`; `python3` (or `uv`) for `spec-viewer`.
 
 ## Conventions
 
-- **No hardcoded install paths**: skill bodies reach their own files as `<skill-base>/scripts/...`; a neighbor's script by sibling path (`<skill-base>/../adopt/scripts/...`), never by symlink between skills.
+- **No hardcoded install paths**: skill bodies reach their own files as `<skill-base>/scripts/...`; a neighbor's file by sibling path (`<skill-base>/../adopt/references/...`), never by symlink between skills.
 - **Clean scripts**: everything in `scripts/`, python3 standard library or plain bash, no project config file.
 - **Both harnesses**: each skill ships an `agents/openai.yaml` for Codex; the frontmatter extras are Claude Code-only; `disable-model-invocation: true` keeps manually run skills off the always-loaded list. Codex-side gaps of the roster are listed in [`agents/README.md`](agents/README.md). The one deliberate model pin is spec-viewer's (the cheapest tier that can run a script).
 

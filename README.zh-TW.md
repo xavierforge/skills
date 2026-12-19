@@ -79,7 +79,7 @@ Skill 派工時指定的是角色，不是模型名稱。每個角色的等級�
 
 ## 慣例
 
-- **不寫死安裝路徑**：skill 內文用 `<skill-base>/scripts/...` 抓自己的檔案；鄰居的 script 走 sibling 路徑 (`<skill-base>/../adopt/scripts/...`)，skill 之間從不互相 symlink。
+- **不寫死安裝路徑**：skill 內文用 `<skill-base>/scripts/...` 抓自己的檔案；鄰居的檔案走 sibling 路徑 (`<skill-base>/../adopt/references/...`)，skill 之間從不互相 symlink。
 - **乾淨的 script**：全部放在 `scripts/`，只用 python3 標準函式庫或純 bash，不依賴專案設定檔。
 - **兩種 harness**：每個 skill 附一份 `agents/openai.yaml` 給 Codex；frontmatter 的額外欄位只有 Claude Code 看得懂；`disable-model-invocation: true` 讓手動跑的 skill 不佔常駐清單。roster 在 Codex 那邊的落差列在 [`agents/README.md`](agents/README.md)。唯一刻意綁定模型的是 spec-viewer (能跑 script 的最便宜等級)。
 
