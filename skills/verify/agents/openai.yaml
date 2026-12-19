@@ -1,5 +1,5 @@
 interface:
   display_name: "Verify"
-  short_description: "Prove a phase's examples on the real interface and hand the user re-check steps"
+  short_description: "Show an approved change's behaviour holds on the real interface, with an independent verifier"
 policy:
   allow_implicit_invocation: false
