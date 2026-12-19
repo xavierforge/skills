@@ -64,7 +64,9 @@ Before the decision nothing is written. If the owner asks to pause, write the sa
 
 Open the change (branch and folder) as `<skill-base>/../adopt/references/start-change.md` says. If `specs/project.md` is missing, say to run `adopt` first.
 
-Terms: once a term's meaning is settled, use it consistently and define it once under `## Detail`, or in the project glossary if `specs/project.md` names one.
+Glossary: the file named under `## Glossary` in `specs/project.md` holds the project's own domain words, one term each with a one sentence meaning and the words to avoid for it, and no implementation detail (it is not a spec and not a place for decisions). Write a term into it the moment its meaning is settled, not at the end; create the file with the first term.
+
+When the owner uses a word against its glossary meaning, or two words for one thing, say so at once and ask which holds. Use glossary terms in everything written.
 
 ## Hand off
 

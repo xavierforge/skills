@@ -29,6 +29,7 @@ Dispatch `Explore` (the read-only lookup role) to find each item below from the 
 - `## Decision records`: where they live and their format, or `none`.
 - `## Documents that describe behaviour`: the path and one line on what each covers, or `none`.
 - `## Stage`: one of `local`, `integration`, `production`, saying how far the project's code travels today (only run by its developers; used by other systems or people; deployed for real users). Infer it from deployment configuration, release workflow and published packages; when nothing shows, write `local`. The owner changes this line when the project moves on.
+- `## Glossary`: the path of the project's glossary if it has one, else `GLOSSARY.md (not created yet)`.
 - `## Instructions for agents`: the paths of existing agent instruction files, so later skills read them.
 
 ## 3. Ask only about contradictions
