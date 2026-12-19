@@ -25,6 +25,8 @@ The lead (the session running this playbook) reads each skill's own text when it
 
 Where a skill ends by naming the next step, continue with it instead of stopping. Verification and review are dispatched into fresh contexts as those skills say, never done by the lead from memory.
 
+An argument naming a stage (`local`, `integration` or `production`) is passed on to `inspect`; without one `inspect` reads it from `specs/project.md`.
+
 Defects found by `verify` or `inspect` go back to `build` as tasks, then the affected rows are verified again. Each skill's own limit applies (`inspect` reviews one repair round; a row or rule that still fails `verify` after two repairs stops), then call the owner.
 
 ## Calling the owner
