@@ -29,7 +29,7 @@ Defects found by `verify` or `inspect` go back to `build` as tasks, then the aff
 
 ## Calling the owner
 
-Only for the three cases `build` lists: the agreement has to change or an uncovered consequential decision has come up, the next step needs authority that was not granted, or a necessary check cannot establish the result or both attempts on a task failed. Stop what is affected, finish what is independent and safe, and return one question with the evidence and a recommendation.
+Only for the three cases `build` lists: the agreement has to change or an uncovered consequential decision has come up, the next step needs authority that was not granted, or a necessary check cannot establish the result or the last allowed attempt on a task failed. Stop what is affected, finish what is independent and safe, and return one question with the evidence and a recommendation.
 
 Do not ask for confirmation between steps, and do not report progress in a way that needs an answer.
 

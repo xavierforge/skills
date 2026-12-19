@@ -43,7 +43,7 @@ Read `specs/project.md` for the check commands and the documents that describe b
 
 Stop only when cutting tasks reveals a decision the spec does not settle and only the owner can make, which is a product or behaviour choice and not an implementation choice. Name the row and the question with a recommendation, and point back to `specify`.
 
-Anything a careful reading of the code can settle is decided here and noted in the task.
+Anything a careful reading of the code can settle is decided here.
 
 ## Hand off
 
