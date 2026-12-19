@@ -20,7 +20,7 @@
 - **查找**：讀這個 repo 或這台機器上的東西交給 `Explore`；需要網路或 shell 的 (web search、抓文件、clone 套件、小實驗) 交給 `too-te`。
 - **實作，最多兩次嘗試**：每個 task 最多兩次嘗試，一個 tier 一次。第一次交給 `too-te`；失敗的話，第二次交給全新的 `sai-hu`，並附上第一次的回報和失敗證據。標成 migration 或並行狀態轉換的 task 直接從 `sai-hu` 開始。如果失敗顯示是 brief 本身缺資訊，就退回 planning，而不是進入第二次嘗試。
 - **不會自動升級到 top tier**：`sai-hu` 也失敗時，task 就停下來，變成一筆記錄在案的決策交給使用者。只有使用者決定了，才會動用更強的模型。
-- **獨立驗證**：`kiam-tsa` 絕不驗證自己的成果，也絕不相信摘要，不管是 worker 的還是 script 的；它親自打開關鍵證據，判斷每個被倚賴的 assertion 是否真的可能失敗，沿著呼叫端追一個 invariant，並自己挑一個反例來試。每一次驗證或 review 都是一個全新的 `kiam-tsa`，而且沒有參與過同一個 phase 的 build 或驗證。
+- **獨立驗證**：`kiam-tsa` 絕不驗證自己的成果，也絕不相信摘要，不管是 worker 的還是 script 的；它親自打開關鍵證據，判斷每個被倚賴的 assertion 是否真的可能失敗，沿著呼叫端追一個 invariant，並自己挑一個反例來試。每一次驗證或 review 都是一個全新的 `kiam-tsa`，而且沒有參與過同一個 change 的 build 或驗證。
 - **Session**：planning (`design`、`specify`、`sequence`) 在 main session 用 top tier 跑，因為它的錯誤在下游代價最高。`build`、`verify`、`inspect` 和 `land` 主要是派工和讀回報，session 本身用 middle 等級的模型就夠了。
 
 ## 選擇 Tier

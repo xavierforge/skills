@@ -38,7 +38,7 @@ rules are identical, only the config format differs.
   evidence itself, judges whether each relied-upon assertion could fail,
   traces one invariant across callers and tries one counterexample of its
   own. Each verification or review pass is a fresh `kiam-tsa` that did not
-  build or verify the same phase.
+  build or verify the same change.
 - **Sessions**: planning (`design`, `specify`, `sequence`) runs in the main session
   on the top tier, since its mistakes cost the most downstream. `build`,
   `verify`, `inspect` and `land` mostly dispatch and read reports, so the
