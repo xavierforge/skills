@@ -36,7 +36,7 @@ flowchart LR
 | [`land`](skills/land/) | 從預設分支更新、寫 pull request，絕不 merge | pull request |
 | [`deliver`](skills/deliver/) | 核准後跑完 `sequence` 到 `land` | draft pull request |
 | [`tour`](skills/tour/) | 需要時帶你走過程式碼 | 不保存結果 |
-| [`weed`](skills/weed/) | 由另一個模型家族的 reviewer 清掃重複出現的錯誤 | 提案 |
+| [`weed`](skills/weed/) | 找出一再重複的錯誤，用結構讓每一種都寫不出來 | 提案 |
 | [`spec-viewer`](skills/spec-viewer/) | 把一個 OpenSpec change 渲染成一頁 HTML | `review.html` |
 
 ## 檔案放在專案的哪裡

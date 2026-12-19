@@ -36,7 +36,7 @@ flowchart LR
 | [`land`](skills/land/) | Updates from the default branch, writes the pull request, never merges | the pull request |
 | [`deliver`](skills/deliver/) | Runs `sequence` through `land` after approval | a draft pull request |
 | [`tour`](skills/tour/) | On request, walks you through code | nothing stored |
-| [`weed`](skills/weed/) | A reviewer from another model family sweeps for repeated mistakes | proposals |
+| [`weed`](skills/weed/) | Finds mistakes that keep recurring, stops each by structure | proposals |
 | [`spec-viewer`](skills/spec-viewer/) | Renders an OpenSpec change as one HTML page | `review.html` |
 
 ## Where the files live in a project
