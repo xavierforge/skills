@@ -59,7 +59,7 @@ Trying them is optional. Nothing is pasted back, and completion never waits for 
 
 ## Findings
 
-- A failed row, or a counterexample that breaks a rule, becomes a new task in `tasks.md`, written in the task format of `sequence` with its own `Done when` and `Check`, `State: pending` and the reproduction under `Notes`. It goes back to `build`. Nothing is fixed here. A row that still fails after two repairs gets no third task: stop and return it to the owner with the evidence.
+- A failed row, or a counterexample that breaks a rule, becomes a new task in `tasks.md`, written in the task format of `sequence` with its own `Done when` and `Check`, `State: pending` and the reproduction under `Notes`. It goes back to `build`. Nothing is fixed here. A row or rule that still fails after two repairs gets no third task: stop and return it to the owner with the evidence.
 - If the observation shows the spec is wrong, or silent on something only the owner can decide, stop that row and return one question with the evidence and a recommendation.
 - A boundary case where present behaviour does not change and no rule is violated is reported as an observation only.
 
