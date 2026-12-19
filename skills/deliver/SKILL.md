@@ -11,7 +11,7 @@ This is a playbook, not a stage. It adds no rules of its own: each skill it foll
 ## Before starting
 
 - `specs/<change>/spec.md` says `Status: approved` with a `run:` value. If not, point to `specify` and stop.
-- `specs/project.md` gives a gate command and a way to reach the real interface. If either is missing or does not work, say which and stop: an unattended run with no way to observe success proves nothing.
+- `specs/project.md` gives a check that means something for this change (a project with no CI still has tests or a build) and a way to reach the real interface. If either is missing or does not work, say which and stop: an unattended run with no way to observe success proves nothing.
 
 ## The run
 
@@ -25,7 +25,7 @@ The lead (the session running this playbook) reads each skill's own text when it
 
 Where a skill ends by naming the next step, continue with it instead of stopping. Verification and review are dispatched into fresh contexts as those skills say, never done by the lead from memory.
 
-Defects found by `verify` or `inspect` go back to `build` as tasks, then the affected rows are verified again. If the same row still fails after two rounds of repair, stop repairing it and call the owner.
+Defects found by `verify` or `inspect` go back to `build` as tasks, then the affected rows are verified again. Each skill's own limit applies (`inspect` reviews one repair round; a row that still fails `verify` after two repairs stops), then call the owner.
 
 ## Calling the owner
 
@@ -35,7 +35,7 @@ Do not ask for confirmation between steps, and do not report progress in a way t
 
 ## Interruption
 
-There is no state beyond `tasks.md` and git. A new session starts this playbook again: finished steps show in the task list and the branch, `build` resumes by its own rule, and verification is rerun because its results were not stored.
+There is no state beyond `tasks.md` and git. A new session starts this playbook again. Restarting keeps repair tasks and the attempt history in `tasks.md`; it never rewrites the task list.  finished steps show in the task list and the branch, `build` resumes by its own rule, and verification is rerun because its results were not stored.
 
 ## The end
 
