@@ -1,5 +1,5 @@
 interface:
   display_name: "Design"
-  short_description: "Reach a decision with the owner through one key example, then record it as the change design"
+  short_description: "Reach a decision with the owner through one key example, then record it as the draft of the change spec"
 policy:
   allow_implicit_invocation: true
