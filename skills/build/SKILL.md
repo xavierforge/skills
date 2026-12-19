@@ -52,7 +52,7 @@ Stop the affected task, finish what is independent and safe, and return one conc
 
 ## Boundary cases
 
-A boundary case found while building, where present behaviour does not change and no rule in the spec is violated, is noted in `Notes` as an observation (`Notes` keeps failure evidence, unresolved questions and boundary observations only). It does not block the task and does not reopen the spec.
+A boundary case found while building, where present behaviour does not change and no rule in the spec is violated, does not block the task and does not reopen the spec. Mention it in the report; `Notes` keeps only failure evidence and unresolved questions.
 
 ## Hand off
 

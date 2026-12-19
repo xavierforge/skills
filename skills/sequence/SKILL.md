@@ -33,7 +33,7 @@ Read `specs/project.md` for the check commands and the documents that describe b
 - `Done when` is something a reader can observe (a named test passes, a request returns a stated result), never "implemented".
 - `Tier: second` only for a migration or a genuinely concurrent state transition; everything else is `default`.
 - If `specs/project.md` lists a document that describes a behaviour this change alters, the task that alters it also updates that document. Never add a task that creates a new document, unless the spec asks for it or the project's rules require it (a changelog entry, for example).
-- `State` and `Notes` belong to `build`: it records who started the task, and after a failure the reproduction, the approach that failed and what remains. `Notes` holds failure evidence, unresolved questions and boundary observations only.
+- `State` and `Notes` belong to `build`: it records who started the task, and after a failure the reproduction, the approach that failed and what remains. `Notes` holds failure evidence and unresolved questions only.
 - Edge cases and error paths under Detail belong to the task that owns the behaviour and are named in its `Done when`.
 - A title that needs "and" is two tasks. Split only where the parts can fail or ship separately.
 - Small is fine: a change may be one task.
