@@ -8,57 +8,59 @@ disable-model-invocation: true
 
 One job: turn a verified and reviewed change into something the owner can inspect and merge. The owner need not be present until the result.
 
-Read `specs/<change>/spec.md`, `specs/<change>/tasks.md` and `specs/project.md`. Every task must be `done` and no confirmed review finding may be open; otherwise stop and say what is open. The working tree must be clean: never stash or discard for the owner.
+Read `specs/<change>/spec.md`, `specs/<change>/tasks.md` and `specs/project.md`. The current branch must be the one `specs/<change>/` is named for; otherwise stop. Every task must be `done` and no confirmed review finding may be open; otherwise stop and say what is open. When run on its own, `verify` and `inspect` must have covered the current head in this session; if that cannot be told, run them first, and a new session reruns them. The working tree must be clean: never stash or discard for the owner.
 
 ## 1. Bring it up to date
 
 Fetch and integrate the default branch the way the project does it (from `specs/project.md` and recent history). History that is already pushed is never rewritten.
 
-If the update touched code this change depends on, or conflicted with it, the earlier results no longer stand: run the project's gate and go back to `verify` for the rows it could affect. If it touched nothing related, the gate alone is enough.
+If the update touched code this change depends on, or conflicted with it, the earlier results no longer stand: go back to `verify` for the rows it could affect.
 
-## 2. Check what would ship
+## 2. Lasting decisions and documents
 
-Read the full diff from the default branch. It must contain:
+Write each decision marked `(record)` in the spec to the project's decision record location, in its existing format and numbering, and commit it. If `specs/project.md` says `none`, create no folder: put the decision and its reason in the pull request description and say so in the final report.
+
+Check that each document listed in `specs/project.md` that describes a behaviour this change altered was updated; if one was not, update it and commit.
+
+## 3. The gate
+
+Run the project's gate on the final candidate.
+
+## 4. Check what would ship
+
+Examine every commit that would be pushed (each commit's diff and message), not only the final diff, and the pull request title and text. They must contain:
 
 - no file from `specs/`
 - no run output or experiment files
 - no debug leftovers
-- no credential: scan the diff for common key, token and password patterns as a fixed floor, plus anything the project's own rules name; a match is shown redacted and stops the run
+- no credential: scan for common key, token and password patterns as a fixed floor, plus anything the project's own rules name; a match is shown redacted and stops the run, even if a later commit removed it
 
 Commit subjects and file contents carry no task numbers and no vocabulary of this flow; they read like the project's own history.
 
-If a document listed in `specs/project.md` describes a behaviour this change altered, update it in this branch.
+## 5. Write the pull request
 
-## 3. Lasting decisions
+One rule: follow the repository's contribution instructions and pull request template. When the project has any, read two comparable merged pull requests for tone and level of detail.
 
-Write each decision marked `(record)` in the spec to the project's decision record location, in its existing format and numbering.
+Explain the purpose, the observable changes and the verification actually performed, reworded from the spec's `Purpose` and `What happens` as plain description. Leave out this flow's vocabulary, and any section that would be empty unless the template requires it. Title in the project's convention.
 
-If `specs/project.md` says `none`, do not create a folder unasked: put the decision and its reason in the pull request description and tell the owner in the final report.
-
-## 4. Write the pull request
-
-One rule: follow the repository's contribution instructions and pull request template. Read two recently merged pull requests of similar scope for tone and level of detail.
-
-Explain the purpose, the observable changes and the verification actually performed, in that style. The content comes from the spec's `Purpose` and `What happens`, reworded as plain description. Leave out this flow's vocabulary, and any section that would be empty unless the template requires it. Title in the project's convention.
-
-## 5. Publish only as authorised
+## 6. Publish only as authorised
 
 Read `Status:` in the spec for the `run:` value.
 
 - `run: local`: stop with the branch ready and show the pull request title and text.
-- `run: draft pull request`: push the branch and open a draft pull request. If one is already open for this branch, update it instead of opening a second.
+- `run: draft pull request`: push the branch and open a draft pull request. Reuse an existing pull request only if it is a draft from this branch to the intended base in the intended repository; anything else, stop and report.
 
-Agreement about behaviour was never permission to publish, so with no `run:` value treat it as local. Never merge, never force push, never mark the draft ready.
+With no `run:` value treat it as local. Never merge, never force push, never mark the draft ready.
 
-## 6. Final report
+## 7. Final report
 
-Short, and the owner's own inspection of the result before merging:
+Short, for the owner's own inspection before merging:
 
 - the draft pull request link, or the local branch name
 - the core behaviours as the table from `verify`, expected against observed
 - what the review found and what was done about it
 - unresolved risks, and anything that needs the owner's judgement
 
-## 7. After the owner has merged
+## 8. After the owner has merged
 
-On the owner's word, and after confirming from the forge or the default branch that the merge contains the branch's last commit, delete `specs/<change>/`, the local branch, and its worktree if one was used. If the branch has commits the merge does not contain, say so and delete nothing. The spec is not kept or maintained.
+On the owner's word, and after confirming from the forge that the pull request merged at this branch's last commit (a squash merge will not contain the commit itself), delete `specs/<change>/`, the local branch, and its worktree if one was used. Before removing a worktree, list its untracked and ignored files other than `specs/<change>/`; if there are any, say so and leave the worktree. If the merge is not of this branch's last commit, say so and delete nothing. The spec is not kept or maintained.
