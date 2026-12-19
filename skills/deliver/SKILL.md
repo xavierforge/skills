@@ -1,0 +1,42 @@
+---
+name: deliver
+description: Carries an approved change from its spec to a draft pull request without the owner present, by following sequence, build, verify, inspect and land in order and calling the owner back only for a decision that is theirs. Use when the owner approves a spec and says to run it, or asks to carry an approved change through to the end.
+disable-model-invocation: true
+---
+
+# /deliver: run an approved change to the end
+
+This is a playbook, not a stage. It adds no rules of its own: each skill it follows stays usable alone and knows nothing about this file. The owner approved what should happen and how far the run may go; from here they are free to leave, for example to start `design` on the next change in another worktree.
+
+## Before starting
+
+- `specs/<change>/spec.md` says `Status: approved` with a `run:` value. If not, point to `specify` and stop.
+- `specs/project.md` gives a gate command and a way to reach the real interface. If either is missing or does not work, say which and stop: an unattended run with no way to observe success proves nothing.
+
+## The run
+
+The lead (the session running this playbook) reads each skill's own text when its turn comes, at `<skill-base>/../<name>/SKILL.md`, and follows it as written:
+
+1. `sequence`
+2. `build`
+3. `verify`
+4. `inspect`
+5. `land`
+
+Where a skill ends by naming the next step, continue with it instead of stopping. Verification and review are dispatched into fresh contexts as those skills say, never done by the lead from memory.
+
+Defects found by `verify` or `inspect` go back to `build` as tasks, then the affected rows are verified again. If the same row still fails after two rounds of repair, stop repairing it and call the owner.
+
+## Calling the owner
+
+Only for the three cases `build` lists: the agreement has to change or an uncovered consequential decision has come up, the next step needs authority that was not granted, or a necessary check cannot establish the result or both attempts on a task failed. Stop what is affected, finish what is independent and safe, and return one question with the evidence and a recommendation.
+
+Do not ask for confirmation between steps, and do not report progress in a way that needs an answer.
+
+## Interruption
+
+There is no state beyond `tasks.md` and git. A new session starts this playbook again: finished steps show in the task list and the branch, `build` resumes by its own rule, and verification is rerun because its results were not stored.
+
+## The end
+
+The run ends where `land` ends: at the point the owner authorised, with its final report. It never merges.
