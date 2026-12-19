@@ -20,7 +20,7 @@ If the update touched code, dependencies or configuration this change depends on
 
 Write each decision marked `(record)` in the spec to the project's decision record location, in its existing format and numbering, and commit it. If `specs/project.md` says `none`, create no folder: put the decision and its reason in the pull request description and say so in the final report.
 
-Commit any glossary change made during this change that is not yet committed.
+Commit any glossary change made during this change that is not yet committed, and research notes too when `specs/project.md` keeps them at a tracked path.
 
 Check that each document listed in `specs/project.md` that describes a behaviour this change altered was updated; if one was not, update it and commit. These commits are prose only; if one has to touch code or tests, it goes back through `build` and `inspect`. Have `inspect` review any edits made in this step before publishing.
 
@@ -38,7 +38,7 @@ Explain the purpose, the observable changes and the verification actually perfor
 
 Examine every commit that would be pushed (each commit's diff and message), not only the final diff, and the pull request title and text. They must contain:
 
-- no file from `specs/`, and nothing else from the flow except the glossary
+- no file from `specs/`, and nothing else from the flow except the glossary and research notes kept at a tracked path
 - no run output or experiment files
 - no debug leftovers
 - no credential: scan for common key, token and password patterns as a fixed floor, plus anything the project's own rules name; a match is shown redacted and stops the run, even if a later commit removed it

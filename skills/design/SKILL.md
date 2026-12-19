@@ -62,7 +62,7 @@ Once the owner has decided, and every fact whose reversal would change the decis
 
 Before the decision nothing is written. If the owner asks to pause, write the same file with the undecided points listed under `### Proposed by the agent` as open.
 
-Research notes: what was learned by investigation and cannot be read from this project's code (how an outside system actually behaves, an approach tried and dropped with the reason, measurements) goes to `specs/research/<topic>.md` when it is learned. Each finding has its date and its source (the version, the command, or the first-party document). Nothing that describes this project's own system goes there: the code is the truth for that. A throwaway prototype is deleted, and what it showed is written here.
+Research notes: what was learned by investigation and cannot be read from this project's code (how an outside system actually behaves, an approach tried and dropped with the reason, measurements) goes to `<topic>.md` in the folder named under `## Research notes` in `specs/project.md`, when it is learned. Each finding has its date and its source (the version, the command, or the first-party document). Nothing that describes this project's own system goes there: the code is the truth for that. Only the distilled finding goes there, a few lines, never raw output or logs, and never a credential or an internal address. A throwaway prototype is deleted, and what it showed is written here.
 
 At the start, read the research notes on the topic and the backlog items that touch it. A research note is a lead, not a fact: it counts as `(recalled)`, and the one a decision rests on is checked again before the decision, the older the more so.
 

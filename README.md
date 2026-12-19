@@ -49,7 +49,7 @@ specs/
   <change>/spec.md, tasks.md
 ```
 
-Research notes (`specs/research/<topic>.md`) stay local like `specs/`: what was learned by investigation, each finding with its date and source.
+Research notes hold what was learned by investigation, each finding with its date and source. They stay local in `specs/research/` by default; a project of your own can keep them at a tracked path, set in `specs/project.md`.
 
 The backlog (`specs/backlog.md`) is local too: one line for each thing set aside, with why not now and when to look again.
 

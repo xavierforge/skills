@@ -49,7 +49,7 @@ specs/
   <change>/spec.md, tasks.md
 ```
 
-研究筆記 (`specs/research/<topic>.md`) 和 `specs/` 一樣只留在本機：調查得來的發現，每條附日期與來源。
+研究筆記記下調查得來的發現，每條附日期與來源。預設只留在本機的 `specs/research/`；自己的專案可以在 `specs/project.md` 改成進 Git 的路徑。
 
 Backlog (`specs/backlog.md`) 同樣只留在本機：每件擱置的事一行，寫明為何現在不做、何時再看。
 
