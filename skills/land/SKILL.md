@@ -20,7 +20,7 @@ If the update touched code, dependencies or configuration this change depends on
 
 Write each decision marked `(record)` in the spec to the project's decision record location, in its existing format and numbering, and commit it. If `specs/project.md` says `none`, create no folder: put the decision and its reason in the pull request description and say so in the final report.
 
-Check that each document listed in `specs/project.md` that describes a behaviour this change altered was updated; if one was not, update it and commit. These commits are prose only; if one has to touch code or tests, it goes back through `build` and `inspect`.
+Check that each document listed in `specs/project.md` that describes a behaviour this change altered was updated; if one was not, update it and commit. These commits are prose only; if one has to touch code or tests, it goes back through `build` and `inspect`. Have `inspect` review any edits made in this step before publishing.
 
 ## 3. The gate
 
