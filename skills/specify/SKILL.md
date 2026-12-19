@@ -11,7 +11,7 @@ A spec is where misunderstandings are cheap. This skill writes `specs/<change>/s
 ## Inputs
 
 - If `specs/<change>/spec.md` already exists as a draft from `design`, it holds the purpose, the decided choice and the key example. Build on it and do not ask again what was settled there.
-- Otherwise the input is the owner's request. If options still need weighing, suggest `design` and stop.
+- Otherwise the input is the owner's request. If options still need weighing, suggest `design` and stop. If the request is clear, open the change first as `<skill-base>/../adopt/references/start-change.md` says.
 - Read `specs/project.md` (conventions noted by `adopt`: how to run the project and its checks, where decision records go, which documents describe behaviour).
 - Facts the repository can answer go to `Explore` (the read-only lookup role). Facts that need a command or the web go to `too-te` (the role for fully specified mechanical work). The owner is asked only about choices.
 
@@ -58,11 +58,11 @@ Tell the owner to read everything above `## Detail` and nothing else.
 
 - Ask once, in one numbered batch: each Proposed decision and open question, with a recommended answer and its consequence. Ask again only if an answer opens a new decision.
 - Write the answers back. A Proposed decision the owner confirms moves to Agreed.
-- The same sitting settles how far the run may go, an explicit owner choice: finish locally, or push the branch and open a draft pull request. Agreement about behaviour never implies permission to publish.
+- The same sitting settles how far the run may go, an explicit owner choice: finish locally, or push the branch and open a draft pull request. Agreement about behaviour never implies permission to publish. If the change needs outside access at all, any limit on spending or that access is asked in the same batch.
 - On approval set `Status: approved <date>, run: local` or `run: draft pull request`.
 - If feasibility or a way to observe success is still unknown, do not ask for approval. Investigate first, or settle a fork only running can settle with a throwaway prototype, deleted afterwards.
 
 ## After approval
 
-- A wording-only edit needs nothing. An edit that changes an expected output or a decision reopens that row with the owner and tells whoever is building which rows changed.
-- The next step is `sequence`. Stop after asking: never plan or touch code in the same turn as the approval question.
+- A wording-only edit needs nothing. An edit that changes an expected output, a decision, a `What stays true` item or a binding Detail case sets `Status: draft` at once, before asking; work on the affected rows stops until the owner approves again, and whoever is building is told which rows changed.
+- When the owner approves and says to run it, the next step is `deliver`; otherwise `sequence`. Stop after asking: never plan or touch code in the same turn as the approval question.
