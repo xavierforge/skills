@@ -1,5 +1,5 @@
 interface:
   display_name: "Sequence"
-  short_description: "Break an approved spec into phases and tasks, with the one approval build runs on"
+  short_description: "Cut an approved spec into ordered, separately checkable tasks"
 policy:
   allow_implicit_invocation: false
