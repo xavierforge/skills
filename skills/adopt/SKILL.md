@@ -33,6 +33,8 @@ Dispatch `Explore` (the read-only lookup role) to find each item below from the 
 - `## Research notes`: where notes on what was learned by investigation are kept. Write the project's existing folder for such notes if it has one, else `specs/research/` (local). The owner changes this line to a tracked path in a project of their own where the notes should travel with the code; never choose a tracked path for them.
 - `## Instructions for agents`: the paths of existing agent instruction files, so later skills read them.
 
+Run the `## Real interface` steps once, start to stop, before writing them down as fact: what the project's files say and what it takes to get one answer often differ (a header the request needs, a variable that must be set). Write what worked.
+
 ## 3. Ask only about contradictions
 
 Ask the owner only where the project contradicts itself (two different gate commands that CI does not all require, two decision record folders; several commands that CI all requires are all the gate, so settle that from the CI configuration first) or where a command could not be confirmed to exist. Ask in one batch, each with a recommendation. An item the project simply does not have is written as `none`, not asked.
