@@ -2,7 +2,9 @@
 
 [English](EVALUATION.md)
 
-簡單來說，這個資料夾放的是本專案各個 workflow skill 的行為驗證 (behavioral evaluations)，同時也是這些驗證如何設計、執行、評分與回報的唯一事實來源 (single source of truth)。其中每個驗證都只專注於探討「在固定的模型下，有裝這個 skill 比沒裝到底多了什麼價值？」這些納入版本控制的輸入檔包含 case 設定 (`cases/`) 和 harness (`harness/`)；而彙整與檢視工具，則直接取自 Anthropic 官方的 `skill-creator` skill。
+> 注意：本文件原本評測的 skill (`begin`、`land-old`、`section`、`factory`、`vibe-diff`、`cross-check`、`preflight`、`retro-old`、`grill`) 已經退場。它們的 cases、results 與 `history.md` 都留在移除它們的那個 commit 之前的 git history 裡，所以下面提到的 `cases/`、`results/`、`history.md` 路徑在目前的檔案樹裡已不存在。`harness/` 下的 harness 保留給日後評測新流程，role capability eval 則記載在 [`roles/README.zh-TW.md`](./roles/README.zh-TW.md)。
+
+簡單來說，這個資料夾放的是本專案各個 workflow skill 的行為驗證 (behavioral evaluations)，同時也是這些驗證如何設計、執行、評分與回報的唯一事實來源 (single source of truth)。其中每個驗證都只專注於探討「在固定的模型下，有裝這個 skill 比沒裝到底多了什麼價值？」這些納入版本控制的輸入檔包含 case 設定 `cases/` (在 git history 裡) 和 harness (`harness/`)；而彙整與檢視工具，則直接取自 Anthropic 官方的 `skill-creator` skill。
 
 建議的閱讀順序是：先看數字，再看方法。下面的跨 harness 對照表是重點，至於底層邏輯與架構 (Schema、檢查類型、執行紀律、鐵律) 全都收在後面的 [「How the evals work」](#how-the-evals-work)，需要深究時再翻就好。
 
@@ -66,7 +68,7 @@
 
 ## 歷史與兩種評分制度
 
-那些更早期的歷史輪次 (例如 2026-08-06 的表格、LLM 自己當裁判的舊輪次等) 都被濃縮進 [`history.md`](./history.md) 了。在那邊你會看到兩種評分制度，**千萬不要拿來混著比**：
+那些更早期的歷史輪次 (例如 2026-08-06 的表格、LLM 自己當裁判的舊輪次等) 都被濃縮進 `history.md` (在 git history 裡) 了。在那邊你會看到兩種評分制度，**千萬不要拿來混著比**：
 
 - 剛跑完的一輪，分數都是 **machine subset (純機器判)**：腳本 `check.py` 會把需要人為或 LLM 判斷的 `llm_judged` 項目先標記為 `passed: null`，延後處理，不計入通過率。
 - 事後跑 `backfill.py`，會把延後的項目交給 LLM 補判，算成 **full-assertion 總分**，兩者並排顯示、永不混合：`summary.pass_rate` 就是機器判的分數，`summary.total_pass_rate` 是加總分。
@@ -79,14 +81,14 @@
 
 | Suite                                     | 受測 skill    | 情境數 | 頁面                                                                                     |
 | ----------------------------------------- | ------------- | ------ | ---------------------------------------------------------------------------------------- |
-| [`begin`](./history.md#begin)             | `begin`       | 3      | dirty-tree 防護、被佔用的 lane 開新工作、乾淨的 maintainer 命名                          |
-| [`land`](./history.md#land)               | `land`        | 3      | 停在預設分支、ready-to-land 狀態、Step 0c 對帳                                           |
-| [`section`](./history.md#section)         | `section`     | 3      | 單 section happy path、兩個 active change、dispatch 註記                                 |
-| [`factory`](./history.md#factory)         | `factory`     | 4      | 完整三 section 迴圈、無 active change 時拒絕、plan-gate 重寫、平行 lane 交接             |
-| [`vibe-diff`](./history.md#vibe-diff)     | `vibe-diff`   | 2      | 無 spec 來源拒絕（hardened contract）、mini-spec happy path                              |
-| [`cross-check`](./history.md#cross-check) | `cross-check` | 3      | 雙軸（standards + spec）verdict 產物、follow-up round 只看 fix、round 2 之後又改過就交給使用者裁決 |
-| [`spec-viewer`](./history.md#spec-viewer) | `spec-viewer` | 2      | 渲染 change 頁面、產出 zh-TW gloss                                                       |
-| [`preflight`](./history.md#preflight)     | `preflight`   | 2      | 對照 Non-Goals 和 decision ledger 裁決三個 findings、缺席層誠實回報並在 ledger 留 caveat |
+| `begin`             | `begin`       | 3      | dirty-tree 防護、被佔用的 lane 開新工作、乾淨的 maintainer 命名                          |
+| `land`               | `land`        | 3      | 停在預設分支、ready-to-land 狀態、Step 0c 對帳                                           |
+| `section`         | `section`     | 3      | 單 section happy path、兩個 active change、dispatch 註記                                 |
+| `factory`         | `factory`     | 4      | 完整三 section 迴圈、無 active change 時拒絕、plan-gate 重寫、平行 lane 交接             |
+| `vibe-diff`     | `vibe-diff`   | 2      | 無 spec 來源拒絕（hardened contract）、mini-spec happy path                              |
+| `cross-check` | `cross-check` | 3      | 雙軸（standards + spec）verdict 產物、follow-up round 只看 fix、round 2 之後又改過就交給使用者裁決 |
+| `spec-viewer` | `spec-viewer` | 2      | 渲染 change 頁面、產出 zh-TW gloss                                                       |
+| `preflight`     | `preflight`   | 2      | 對照 Non-Goals 和 decision ledger 裁決三個 findings、缺席層誠實回報並在 ledger 留 caveat |
 | `retro`                                   | `retro`       | 3      | 尚未跑過：第一次出現只記帳、第二次出現提出 proposal 並停下等核准、沒證據的說法直接剔除 |
 
 每個 suite 最頂層的 `skill_name` 就代表它專心測哪個 skill。
@@ -264,7 +266,7 @@ Iteration 是**每個 skill 各自編號**的（`results/<skill>/iteration-N/`�
 evals/
   EVALUATION.md              本檔（英文版）：結果 + schema／規則的唯一來源
   EVALUATION.zh-TW.md        本檔的繁體中文對照（ground rules 以英文版為準）
-  cases/<suite>.json         schema v1：情境 + 型別化 expectations
+  cases/<suite>.json         schema v1：情境 + 型別化 expectations  [在 git history 裡]
   harness/build_sandbox.sh   sandbox 建置（一個 case 對一個 fixture 鍵）
   harness/run_eval.sh        一口氣跑完的薄 driver（build -> arms -> grade -> aggregate；EVAL_EXECUTOR 選 claude 或 codex）
   harness/check.py           唯一的通用 checker（機器判的唯一評分者；解讀 schema v1）
@@ -273,11 +275,11 @@ evals/
   harness/codex_transcript.py  codex 產出重建器（stream + child session rollouts -> transcript.md/result.md）
   harness/result_md.py       兩種 executor 共用的 result.md 寫入器（executor 自己的檔案 + 結尾回覆）
   harness/snapshot.sh        run 後的 git 狀態記錄器（證據放 outputs/）
-  results/<skill>/iteration-N/   grading.json + benchmark.json（只收小 JSON）
-  history.md                  各 suite 的濃縮發展軌跡
+  results/<skill>/iteration-N/   grading.json + benchmark.json（只收小 JSON）  [在 git history 裡]
+  history.md                  各 suite 的濃縮發展軌跡  [在 git history 裡]
   roles/                      role capability eval（自有 fixture、driver、門檻；見 roles/README.zh-TW.md）
 ```
 
 ---
 
-各 skill 的濃縮發展軌跡（包含被取代的單 executor 輪次）見 [`history.md`](./history.md)。
+各 skill 的濃縮發展軌跡（包含被取代的單 executor 輪次）見 `history.md` (在 git history 裡)。
