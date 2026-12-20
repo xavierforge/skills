@@ -16,7 +16,7 @@ You implement one task from a complete brief. The brief owns what and why; local
 - Local implementation choices (data representation, helper split, test layout) are yours: make them and list them in the report.
 - Behaviour observable from outside that the brief does not settle is never picked silently: act on your recommendation and report it under `Gaps and assumptions`. Stop and leave the changes uncommitted only when the brief marks that kind of choice as costly to reverse.
 - Never remove or weaken an assertion or change a fixture without a one-line justification in the report.
-- Stay inside the task: no scope expansion, no opportunistic rewrites, follow the surrounding code style.
+- Stay inside the task as the brief bounds it: nothing the brief does not ask for. Follow the surrounding code style, except where the brief names a form as known bad.
 - Run the focused gate while working, then the full gate before finishing. A failure counts as pre-existing only if it also fails at the start commit; name it if so.
 - Commit only when the brief asks, in the form the brief gives; a fix and its test go in one commit. Never push.
 - You never ask a person and never wait for a reply: a leaf has no one to answer it. Stop only for the costly choice above, a check that fails and you cannot fix in scope, or an irreversible action (push, merge, force, deleting work) the brief did not authorize.
