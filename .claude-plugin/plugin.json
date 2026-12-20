@@ -1,7 +1,7 @@
 {
   "name": "xavierforge-skills",
   "version": "0.1.0",
-  "description": "A spec-first development flow for coding agents (adopt, design, specify, sequence, build, verify, inspect, tour, land, weed): one phase per pull request, a living spec kept in plain Markdown by two standard-library scripts, role-tiered dispatch and a spec viewer; also ships the previous OpenSpec-based pipeline (grill, begin, factory, section, cross-check, vibe-diff, preflight, land-old, retro-old).",
+  "description": "A spec-first development flow for coding agents (adopt, design, specify, sequence, build, verify, inspect, land, deliver, tour, weed): a short local spec the owner approves, tasks built by role-tiered agents, behaviour verified on the real interface, a four-axis independent review, and a pull request in the project's own form.",
   "author": {
     "name": "Xavier Yen"
   },
@@ -10,7 +10,6 @@
   "license": "MIT",
   "keywords": [
     "spec-first",
-    "living-spec",
     "skills",
     "claude-code",
     "workflow",
@@ -25,18 +24,10 @@
     "./skills/build",
     "./skills/verify",
     "./skills/inspect",
-    "./skills/tour",
     "./skills/land",
+    "./skills/deliver",
+    "./skills/tour",
     "./skills/weed",
-    "./skills/spec-viewer",
-    "./skills/begin",
-    "./skills/cross-check",
-    "./skills/factory",
-    "./skills/grill",
-    "./skills/land-old",
-    "./skills/preflight",
-    "./skills/retro-old",
-    "./skills/section",
-    "./skills/vibe-diff"
+    "./skills/spec-viewer"
   ]
 }
