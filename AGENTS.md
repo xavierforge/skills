@@ -8,7 +8,7 @@ When the user asks to set up this machine or a project, execute this section top
 
 Machine setup (once per machine):
 
-1. **Skills**: `npx skills add xavierforge/skills` if npx is available; otherwise the symlink loop (it covers every skill folder, the new flow and the previous pipeline alike; re-run it after a skill is added):
+1. **Skills**: `npx skills add xavierforge/skills` if npx is available; otherwise the symlink loop (it covers every skill folder; re-run it after a skill is added):
    `for s in skills/*/; do ln -sfn "$PWD/$s" ~/.claude/skills/"$(basename "$s")"; done`
 2. **Role roster, Claude Code**, four roles: `Explore`, `too-te`, `sai-hu`, `kiam-tsa` (symlink, so it follows this repo):
    `for f in agents/claude/*.md; do ln -sfn "$PWD/$f" ~/.claude/agents/"$(basename "$f")"; done`
@@ -19,11 +19,6 @@ Machine setup (once per machine):
 Project setup (per project):
 
 5. **Adopt**: run the `adopt` skill in the target project; it creates the local `specs/` folder, kept out of git, and notes the project's conventions, commits nothing, and no OpenSpec is needed.
-
-Previous pipeline only (a project that stays on the OpenSpec-based skills listed in the README):
-
-6. **OpenSpec**: initialize it in the target project per OpenSpec's own docs if `openspec/` does not exist there.
-7. **Rule template**: `cp openspec-rules/config.template.yaml <project>/openspec/config.yaml`. This turns on the tasks/design rules those skills expect (plan lint, verification evidence, the `decisions.md` ledger); see [`openspec-rules/README.md`](openspec-rules/README.md).
 
 Never edit installed copies; this repo is the source of truth.
 
@@ -59,5 +54,5 @@ When the owner asks to move a role (`too-te`, `sai-hu`, `kiam-tsa`) to another m
 
 ## Evals
 
-- `evals/` is a Claude Code-only measurement layer that calls the `claude` CLI directly. It does not move with the dual-harness wording, and its `--dangerously-skip-permissions` usage is a deliberate, sandboxed choice; leave it as is.
+- `evals/harness/` is the behavioural eval harness, kept for future evals of the flow; no cases or results are shipped now. It calls the `claude` CLI by default (`EVAL_EXECUTOR=codex` selects `codex exec`), it does not move with the dual-harness wording, and its `--dangerously-skip-permissions` usage is a deliberate, sandboxed choice; leave it as is.
 - `evals/roles/` (the role capability eval) is the exception that runs either executor, `claude` or `codex`, through one adapter function each; its rules are in `evals/roles/README.md`.
