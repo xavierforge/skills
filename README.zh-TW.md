@@ -91,20 +91,4 @@ Skill 派工時指定的是角色，不是模型名稱。每個角色的等級�
 - **乾淨的 script**：全部放在 `scripts/`，只用 python3 標準函式庫或純 bash，不依賴專案設定檔。
 - **兩種 harness**：每個 skill 附一份 `agents/openai.yaml` 給 Codex；frontmatter 的額外欄位只有 Claude Code 看得懂；`disable-model-invocation: true` 讓手動跑的 skill 不佔常駐清單。roster 在 Codex 那邊的落差列在 [`agents/README.md`](agents/README.md)。唯一刻意綁定模型的是 spec-viewer (能跑 script 的最便宜等級)。
 
-## 舊流程
-
-下面這些 skill 來自之前以 OpenSpec 為基礎的流程。它們仍然裝著、也能用，但已經不是推薦的路線。標示需要的地方要裝 [OpenSpec](https://github.com/Fission-AI/OpenSpec)，再加上 [`openspec-rules/`](openspec-rules/) 的規則範本；找不到 spec 資料夾時，大多會退回使用逐字存在 `.review/<branch-slug>/mini-spec.md` 的 mini-spec。
-
-| Skill | 做什麼 | OpenSpec |
-| --- | --- | --- |
-| [`grill`](skills/grill/) | 把 change 問到定案；最後產出一份由 `begin` 存成 spec 的 brief | 不需要 |
-| [`begin`](skills/begin/) | 同步預設分支，開一條乾淨的 feature branch | 不需要 |
-| [`factory`](skills/factory/) | 推進進行中的 change，每輪一個 section，每輪一個全新 subagent | 必要 |
-| [`section`](skills/section/) | 執行 `tasks.md` 的單一編號 section，逐 task TDD，一個 commit | 必要 |
-| [`cross-check`](skills/cross-check/) | 對 diff 做 standards 與 spec 審查；留下 verdict | 可選 |
-| [`vibe-diff`](skills/vibe-diff/) | 對照 change 意圖來讀的 self-contained diff review 頁面 | 可選 |
-| [`preflight`](skills/preflight/) | 開 PR 前的閘門：對帳、跑各審查層、裁決 findings | 可選 |
-| [`land-old`](skills/land-old/) | 品質閘門、對抗式審查、整理 commit、寫 PR body | 可選 |
-| [`retro-old`](skills/retro-old/) | lessons ledger；同類錯誤重複出現時，經核准後變成 script、check 或 test | 可選 |
-
-`spec-viewer` 照舊可以渲染單一個 OpenSpec change。[`evals/EVALUATION.md`](evals/EVALUATION.md) 的行為評測只涵蓋這些舊 skill，新流程還沒有 eval。評測 harness 在用完即丟的沙盒 checkout 裡用 `--dangerously-skip-permissions`，好讓整批無人值守跑完，平常工作不建議這樣用。
+`spec-viewer` 把一個 OpenSpec change 渲染成一頁，不屬於這個流程。流程本身還沒有行為評測 (behavioural evals)；[`evals/roles/`](evals/roles/) 測的是各個 role。

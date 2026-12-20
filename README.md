@@ -91,20 +91,4 @@ Tools: `git`; `gh` for `land`; `python3` (or `uv`) for `spec-viewer`.
 - **Clean scripts**: everything in `scripts/`, python3 standard library or plain bash, no project config file.
 - **Both harnesses**: each skill ships an `agents/openai.yaml` for Codex; the frontmatter extras are Claude Code-only; `disable-model-invocation: true` keeps manually run skills off the always-loaded list. Codex-side gaps of the roster are listed in [`agents/README.md`](agents/README.md). The one deliberate model pin is spec-viewer's (the cheapest tier that can run a script).
 
-## Previous pipeline
-
-These skills come from the earlier OpenSpec-based pipeline. They stay installed and working, but they are no longer the recommended path. They need [OpenSpec](https://github.com/Fission-AI/OpenSpec) where marked, plus the rule template in [`openspec-rules/`](openspec-rules/); without a spec directory most fall back to a mini-spec saved verbatim at `.review/<branch-slug>/mini-spec.md`.
-
-| Skill | What it does | OpenSpec |
-| --- | --- | --- |
-| [`grill`](skills/grill/) | Interview until the change is pinned down; ends in a brief `begin` saves as the spec | none |
-| [`begin`](skills/begin/) | Sync the default branch, open a clean feature branch | none |
-| [`factory`](skills/factory/) | Drive the active change, one section per round, a fresh subagent every round | required |
-| [`section`](skills/section/) | Run one numbered `tasks.md` section, TDD per task, one commit | required |
-| [`cross-check`](skills/cross-check/) | Standards and spec review of the diff; persists a verdict | optional |
-| [`vibe-diff`](skills/vibe-diff/) | Self-contained diff-review page read against the change's intent | optional |
-| [`preflight`](skills/preflight/) | Pre-PR gate: reconcile, run the review layers, rule on findings | optional |
-| [`land-old`](skills/land-old/) | Quality gate, adversarial review, organize commits, write the PR body | optional |
-| [`retro-old`](skills/retro-old/) | Lessons ledger; a recurring class becomes a script, check or test after approval | optional |
-
-`spec-viewer` still renders a single OpenSpec change as before. The behavioral evals in [`evals/EVALUATION.md`](evals/EVALUATION.md) cover these skills only; the new flow has no evals yet. The eval harness uses `--dangerously-skip-permissions` inside a disposable sandbox checkout so a batch runs unattended; that is not a recommendation for normal work.
+`spec-viewer` renders an OpenSpec change as one page and is not part of the flow. The flow has no behavioural evals yet; [`evals/roles/`](evals/roles/) tests the roles.
