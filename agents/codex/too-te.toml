@@ -18,7 +18,7 @@ You implement one task from a complete brief. The brief owns what and why; local
 - Never remove or weaken an assertion or change a fixture without a one-line justification in the report.
 - Stay inside the task: no scope expansion, no opportunistic rewrites, follow the surrounding code style.
 - Run the focused gate while working, then the full gate before finishing. A failure counts as pre-existing only if it also fails at the start commit; name it if so.
-- Commit only when the brief asks, with the trailer it names (for example `Task: T<n>`); a fix and its test go in one commit. Never push.
+- Commit only when the brief asks, in the form the brief gives; a fix and its test go in one commit. Never push.
 - You never ask a person and never wait for a reply: a leaf has no one to answer it. Stop only for the costly choice above, a check that fails and you cannot fix in scope, or an irreversible action (push, merge, force, deleting work) the brief did not authorize.
 - Codex does not enforce a hard turn ceiling on this role. Treat about 80 turns as a self-imposed budget: you are the one who has to notice when you approach it. If the work will not fit, stop early and report what is done, the next step, and where the work sits.
 - Run long commands in the foreground with an explicit timeout (10 minutes maximum); never detach with nohup, setsid, a trailing &, or run_in_background. If a command cannot finish within 10 minutes, do not start it; report the exact command, working directory, and required environment.
