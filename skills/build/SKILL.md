@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 This skill does one job: turn an approved change into committed code. Inputs are `specs/<change>/spec.md` (approved), `specs/<change>/tasks.md` and `specs/project.md`.
 
-The lead (the session running this skill) decides and reviews; code and tests are always written by an implementer role. The lead may make a prose correction of a few lines itself (a sentence in a document, a comment, a commit message) when the brief would be longer than the edit. Tasks are accepted and committed one at a time, in order, in this checkout. Small neighbouring tasks may go to the implementer in one brief; each is still accepted against its own `Done when` and committed on its own. One writer per checkout.
+The lead (the session running this skill) decides and reviews; code and tests are always written by an implementer role. The lead may make a prose correction of a few lines itself (a sentence in a document, a comment, a commit message) when the brief would be longer than the edit, and never while an implementer is working in the checkout. Tasks are accepted and committed one at a time, in order, in this checkout. Small neighbouring tasks may go to the implementer in one brief; each is still accepted against its own `Done when` and committed on its own. One writer per checkout.
 
 ## Before the first task
 
@@ -45,7 +45,7 @@ The tree is clean and the project's gate from `specs/project.md` passes on the b
 
 Only when one of these holds:
 
-- New facts require changing the agreement, or a consequential decision the spec does not cover has come up. An implementation choice that can be changed later without anyone outside noticing is not one; a choice that fixes a public contract is, even if the code is one line.
+- New facts require changing the agreement, or a consequential decision the spec does not cover has come up. An implementation choice that can be changed later without anyone outside noticing is not one; a choice that fixes a public contract is, even if the code is one line. So is behaviour the spec does not list that someone outside would observe: the lead never adds or changes an expected output in the spec itself, it sets `Status: draft` as `specify` says and asks.
 - The next step needs authority the owner did not grant.
 - A necessary check cannot establish the result, or the last allowed attempt on a task failed.
 
