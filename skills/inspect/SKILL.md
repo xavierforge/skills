@@ -57,9 +57,9 @@ A finding about code that changed after the reviewed commit is checked against t
 
 A confirmed `Required` becomes a new task in `tasks.md`, written in the task format of `sequence` with its own `Done when` and `Check` (`State: pending`, the scenario under `Notes`), and goes back to `build`. A worry with no spec row behind it and no reproduced wrong result is not sent for repair: such repairs break what works.
 
-Fix the `Recommended` findings, smells included, that are cheap and clearly right, as tasks too. A task that came from a `Recommended` finding and fails is undone and listed, never retried on the stronger role and never a reason to stop. List the rest in the final report, and the owner says which go to `specs/backlog.md`, so the owner sees the shape of the code they are accepting.
+Fix the `Recommended` findings, smells included, that are cheap and clearly right, as tasks too, in the same round as the `Required` repairs so the one review covers both. A task that came from a `Recommended` finding and fails is undone and listed, never retried on the stronger role and never a reason to stop. List the rest in the final report, and the owner says which go to `specs/backlog.md`, so the owner sees the shape of the code they are accepting.
 
-After repairs, fresh reviewers read the repair diff only, against the same spec, and only the axes the repair could affect review it, and `verify` reruns the rows the repair could affect. One repair round is reviewed; if a confirmed `Required` remains after it, stop and report instead of starting another.
+After repairs, fresh reviewers read the repair diff only, against the same spec, and only the axes the repair could affect review it, and `verify` reruns the rows the repair could affect. One repair round is reviewed; if a confirmed `Required` remains after it, stop and report instead of starting another. A `Recommended` finding from the repair review is fixed only when it is a few lines and clearly right; it gets no review of its own, and the final report names it as not independently reviewed. The rest are listed.
 
 If a finding shows the spec is wrong or silent on something only the owner can decide, stop and return one question with the evidence and a recommendation.
 
