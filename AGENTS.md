@@ -54,5 +54,6 @@ When the owner asks to move a role (`too-te`, `sai-hu`, `kiam-tsa`) to another m
 
 ## Evals
 
+- `evals/check_repo.sh` checks the rules above that a program can decide (dashes, model names in skill files, personal paths, a descriptor per skill, mirror pairs). Run it before committing; it calls no model.
 - `evals/harness/` is the behavioural eval harness, kept for future evals of the flow; no cases or results are shipped now. It calls the `claude` CLI by default (`EVAL_EXECUTOR=codex` selects `codex exec`), it does not move with the dual-harness wording, and its `--dangerously-skip-permissions` usage is a deliberate, sandboxed choice; leave it as is.
 - `evals/roles/` (the role capability eval) is the exception that runs either executor, `claude` or `codex`, through one adapter function each; its rules are in `evals/roles/README.md`.
