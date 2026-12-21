@@ -67,6 +67,7 @@ Tell the owner to read everything above `## Detail` and nothing else.
 - A number the owner will see (commits, files, requests, cost) comes with one clause on why it is that size.
 - Write the answers back. A Proposed decision the owner confirms moves to Agreed.
 - The same sitting settles how far the run may go, an explicit owner choice: finish locally, or push the branch and open a draft pull request. Agreement about behaviour never implies permission to publish. If the change needs outside access at all, any limit on spending or that access is asked in the same batch.
+- Anything a `How to see it` needs that the agent cannot obtain itself (a credential, paid access, an account, a device, a step only a person can take) is listed in the same batch: which row needs it, and how the owner supplies it before the run starts, in the way `specs/project.md` notes for the project. A row whose check cannot run without it says so now, not after the build.
 - On approval set `Status: approved <date>, run: local` or `run: draft pull request`.
 - If feasibility or a way to observe success is still unknown, do not ask for approval. Investigate first, or settle a fork only running can settle with a throwaway prototype, deleted afterwards.
 
