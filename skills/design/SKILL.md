@@ -20,8 +20,8 @@ At the start, mid-research, after a free discussion, or after a decision when ne
 ## Principles
 
 - **Never ask what can be looked up.** Repository facts go to `Explore` (the read-only lookup role). Commands, the web or a pinned library go to `too-te` (the role for fully specified mechanical work).
-- **Label what carries weight.** A consequential claim is `(recalled)` or `(checked)`; look it up at once when it could change the choice. A recalled claim found wrong is corrected aloud.
-- **Ask the owner only about choices**, one at a time. Say what each option does in practice, give your recommendation, and never word it so that a plain yes is the easy answer.
+- **Label what carries weight.** A consequential claim carries one of four labels: `(checked)` when you opened or ran it yourself in this session, with where; `(recalled)`; `(relayed)` for another agent's report whose evidence you have not opened; `(predicted)` for anything about behaviour after the change, which no reading can check. Label each claim on its own, never a whole section or table. When a claim could change the choice, look it up, open the evidence or run it before relying on it. A claim found wrong is corrected aloud.
+- **Ask the owner only about choices**, one at a time. Say what each option does in practice, give your recommendation, and never word it so that a plain yes is the easy answer. Before a recommendation, give in one line the strongest reason against it and your answer to it; with no answer, do not recommend yet.
 - **Code shows what is, not what must be.** Where a binding outside contract (a protocol, a published format, a vendor interface) says otherwise, the contract still binds.
 - **Delegation is an answer.** Where the owner has no view, decide and write `decided on the owner's behalf`, unless the choice is hard to reverse: then show its consequence through the example and ask.
 
@@ -37,11 +37,13 @@ If other changes are in progress (other worktrees or unmerged branches with a sp
 
 ## Step 3. Compare approaches on checked facts
 
-Set out the approaches, each by what it would do to the Step 2 example. If one fork can only be settled by running something, build a throwaway prototype, answer the fork, delete it; never for what a lookup can answer.
+Set out the approaches, each by what it would do to the Step 2 example. What an approach would do is `(predicted)` until something ran.
+
+A recommendation that rests on what the code does today has that example run once through the real interface first (a `too-te` run, following the instance rules of `verify`). One that rests on behaviour that does not exist yet, or a fork only running can settle, gets a throwaway prototype: answer the fork, delete it. Neither is for what a lookup can answer. Where running is not worth its cost, say the claim is predicted and what would confirm it.
 
 ## Step 4. One blind spot pass
 
-When the discussion has converged, dispatch one fresh agent that took no part in it. Give it paths only and ask what the owner has probably not considered and could change the design: at most five findings, each with a concrete example, recalled or checked. None is a valid result. Sort each: overturns the direction (discuss now), changes behaviour (a row or a decision in the draft), implementation only (decide it, `decided on the owner's behalf`), not now (one line in `specs/backlog.md`: what, why not now, when to look again).
+When the discussion has converged, dispatch one fresh `kiam-tsa` (the independent verifier role) that took no part in it. Give it paths only, plus the proposed direction in two or three neutral sentences when no draft exists yet, and ask what the owner has probably not considered and could change the design: at most five findings, each with a concrete example, recalled or checked. None is a valid result. Its findings are `(relayed)` until you open their evidence; open it for any that changes the direction or a behaviour. Sort each: overturns the direction (discuss now), changes behaviour (a row or a decision in the draft), implementation only (decide it, `decided on the owner's behalf`), not now (one line in `specs/backlog.md`: what, why not now, when to look again).
 
 ## Step 5. Settle through one key example
 
@@ -68,7 +70,7 @@ At the start, read the research notes on the topic and the backlog items that to
 
 Open the change (branch and folder) as `<skill-base>/../adopt/references/start-change.md` says. If `specs/project.md` is missing, say to run `adopt` first.
 
-Glossary: the file named under `## Glossary` in `specs/project.md` holds the project's own domain words, one term each with a one sentence meaning and the words to avoid for it, and no implementation detail (it is not a spec and not a place for decisions). Write a term into it the moment its meaning is settled, not at the end; create the file with the first term.
+Glossary: the file named under `## Glossary` in `specs/project.md` holds the project's own domain words, one term each with a one sentence meaning and the words to avoid for it, and no implementation detail (it is not a spec and not a place for decisions). Write a term into it when the owner has decided, together with the draft and on the change's branch, not while its meaning is still moving; until then use one working word for it and say it is not settled. Create the file with the first term.
 
 When the owner uses a word against its glossary meaning, or two words for one thing, say so at once and ask which holds. Use glossary terms in everything written.
 
