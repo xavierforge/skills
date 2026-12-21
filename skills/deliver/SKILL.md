@@ -23,7 +23,7 @@ The lead (the session running this playbook) reads each skill's own text when it
 4. `inspect`
 5. `land`
 
-Where a skill ends by naming the next step, continue with it instead of stopping. Verification and review are dispatched into fresh contexts as those skills say, never done by the lead from memory.
+Where a skill ends by naming the next step, continue with it instead of stopping. Verification and review are dispatched into fresh contexts as those skills say, never done by the lead from memory. Neither changes the tree, so `verify` and `inspect` may be dispatched together on the same commit, and after repairs the rerun of `verify` may run beside the repair review; their findings are still acted on as each skill says.
 
 An argument naming a stage (`local`, `integration` or `production`) is passed on to `inspect`; without one `inspect` reads it from `specs/project.md`.
 
@@ -37,7 +37,7 @@ Do not ask for confirmation between steps, and do not report progress in a way t
 
 ## Interruption
 
-There is no state beyond `tasks.md` and git. A new session starts this playbook again. Restarting keeps repair tasks and the attempt history in `tasks.md`; it never rewrites the task list.  finished steps show in the task list and the branch, `build` resumes by its own rule, and verification is rerun because its results were not stored.
+There is no state beyond `tasks.md` and git. A new session starts this playbook again. Restarting keeps repair tasks and the attempt history in `tasks.md`; it never rewrites the task list. Finished steps show in the task list and the branch, `build` resumes by its own rule, and verification is rerun because its results were not stored.
 
 ## The end
 
