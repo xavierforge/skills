@@ -11,7 +11,7 @@ A spec is where misunderstandings are cheap. This skill writes `specs/<change>/s
 ## Inputs
 
 - If `specs/<change>/spec.md` already exists as a draft, build on it (one from `design` holds the purpose, the decided choice and the key example) and do not ask again what was settled there.
-- Otherwise the input is the owner's request. If options still need weighing, suggest `design` and stop. If the request is clear, open the change first as `<skill-base>/../adopt/references/start-change.md` says.
+- Otherwise the input is the owner's request. If options still need weighing, suggest `design` and stop; a recorded decision on what to build does not settle how far to take it or whether it is worth it, and when that is open it is weighing. If the request is clear, open the change first as `<skill-base>/../adopt/references/start-change.md` says.
 - Read the glossary named in `specs/project.md` and use its terms; a term whose meaning this spec settles is written there when the owner approves, on the change's branch.
 - Read the research notes on the topic (the folder named under `## Research notes` in `specs/project.md`); what a run of existing behaviour shows about an outside system is also noted there.
 - Read `specs/project.md` (conventions noted by `adopt`: how to run the project and its checks, where decision records go, which documents describe behaviour).
@@ -62,7 +62,8 @@ Before asking the owner, dispatch one fresh `kiam-tsa` (the independent verifier
 Tell the owner to read everything above `## Detail` and nothing else.
 
 - Ask once, in one numbered batch: each Proposed decision and open question. Ask again only if an answer opens a new decision.
-- Each item must be answerable without opening the spec or the code. Write it as: the situation in everyday words (who does what, with one concrete example), what happens under the recommended answer, what happens under the alternative, and which one is recommended and why in one clause. Describe both outcomes as something the owner or a user would observe, not as a code change.
+- When the items turn on how far the change should go or whether it is worth doing, not on what the expected outputs are, ask that one question alone first. If a recommendation reverses under the owner's follow-up question, do not issue the batch again: say the choice is not settled and that the weighing belongs in `design`.
+- Each item must be answerable without opening the spec or the code. Write it as: the situation in everyday words (who does what, with one concrete example), what happens under the recommended answer, what happens under the alternative, and which one is recommended and why in one clause. Describe both outcomes as something the owner or a user would observe, not as a code change. When the change alters nothing anyone outside would observe (a refactor), describe instead what goes wrong for the next person who changes that code under each answer, and how large the change is.
 - Use the owner's words. A term that is not in the glossary, or that was coined during this change, gets a clause of explanation the first time it appears in the batch; an identifier from the code never stands in for a description. Do not point at a row or section by number without restating it.
 - A number the owner will see (commits, files, requests, cost) comes with one clause on why it is that size.
 - Write the answers back. A Proposed decision the owner confirms moves to Agreed.
@@ -75,4 +76,4 @@ Tell the owner to read everything above `## Detail` and nothing else.
 
 - A wording-only edit needs nothing. An edit that changes an expected output, a decision, a `What stays true` item or a binding Detail case sets `Status: draft` at once, before asking; work on the affected rows stops until the owner approves again, and whoever is building is told which rows changed.
 - After approval the owner is asked again only when the agreement must change. Something noticed afterwards is checked first against the spec and the code: if no expected output, decision or `What stays true` item changes, it goes to Detail as an observation and the owner is not asked.
-- Stop after asking, and stop again after approval: never plan or touch code in the same turn. The `run:` value records how far a run may go, not that one has started. The owner starts it by invoking `deliver` (the whole run) or `sequence` (step by step); say that in one line.
+- Stop after asking, and stop again after approval: never plan or touch code in the same turn. The `run:` value records how far a run may go, not that one has started. The owner starts it by invoking `deliver` (the whole run) or `sequence` (step by step). Say in one line that the spec is approved, that nothing more is needed from the owner in this session, and which of the two to invoke in a new session.
