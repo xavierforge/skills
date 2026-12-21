@@ -21,7 +21,7 @@ The independent verifier below owns the instance from launch to teardown; the le
 - Use only the safe test data named in `specs/project.md`.
 - Never print a secret value, and redact it in anything shown.
 - An unavailable or wrong instance cannot establish success, and neither can a mock: never fall back to one.
-- Use a port and a data directory that cannot collide with anything the owner is running. Stop the instance afterwards by the process handle recorded at start, never by name.
+- Use a port and a data directory that cannot collide with anything the owner is running. Stop the instance afterwards by the process handle recorded at start, never by name, then remove what the run created (worktrees, copies, build output, data directories); the report names anything left behind.
 - Run commands in the foreground with explicit timeouts. No background wait, no bare sleep loop.
 
 ## The independent verifier
