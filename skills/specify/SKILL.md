@@ -61,7 +61,10 @@ Before asking the owner, dispatch one fresh `kiam-tsa` (the independent verifier
 
 Tell the owner to read everything above `## Detail` and nothing else.
 
-- Ask once, in one numbered batch: each Proposed decision and open question, with a recommended answer and its consequence. Ask again only if an answer opens a new decision.
+- Ask once, in one numbered batch: each Proposed decision and open question. Ask again only if an answer opens a new decision.
+- Each item must be answerable without opening the spec or the code. Write it as: the situation in everyday words (who does what, with one concrete example), what happens under the recommended answer, what happens under the alternative, and which one is recommended and why in one clause. Describe both outcomes as something the owner or a user would observe, not as a code change.
+- Use the owner's words. A term that is not in the glossary, or that was coined during this change, gets a clause of explanation the first time it appears in the batch; an identifier from the code never stands in for a description. Do not point at a row or section by number without restating it.
+- A number the owner will see (commits, files, requests, cost) comes with one clause on why it is that size.
 - Write the answers back. A Proposed decision the owner confirms moves to Agreed.
 - The same sitting settles how far the run may go, an explicit owner choice: finish locally, or push the branch and open a draft pull request. Agreement about behaviour never implies permission to publish. If the change needs outside access at all, any limit on spending or that access is asked in the same batch.
 - On approval set `Status: approved <date>, run: local` or `run: draft pull request`.
@@ -70,4 +73,5 @@ Tell the owner to read everything above `## Detail` and nothing else.
 ## After approval
 
 - A wording-only edit needs nothing. An edit that changes an expected output, a decision, a `What stays true` item or a binding Detail case sets `Status: draft` at once, before asking; work on the affected rows stops until the owner approves again, and whoever is building is told which rows changed.
+- After approval the owner is asked again only when the agreement must change. Something noticed afterwards is checked first against the spec and the code: if no expected output, decision or `What stays true` item changes, it goes to Detail as an observation and the owner is not asked.
 - When the owner approves and says to run it, the next step is `deliver`; otherwise `sequence`. Stop after asking: never plan or touch code in the same turn as the approval question.
