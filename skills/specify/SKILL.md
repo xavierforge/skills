@@ -51,7 +51,7 @@ For any probe or prototype that runs the project, here or above, follow the inst
 
 Before asking the owner, dispatch one fresh `kiam-tsa` (the independent verifier role) that took no part in the discussion.
 
-- Give it paths only: the discussion record if any, the code areas touched, and the spec. Tell it to read the Detail and the code FIRST and reconstruct the important decisions before reading the top sections.
+- Give it paths only: the discussion record if any, the code areas touched, and the spec. Tell it to read the Detail and the code first, and to reconstruct the important decisions before reading the top sections.
 - It reports what the top sections omit or soften compared with that reconstruction, boundary inputs a core behaviour does not settle, conflicts with existing behaviour or project rules, every example number recomputed independently, and whether each "How to see it" would distinguish success from failure.
 - Fix plain errors. A needed choice becomes a Proposed decision or a question.
 - Under `## Independent challenge` write the objections still open and the most consequential counterexample it tried, each linking to the Detail line it concerns.
