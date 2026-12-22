@@ -29,12 +29,14 @@ flowchart LR
 | [`adopt`](skills/adopt/) | Once per project, notes its conventions | `specs/project.md` |
 | [`design`](skills/design/) | Settles a direction by example | draft `spec.md` |
 | [`specify`](skills/specify/) | Completes the spec, has it challenged, gets approval | `specs/<change>/spec.md` |
+| [`quiz`](skills/quiz/) | On request, asks you to predict a few cases to see where you differ from the spec | nothing stored |
 | [`sequence`](skills/sequence/) | Cuts the spec into checkable tasks | `specs/<change>/tasks.md` |
 | [`build`](skills/build/) | Implements task by task, commits each accepted task | code and tests |
 | [`verify`](skills/verify/) | Shows each core behaviour on the real interface | nothing stored |
 | [`inspect`](skills/inspect/) | Independent code review | nothing stored |
 | [`land`](skills/land/) | Updates from the default branch, writes the pull request, never merges | the pull request |
 | [`deliver`](skills/deliver/) | Runs `sequence` through `land` after approval | a draft pull request |
+| [`preflight`](skills/preflight/) | Writes a one page reading guide with your checks before the merge | `specs/<change>/preflight.html` |
 | [`tour`](skills/tour/) | On request, walks you through code | nothing stored |
 | [`weed`](skills/weed/) | Finds mistakes that keep recurring, stops each by structure | proposals |
 

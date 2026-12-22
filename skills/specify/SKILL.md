@@ -59,7 +59,7 @@ Before asking the owner, dispatch one fresh `kiam-tsa` (the independent verifier
 
 ## Approval gate
 
-Tell the owner to read everything above `## Detail` and nothing else.
+Tell the owner to read everything above `## Detail` and nothing else, and that `quiz` is there if they want to check their reading first.
 
 - Ask once, in one numbered batch: each Proposed decision and open question. Ask again only if an answer opens a new decision. End the batch with one line saying that the answers plus the owner's word of approval, in the same reply, settle it. If only some items are answered, ask again only those.
 - When the items turn on how far the change should go or whether it is worth doing, not on what the expected outputs are, ask that one question alone first. If a recommendation reverses under the owner's follow-up question, do not issue the batch again: say the choice is not settled and that the weighing belongs in `design`.

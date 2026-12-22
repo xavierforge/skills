@@ -29,12 +29,14 @@ flowchart LR
 | [`adopt`](skills/adopt/) | 每個專案一次，記下它的慣例 | `specs/project.md` |
 | [`design`](skills/design/) | 用範例收斂出一個方向 | `spec.md` 草稿 |
 | [`specify`](skills/specify/) | 補完 spec、交給人挑戰、取得核准 | `specs/<change>/spec.md` |
+| [`quiz`](skills/quiz/) | 需要時請你預測幾個情境的結果，找出你跟 spec 想的不一樣的地方 | 不保存結果 |
 | [`sequence`](skills/sequence/) | 把 spec 切成可以逐一檢查的 task | `specs/<change>/tasks.md` |
 | [`build`](skills/build/) | 逐個 task 實作，每個通過的 task 各一個 commit | 程式碼與測試 |
 | [`verify`](skills/verify/) | 在真實介面上展示每個核心行為 | 不保存結果 |
 | [`inspect`](skills/inspect/) | 獨立的 code review | 不保存結果 |
 | [`land`](skills/land/) | 從預設分支更新、寫 pull request，絕不 merge | pull request |
 | [`deliver`](skills/deliver/) | 核准後跑完 `sequence` 到 `land` | draft pull request |
+| [`preflight`](skills/preflight/) | 寫一頁導讀，附上 merge 前只有你能做的檢查 | `specs/<change>/preflight.html` |
 | [`tour`](skills/tour/) | 需要時帶你走過程式碼 | 不保存結果 |
 | [`weed`](skills/weed/) | 找出一再重複的錯誤，用結構讓每一種都寫不出來 | 提案 |
 

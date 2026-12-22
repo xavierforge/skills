@@ -20,12 +20,14 @@
     "./skills/adopt",
     "./skills/design",
     "./skills/specify",
+    "./skills/quiz",
     "./skills/sequence",
     "./skills/build",
     "./skills/verify",
     "./skills/inspect",
     "./skills/land",
     "./skills/deliver",
+    "./skills/preflight",
     "./skills/tour",
     "./skills/weed"
   ]
