@@ -61,7 +61,7 @@ Before asking the owner, dispatch one fresh `kiam-tsa` (the independent verifier
 
 Tell the owner to read everything above `## Detail` and nothing else.
 
-- Ask once, in one numbered batch: each Proposed decision and open question. Ask again only if an answer opens a new decision.
+- Ask once, in one numbered batch: each Proposed decision and open question. Ask again only if an answer opens a new decision. End the batch with one line saying that the answers plus the owner's word of approval, in the same reply, settle it. If only some items are answered, ask again only those.
 - When the items turn on how far the change should go or whether it is worth doing, not on what the expected outputs are, ask that one question alone first. If a recommendation reverses under the owner's follow-up question, do not issue the batch again: say the choice is not settled and that the weighing belongs in `design`.
 - Each item must be answerable without opening the spec or the code. Write it as: the situation in everyday words (who does what, with one concrete example), what happens under the recommended answer, what happens under the alternative, and which one is recommended and why in one clause. Describe both outcomes as something the owner or a user would observe, not as a code change. When the change alters nothing anyone outside would observe (a refactor), describe instead what goes wrong for the next person who changes that code under each answer, and how large the change is.
 - Use the owner's words. A term that is not in the glossary, or that was coined during this change, gets a clause of explanation the first time it appears in the batch; an identifier from the code never stands in for a description. Do not point at a row or section by number without restating it.
@@ -69,7 +69,7 @@ Tell the owner to read everything above `## Detail` and nothing else.
 - Write the answers back. A Proposed decision the owner confirms moves to Agreed.
 - The same sitting settles how far the run may go, an explicit owner choice: finish locally, or push the branch and open a draft pull request. Agreement about behaviour never implies permission to publish. If the change needs outside access at all, any limit on spending or that access is asked in the same batch.
 - Anything a `How to see it` needs that the agent cannot obtain itself (a credential, paid access, an account, a device, a step only a person can take) is listed in the same batch: which row needs it, and how the owner supplies it before the run starts, in the way `specs/project.md` notes for the project. A row whose check cannot run without it says so now, not after the build.
-- On approval set `Status: approved <date>, run: local` or `run: draft pull request`.
+- Approval is the owner's explicit word, never inferred from the answers alone. When every item is answered without it, write the answers back and ask for it in one line, without listing the items again. Then set `Status: approved <date>, run: local` or `run: draft pull request`.
 - If feasibility or a way to observe success is still unknown, do not ask for approval. Investigate first, or settle a fork only running can settle with a throwaway prototype, deleted afterwards.
 
 ## After approval
