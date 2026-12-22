@@ -9,7 +9,7 @@ The owner goes deep here so the rest can be handed off. The decision rests on on
 
 ## Any time, any number of times
 
-At the start, mid-research, after a free discussion, or after a decision when new evidence arrives: each call first works out where the discussion stands, from this conversation and the draft spec if one exists, and continues there. What is settled is never asked again; new evidence reopens only what it touches.
+At the start, mid-research, after a free discussion, or after a decision when new evidence arrives: each call first works out where the discussion stands, from this conversation and the draft spec if one exists, and continues there. What is settled is never asked again; new evidence reopens only what it touches. When the direction itself changes, Steps 2 to 4 apply again to the new direction before the draft is written or rewritten: a new example walked and run, then a blind spot pass on the new direction.
 
 ## When it does not run, or stops short
 
