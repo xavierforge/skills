@@ -27,7 +27,6 @@
     "./skills/land",
     "./skills/deliver",
     "./skills/tour",
-    "./skills/weed",
-    "./skills/spec-viewer"
+    "./skills/weed"
   ]
 }

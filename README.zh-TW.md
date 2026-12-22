@@ -37,7 +37,6 @@ flowchart LR
 | [`deliver`](skills/deliver/) | 核准後跑完 `sequence` 到 `land` | draft pull request |
 | [`tour`](skills/tour/) | 需要時帶你走過程式碼 | 不保存結果 |
 | [`weed`](skills/weed/) | 找出一再重複的錯誤，用結構讓每一種都寫不出來 | 提案 |
-| [`spec-viewer`](skills/spec-viewer/) | 把一個 OpenSpec change 渲染成一頁 HTML | `review.html` |
 
 ## 檔案放在專案的哪裡
 
@@ -83,12 +82,12 @@ Skill 派工時指定的是角色，不是模型名稱。每個角色的等級�
 2. **角色**：照 [`agents/README.md`](agents/README.md)。
 3. **專案**：在目標專案跑 `adopt` (它不 commit 任何東西)，再用 `design` 或 `specify` 開始一個 change。
 
-需要的工具：`git`；`land` 要用 `gh`；`spec-viewer` 需要 `python3` (或 `uv`)。
+需要的工具：`git`；`land` 要用 `gh`。
 
 ## 慣例
 
 - **不寫死安裝路徑**：skill 內文用 `<skill-base>/scripts/...` 抓自己的檔案；鄰居的檔案走 sibling 路徑 (`<skill-base>/../adopt/references/...`)，skill 之間從不互相 symlink。
 - **乾淨的 script**：全部放在 `scripts/`，只用 python3 標準函式庫或純 bash，不依賴專案設定檔。
-- **兩種 harness**：每個 skill 附一份 `agents/openai.yaml` 給 Codex；frontmatter 的額外欄位只有 Claude Code 看得懂；`disable-model-invocation: true` 讓手動跑的 skill 不佔常駐清單。roster 在 Codex 那邊的落差列在 [`agents/README.md`](agents/README.md)。唯一刻意綁定模型的是 spec-viewer (能跑 script 的最便宜等級)。
+- **兩種 harness**：每個 skill 附一份 `agents/openai.yaml` 給 Codex；frontmatter 的額外欄位只有 Claude Code 看得懂；`disable-model-invocation: true` 讓手動跑的 skill 不佔常駐清單。roster 在 Codex 那邊的落差列在 [`agents/README.md`](agents/README.md)。
 
-`spec-viewer` 把一個 OpenSpec change 渲染成一頁，不屬於這個流程。流程本身還沒有行為評測 (behavioural evals)；[`evals/roles/`](evals/roles/) 測的是各個 role。
+流程本身還沒有行為評測 (behavioural evals)；[`evals/roles/`](evals/roles/) 測的是各個 role。

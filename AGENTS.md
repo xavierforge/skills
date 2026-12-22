@@ -42,7 +42,7 @@ When the owner asks to move a role (`too-te`, `sai-hu`, `kiam-tsa`) to another m
 
 ## Portability
 
-- No model names in skill bodies or in any `agents/openai.yaml`. Model names live only in `agents/claude/*.md` frontmatter and in spec-viewer's existing `model:` pin. Everywhere else, route by role.
+- No model names in skill bodies or in any `agents/openai.yaml`. Model names live only in `agents/claude/*.md` frontmatter. Everywhere else, route by role.
 - No personal absolute paths and no private repo names in skill bodies, descriptors, or docs. Reference a skill's own files through its base directory, not a hardcoded install path.
 - Dispatch by role name. On a role's first mention in a given file, note the role in parentheses so a reader who does not know the roster can still follow.
 

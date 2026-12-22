@@ -11,7 +11,7 @@ mapfile -t files < <(git ls-files)
 out="$(grep -InP '[\x{2013}\x{2014}]' "${files[@]}" 2>/dev/null)"
 [ -z "$out" ] || miss "en or em dash in a tracked file" "$out"
 
-mapfile -t skill_files < <(git ls-files 'skills/*' | grep -v '^skills/spec-viewer/')
+mapfile -t skill_files < <(git ls-files 'skills/*')
 out="$(grep -InEi '\b(opus|sonnet|haiku|fable|mythos)\b|gpt-[0-9]|claude-[a-z]+-[0-9]' "${skill_files[@]}" 2>/dev/null)"
 [ -z "$out" ] || miss "model name in a skill file (route by role)" "$out"
 

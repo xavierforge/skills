@@ -37,7 +37,6 @@ flowchart LR
 | [`deliver`](skills/deliver/) | Runs `sequence` through `land` after approval | a draft pull request |
 | [`tour`](skills/tour/) | On request, walks you through code | nothing stored |
 | [`weed`](skills/weed/) | Finds mistakes that keep recurring, stops each by structure | proposals |
-| [`spec-viewer`](skills/spec-viewer/) | Renders an OpenSpec change as one HTML page | `review.html` |
 
 ## Where the files live in a project
 
@@ -83,12 +82,12 @@ Role files: `agents/claude/*.md` (Claude Code, symlinked) and `agents/codex/*.to
 2. **Roles**: per [`agents/README.md`](agents/README.md).
 3. **Project**: run `adopt` in the target project (it commits nothing), then start a change with `design` or `specify`.
 
-Tools: `git`; `gh` for `land`; `python3` (or `uv`) for `spec-viewer`.
+Tools: `git`; `gh` for `land`.
 
 ## Conventions
 
 - **No hardcoded install paths**: skill bodies reach their own files as `<skill-base>/scripts/...`; a neighbor's file by sibling path (`<skill-base>/../adopt/references/...`), never by symlink between skills.
 - **Clean scripts**: everything in `scripts/`, python3 standard library or plain bash, no project config file.
-- **Both harnesses**: each skill ships an `agents/openai.yaml` for Codex; the frontmatter extras are Claude Code-only; `disable-model-invocation: true` keeps manually run skills off the always-loaded list. Codex-side gaps of the roster are listed in [`agents/README.md`](agents/README.md). The one deliberate model pin is spec-viewer's (the cheapest tier that can run a script).
+- **Both harnesses**: each skill ships an `agents/openai.yaml` for Codex; the frontmatter extras are Claude Code-only; `disable-model-invocation: true` keeps manually run skills off the always-loaded list. Codex-side gaps of the roster are listed in [`agents/README.md`](agents/README.md).
 
-`spec-viewer` renders an OpenSpec change as one page and is not part of the flow. The flow has no behavioural evals yet; [`evals/roles/`](evals/roles/) tests the roles.
+The flow has no behavioural evals yet; [`evals/roles/`](evals/roles/) tests the roles.
