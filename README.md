@@ -21,7 +21,7 @@ flowchart LR
   tour["tour<br/>(on request)"]
 ```
 
-`design` is optional for a request already clear enough to specify. After the owner approves the spec, `deliver` runs `sequence` through `land` without the owner present and calls back only for a decision that is theirs. Intent lives in short commit subjects, the pull request description, tests and decision records; the working files stay local.
+`design` is optional for a request already clear enough to specify. After the owner approves the spec, `deliver` runs `sequence` through `land` without the owner present, ends by writing the `preflight` page, and calls back only for a decision that is theirs. Intent lives in short commit subjects, the pull request description, tests and decision records; the working files stay local.
 ## The skills
 
 | Skill | What it does | What it writes |
@@ -35,7 +35,7 @@ flowchart LR
 | [`verify`](skills/verify/) | Shows each core behaviour on the real interface | nothing stored |
 | [`inspect`](skills/inspect/) | Independent code review | nothing stored |
 | [`land`](skills/land/) | Updates from the default branch, writes the pull request, never merges | the pull request |
-| [`deliver`](skills/deliver/) | Runs `sequence` through `land` after approval | a draft pull request |
+| [`deliver`](skills/deliver/) | Runs `sequence` through `land` after approval, then `preflight` | a draft pull request |
 | [`preflight`](skills/preflight/) | Writes a one page reading guide with your checks before the merge | `specs/<change>/preflight.html` |
 | [`tour`](skills/tour/) | On request, walks you through code | nothing stored |
 | [`weed`](skills/weed/) | Finds mistakes that keep recurring, stops each by structure | proposals |

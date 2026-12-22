@@ -21,7 +21,7 @@ flowchart LR
   tour["tour<br/>(需要時)"]
 ```
 
-需求已經清楚到可以直接寫 spec 時，`design` 可以跳過。spec 核准後，`deliver` 會在你不在場的情況下跑完 `sequence` 到 `land`，只有該由你決定的事才會叫你回來。意圖留在簡短的 commit subject、pull request 描述、測試和 decision record 裡；工作檔案只留在本機。
+需求已經清楚到可以直接寫 spec 時，`design` 可以跳過。spec 核准後，`deliver` 會在你不在場的情況下跑完 `sequence` 到 `land`、最後寫出 `preflight` 那一頁，只有該由你決定的事才會叫你回來。意圖留在簡短的 commit subject、pull request 描述、測試和 decision record 裡；工作檔案只留在本機。
 ## Skill 一覽
 
 | Skill | 做什麼 | 寫出什麼 |
@@ -35,7 +35,7 @@ flowchart LR
 | [`verify`](skills/verify/) | 在真實介面上展示每個核心行為 | 不保存結果 |
 | [`inspect`](skills/inspect/) | 獨立的 code review | 不保存結果 |
 | [`land`](skills/land/) | 從預設分支更新、寫 pull request，絕不 merge | pull request |
-| [`deliver`](skills/deliver/) | 核准後跑完 `sequence` 到 `land` | draft pull request |
+| [`deliver`](skills/deliver/) | 核准後跑完 `sequence` 到 `land`，最後寫 `preflight` | draft pull request |
 | [`preflight`](skills/preflight/) | 寫一頁導讀，附上 merge 前只有你能做的檢查 | `specs/<change>/preflight.html` |
 | [`tour`](skills/tour/) | 需要時帶你走過程式碼 | 不保存結果 |
 | [`weed`](skills/weed/) | 找出一再重複的錯誤，用結構讓每一種都寫不出來 | 提案 |

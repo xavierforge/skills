@@ -1,6 +1,6 @@
 ---
 name: deliver
-description: Carries an approved change from its spec to a draft pull request without the owner present, by following sequence, build, verify, inspect and land in order and calling the owner back only for a decision that is theirs. Use when the owner approves a spec and says to run it, or asks to carry an approved change through to the end.
+description: Carries an approved change from its spec to a draft pull request without the owner present, by following sequence, build, verify, inspect, land and preflight in order and calling the owner back only for a decision that is theirs. Use when the owner approves a spec and says to run it, or asks to carry an approved change through to the end.
 disable-model-invocation: true
 ---
 
@@ -22,6 +22,7 @@ The lead (the session running this playbook) reads each skill's own text when it
 3. `verify`
 4. `inspect`
 5. `land`
+6. `preflight`
 
 Where a skill ends by naming the next step, continue with it instead of stopping. Verification and review are dispatched into fresh contexts as those skills say, never done by the lead from memory. Neither changes the tree, so `verify` and `inspect` may be dispatched together on the same commit, and after repairs the rerun of `verify` may run beside the repair review; their findings are still acted on as each skill says.
 
@@ -41,4 +42,4 @@ There is no state beyond `tasks.md` and git. A new session starts this playbook 
 
 ## The end
 
-The run ends where `land` ends: at the point the owner authorised, with its final report. It never merges.
+The run ends where `land` ends: at the point the owner authorised. `preflight` then writes its page from what the run already holds, and the final report of `land` gains one line with the path of that page. The run never merges.
