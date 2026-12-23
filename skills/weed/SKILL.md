@@ -19,7 +19,7 @@ Evidence sources:
 - `specs/backlog.md`
 - what the owner just corrected in this session
 
-A class counts once it has happened twice. Every class cites its evidence: a commit, a file and line, or a backlog line. A class with no evidence that can be opened is dropped. Lookups go to `Explore` (the read-only lookup role).
+A class counts once it has happened twice. Every class cites its evidence: a commit, a file and line, or a backlog line. A class with no evidence that can be opened is dropped. Searches across files go to `Explore` (the read-only lookup role); commits and review comments you read yourself, since that role may have no shell.
 
 ## Pick the level
 

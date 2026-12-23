@@ -10,9 +10,9 @@ A spec the owner approved without picturing its consequences is not an agreement
 
 ## Choose the cases
 
-Read `specs/<change>/spec.md` above `## Detail`, and `## Independent challenge`. Choose two or three cases, each one where a plausible misreading of the spec gives a different answer:
+Read the whole of `specs/<change>/spec.md`: cases come from above `## Detail`, and Detail may hold the answer for a different input. Choose two or three cases, each one where a plausible misreading of the spec gives a different answer. Places to look, not one from each:
 
-- the first row of `What happens` with a different concrete input;
+- a row of `What happens` with an input near its boundary;
 - the most consequential counterexample under `## Independent challenge`, or failing that the consequence of a decision under `Proposed by the agent`;
 - one neighbouring behaviour from `What stays true` that a reader could expect to change.
 
@@ -20,7 +20,7 @@ A case whose answer anyone would guess is not worth asking. If the spec offers f
 
 ## Ask
 
-One case at a time, never the next before the answer. Give the situation in everyday words with concrete values (who sends what, in which state) and ask what the owner expects to happen. Do not offer choices, do not hint, and do not point at the row it comes from. A term that is not in the glossary gets a clause of explanation; an identifier from the code never stands in for a description.
+One case at a time, never the next before the answer. Give the situation in everyday words with concrete values (who sends what, in which state) and ask what the owner expects to happen. Do not offer choices, do not hint, and do not point at the row it comes from. A fact about the outside world the owner cannot be expected to know (a measured number, how another system behaves) is part of the situation; what this system decides is never given. A term that is not in the glossary gets a clause of explanation; an identifier from the code never stands in for a description.
 
 After each answer:
 
