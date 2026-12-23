@@ -1,19 +1,19 @@
 ---
 name: adopt
-description: Prepares a project for the development flow once, by creating the local working folder (kept out of git) and noting the project's own conventions for the later skills to read; touches no existing project file and commits nothing; run once per project, and again when the conventions change.
+description: Prepares a project for the development flow once, by creating the local working folder (kept out of git) and noting the project's own conventions for the later skills to read; changes no tracked file and commits nothing; run once per project, and again when the conventions change.
 disable-model-invocation: true
 ---
 
 # /adopt: let a project start using the flow
 
-This skill lets a project start using the flow, not reorganise it. It makes three promises: it creates nothing outside `specs/`, it edits no existing file, and it commits nothing.
+This skill lets a project start using the flow, not reorganise it. It makes three promises: it writes its own files only under `specs/`, it changes no file git tracks, and it commits nothing. What the trial run in step 2 leaves behind (a local database, logs, caches) is listed in the hand off.
 
 ## Guards
 
 - The project must be a git repository; otherwise stop.
 - If `specs/` exists and git tracks any file in it, stop and ask the owner: it belongs to something else, or to an earlier layout that needs its own migration.
 - If `specs/` holds anything this skill did not write (anything other than `project.md` with the headings below, `research/`, `backlog.md`, `archive/` and change folders), stop and ask instead of treating it as a re-run.
-- If `specs/project.md` already exists, this is a re-run: refresh it in step 2 and show the owner what changed.
+- If `specs/project.md` already exists, this is a re-run: refresh it in step 2, but keep every line that differs from what the lookup finds until the owner has seen the difference and chosen, since the owner may have changed it.
 
 ## 1. Create the working folder
 
@@ -30,10 +30,10 @@ Dispatch `Explore` (the read-only lookup role) to find each item below from the 
 - `## Documents that describe behaviour`: the path and one line on what each covers, or `none`.
 - `## Stage`: one of `local`, `integration`, `production`, saying how far the project's code travels today (only run by its developers; used by other systems or people; deployed for real users). Infer it from deployment configuration, release workflow and published packages; when nothing shows, write `local`. The owner changes this line when the project moves on.
 - `## Glossary`: the path of the project's glossary if it has one, else `GLOSSARY.md (not created yet)`.
-- `## Research notes`: where notes on what was learned by investigation are kept. Write the project's existing folder for such notes if it has one, else `specs/research/` (local). The owner changes this line to a tracked path in a project of their own where the notes should travel with the code; never choose a tracked path for them.
+- `## Research notes`: where notes on what was learned by investigation are kept. Always `specs/research/` (local). If the project has a folder that looks like one, name it beside the line as a candidate and do not adopt it: it may be tracked, or one teammate's habit. The owner changes this line to a tracked path in a project of their own where the notes should travel with the code; never choose a tracked path for them.
 - `## Instructions for agents`: the paths of existing agent instruction files, so later skills read them.
 
-Run the `## Real interface` steps once, start to stop, before writing them down as fact: what the project's files say and what it takes to get one answer often differ (a header the request needs, a variable that must be set). Write what worked.
+Run the `## Real interface` steps once, start to stop, before writing them down as fact: what the project's files say and what it takes to get one answer often differ (a header the request needs, a variable that must be set). Write what worked. The start command the project documents is not assumed safe: read what it starts (background workers, schedulers, anything that calls out or spends money) and start only the smallest part that can answer one request.
 
 ## 3. Ask only about contradictions
 
