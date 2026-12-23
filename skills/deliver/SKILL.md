@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /deliver: run an approved change to the end
 
-This is a playbook, not a stage. It adds no rules of its own: each skill it follows stays usable alone and knows nothing about this file. The owner approved what should happen and how far the run may go; from here they are free to leave, for example to start `design` on the next change in another worktree.
+This is a playbook: each skill it follows stays usable alone and knows nothing about this file. The owner approved what should happen and how far the run may go; from here they are free to leave, for example to start `design` on the next change in another worktree.
 
 ## Before starting
 
@@ -24,11 +24,11 @@ The lead (the session running this playbook) reads each skill's own text when it
 5. `land`
 6. `preflight`
 
-Where a skill ends by naming the next step, continue with it instead of stopping. Verification and review are dispatched into fresh contexts as those skills say, never done by the lead from memory. Neither changes the tree, so `verify` and `inspect` may be dispatched together on the same commit, and after repairs the rerun of `verify` may run beside the repair review; their findings are still acted on as each skill says.
+Where a skill ends by naming the next step, continue with it instead of stopping. Verification and review are dispatched into fresh contexts as those skills say, never done by the lead from memory. Neither changes the tree, so `verify` and `inspect` may be dispatched together on the same commit, and after repairs the rerun of `verify` may run beside the repair review; the lead acts only when both have reported, on one list with duplicates merged, as each skill says.
 
 An argument naming a stage (`local`, `integration` or `production`) is passed on to `inspect`; without one `inspect` reads it from `specs/project.md`.
 
-Defects found by `verify` or `inspect` go back to `build` as tasks, then the affected rows are verified again. Each skill's own limit applies (`inspect` reviews one repair round; a row or rule that still fails `verify` after two repairs stops), then call the owner.
+Defects found by `verify` or `inspect` go back to `build` as tasks, then the affected rows are verified again. Each skill's own limit on repairs applies, then call the owner.
 
 ## Calling the owner
 
@@ -38,8 +38,8 @@ Do not ask for confirmation between steps, and do not report progress in a way t
 
 ## Interruption
 
-There is no state beyond `tasks.md` and git. A new session starts this playbook again. Restarting keeps repair tasks and the attempt history in `tasks.md`; it never rewrites the task list. Finished steps show in the task list and the branch, `build` resumes by its own rule, and verification is rerun because its results were not stored.
+There is no state beyond `tasks.md` and git. A new session starts this playbook again. Restarting keeps repair tasks and the attempt history in `tasks.md`; it never rewrites the task list. Finished steps show in the task list and the branch, `build` resumes by its own rule, and verification and review are rerun because their results were not stored.
 
 ## The end
 
-The run ends where `land` ends: at the point the owner authorised. `preflight` then writes its page from what the run already holds, and the final report of `land` gains one line with the path of that page. The run never merges.
+The run ends at the point the owner authorised, with one message. After `land` has published, `preflight` writes its page from what the run already holds; then send one short message: the pull request, the path of the page, each point where the run departed from a rule of these skills and why, and what needs the owner (the items under "Before you merge"). The rest of what `land` and `inspect` would report goes into the page, not the message. The run never merges.

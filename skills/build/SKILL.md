@@ -12,17 +12,15 @@ The lead (the session running this skill) decides and reviews; code and tests ar
 
 ## Before the first task
 
-The tree is clean and the project's gate from `specs/project.md` passes on the branch as it is, and the current branch is the one on the spec's `Branch:` line (otherwise stop). If it does not pass before any change, stop and say so: nothing built on a failing baseline can be judged, unless fixing that failure is the approved change, in which case it is the baseline.
+The current branch is the one on the spec's `Branch:` line, the tree is clean, and the project's gate from `specs/project.md` passes. Otherwise stop and say so: nothing built on a failing baseline can be judged. When fixing that failure is the approved change, the failure is the baseline.
 
 ## Per task
 
 - Set `State: started by <role>` before dispatching, so an interruption cannot silently buy another attempt.
-- Brief `too-te` (the default implementer role) with the form in `<skill-base>/references/brief.md`: the outcome, `Done when`, the `Check` command, the area, the spec rows it covers quoted in full, the project's conventions that apply, and known hazards. A task marked `Tier: second` starts with `sai-hu` (the stronger implementer role) and its failure is final, with no second attempt. Never pass a model to a role.
-- For new behaviour the test is written first and must fail for the right reason before the implementation. A test that passed before the change proves nothing about it.
-- The implementer edits directly in the checkout, makes local implementation choices freely and reports them. It does not commit.
+- Brief `too-te` (the default implementer role) with the form in `<skill-base>/references/brief.md`, every field filled in. A task marked `Tier: second` starts with `sai-hu` (the stronger implementer role) and its failure is final, with no second attempt. Never pass a model to a role.
 - Suspected problems the implementer listed go into `specs/backlog.md`, one line each with the file, and are not fixed in this change.
-- Accept from the diff, not from the report: read the diff against the spec rows, run `Check`, then the project's gate. A change that passes the checks but does not do what the row says is not accepted, and neither is one that removed or weakened an assertion without a stated reason.
-- Commit the accepted task as one coherent commit in the project's own convention from `specs/project.md`: a short subject in plain words saying what changed, a body only when the reason is not obvious, no task numbers and no vocabulary of this flow. If the task changed a behaviour that a listed document describes, the document update is in the same commit.
+- Accept from the diff, not from the report: read the diff against the spec rows, run `Check`, then the project's gate. A change that passes the checks but does not do what the row says is not accepted, and neither is one that removed or weakened an assertion without a stated reason, or, for new behaviour, one whose test was never seen to fail for the right reason.
+- Commit the accepted task in the project's own convention from `specs/project.md`, as one coherent commit, or as several when one subject cannot name it without "and": a short subject in plain words saying what changed, a body only when the reason is not obvious, no task numbers and no vocabulary of this flow. If the task changed a behaviour that a listed document describes, the document update is in the same commit.
 - Set `State: done`.
 
 ## When an attempt fails

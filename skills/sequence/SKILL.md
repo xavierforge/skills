@@ -8,9 +8,7 @@ disable-model-invocation: true
 
 One job: turn `specs/<change>/spec.md` into `specs/<change>/tasks.md`. The spec must say `Status: approved`; otherwise stop and point to `specify`.
 
-Task boundaries are engineering decisions inside the approved scope, so the owner is not asked.
-
-Read `specs/project.md` for the check commands and the documents that describe behaviour. Use `Explore` (the read-only lookup role) to find where the change lands in the code; do not guess file names.
+Read `specs/project.md` for the check commands and the documents that describe behaviour. Find where the change lands in the code before writing, never guessing a file name: a few reads yourself, or `Explore` (the read-only lookup role) when the search is wide.
 
 ## The file
 
@@ -33,9 +31,9 @@ Read `specs/project.md` for the check commands and the documents that describe b
 - `Done when` is something a reader can observe (a named test passes, a request returns a stated result), never "implemented".
 - `Tier: second` only for a migration or a genuinely concurrent state transition; everything else is `default`.
 - If `specs/project.md` lists a document that describes a behaviour this change alters, the task that alters it also updates that document. Never add a task that creates a new document, unless the spec asks for it or the project's rules require it (a changelog entry, for example).
-- `State` and `Notes` belong to `build`: it records who started the task, and after a failure the reproduction, the approach that failed and what remains. `Notes` holds failure evidence and unresolved questions only.
+- `State` and `Notes` belong to `build`; a task cut from the spec starts with `Notes` empty.
 - Edge cases and error paths under Detail belong to the task that owns the behaviour and are named in its `Done when`.
-- A title that needs "and" is two tasks. Split only where the parts can fail or ship separately.
+- Split where the parts can fail or ship separately; a task may still become several commits.
 - Small is fine: a change may be one task.
 - When `tasks.md` already exists, keep the numbers and the `State` and `Notes` of tasks that do not change, and never drop a task that has progress without saying so.
 

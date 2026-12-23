@@ -21,12 +21,12 @@ The independent verifier below owns the instance from launch to teardown; the le
 - Use only the safe test data named in `specs/project.md`.
 - Never print a secret value, and redact it in anything shown.
 - An unavailable or wrong instance cannot establish success, and neither can a mock: never fall back to one.
-- Use a port and a data directory that cannot collide with anything the owner is running. Everything the run creates goes in one new folder of its own, never one shared with another agent running at the same time, and build output goes there too. Stop the instance afterwards by the process handle recorded at start, never by name, then remove what the run created (worktrees, copies, build output, data directories); the report names anything left behind.
-- Run commands in the foreground with explicit timeouts. No background wait, no bare sleep loop.
+- Use a port and a data directory that cannot collide with anything the owner is running. Everything the run creates goes in one new folder of its own outside the repository, never one shared with another agent running at the same time, and build output goes there too. Stop the instance afterwards by the process handle recorded at start, never by name, then remove what the run created (worktrees, copies, build output, data directories); the report names anything left behind.
+- The instance is the only process left running between commands. Everything else runs in the foreground with an explicit timeout, and the only waiting is the bounded readiness check above.
 
 ## The independent verifier
 
-Dispatch one fresh `kiam-tsa` (the independent verifier role) with paths only: the spec, `specs/project.md`, and the command for the diff from the merge base. Do not pass the implementer's reports or the `Notes` in the task list.
+Dispatch one fresh `kiam-tsa` (the independent verifier role) with paths only: this file (`<skill-base>/SKILL.md`; its sections `The instance` and `The independent verifier` are the instructions), the spec, `specs/project.md`, and the command for the diff from the merge base. Do not pass the implementer's reports or the `Notes` in the task list.
 
 The verifier does all of this itself:
 
@@ -45,11 +45,11 @@ A probe or test the verifier writes for itself lives in a temporary copy, never 
 
 Show it in the conversation and store it nowhere:
 
-- One table: `# | Input | Decision | Expected | Observed | Verdict`, with verdict `pass`, `fail` or `inconclusive`.
+- One table: `# | Input | Decision | Expected | Observed | Verdict`, with verdict `pass`, `fail` or `inconclusive`, and one line per `What stays true` item with the same verdicts; a failed or inconclusive item is treated as a row is.
 - The counterexamples tried.
 - The boundaries not tested, stated plainly.
 
-Raw output goes to a temporary folder outside the repository. Keep a result under `specs/<change>/` only when it was expensive to produce or will not be reproducible later, with one line saying why.
+Keep a result under `specs/<change>/` only when it was expensive to produce or will not be reproducible later, with one line saying why.
 
 ## Try it
 
