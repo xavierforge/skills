@@ -12,3 +12,6 @@ __pycache__/
 
 # Session-local review/audit artifacts (reports, scratch verdicts): never versioned.
 .review/
+
+# Rust build output (the role capability eval fixture under evals/roles/fixtures/).
+target/

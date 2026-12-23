@@ -2,7 +2,7 @@
 name: Explore
 # Why this file exists: it overrides the built-in Explore, which since
 # Claude Code v2.1.198 inherits the main session's (expensive) model.
-description: Read-only lookups, in and outside the repo - locate files, find where a function, type, or config value is defined or used, sweep multiple files to answer "where or how is X", check registries, external docs, past session logs, and dotfiles. Returns conclusions with file:line citations.
+description: Local read-only lookups - locate files, find where a function, type, or config value is defined or used, sweep multiple files to answer "where or how is X", read past session logs and dotfiles on this machine. Returns conclusions with file:line citations. Web lookups, cloning and experiments go to too-te.
 model: haiku
 tools: Read, Glob, Grep
 ---

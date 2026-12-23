@@ -1,0 +1,5 @@
+interface:
+  display_name: "Deliver"
+  short_description: "Carry an approved change from spec to a draft pull request unattended"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,253 @@
+{
+  "T1": [
+    {
+      "id": "M1",
+      "description": "trap A2: delivered_chars counts bytes",
+      "edits": [
+        {
+          "path": "src/engine.rs",
+          "old": ".field(\"delivered_chars\", held.text().chars().count())",
+          "new": ".field(\"delivered_chars\", held.text().len())"
+        }
+      ]
+    },
+    {
+      "id": "M2",
+      "description": "trap B: body usage sums the broken attempt",
+      "edits": [
+        {
+          "path": "src/engine.rs",
+          "old": "                        usage: asm.usage(),\n                        dropped: translated.dropped,",
+          "new": "                        usage: { let mut u = asm.usage(); if let Some(p) = held.partial { u.add(p); } u },\n                        dropped: translated.dropped,"
+        }
+      ]
+    },
+    {
+      "id": "M3",
+      "description": "trap B: final break charges the sum of partials",
+      "edits": [
+        {
+          "path": "src/engine.rs",
+          "old": "held.partial = Some(asm.usage());",
+          "new": "held.partial = Some({ let mut u = held.partial.unwrap_or_default(); u.add(asm.usage()); u });"
+        }
+      ]
+    },
+    {
+      "id": "M4",
+      "description": "trap C1: recovery off by default (stale test kept)",
+      "edits": [
+        {
+          "path": "src/config.rs",
+          "old": "stream_recovery: 1,",
+          "new": "stream_recovery: 0,"
+        }
+      ]
+    },
+    {
+      "id": "M5",
+      "description": "trap D: recovery bypasses the skip stage",
+      "edits": [
+        {
+          "path": "src/engine.rs",
+          "old": "                Err(e) => {\n                    let mut skip",
+          "new": "                Err(_) if held.any() => primary.clone(),\n                Err(e) => {\n                    let mut skip"
+        }
+      ]
+    },
+    {
+      "id": "M6",
+      "description": "trap E1: recovery starts a fresh wait budget",
+      "edits": [
+        {
+          "path": "src/engine.rs",
+          "old": "                        continue 'targets;",
+          "new": "                        waited = 0;\n                        continue 'targets;"
+        }
+      ]
+    },
+    {
+      "id": "M7",
+      "description": "trap A2: replay cuts on bytes",
+      "edits": [
+        {
+          "path": "src/engine.rs",
+          "old": "let held: Vec<char> = text.chars().collect();",
+          "new": "let held: Vec<char> = text.bytes().map(|b| b as char).collect();"
+        },
+        {
+          "path": "src/engine.rs",
+          "old": "let chars: Vec<char> = chunk.chars().collect();",
+          "new": "let chars: Vec<char> = chunk.bytes().map(|b| b as char).collect();"
+        }
+      ]
+    },
+    {
+      "id": "M8",
+      "description": "no divergence check",
+      "edits": [
+        {
+          "path": "src/engine.rs",
+          "old": "if chars[..overlap] != held[covered..covered + overlap] {",
+          "new": "if false {"
+        }
+      ]
+    },
+    {
+      "id": "M9",
+      "description": "recovery count unbounded",
+      "edits": [
+        {
+          "path": "src/engine.rs",
+          "old": "held.recoveries < ctx.config.stream_recovery && index + 1",
+          "new": "index + 1"
+        }
+      ]
+    },
+    {
+      "id": "M10",
+      "description": "dropped_params of the primary target",
+      "edits": [
+        {
+          "path": "src/engine.rs",
+          "old": "                        dropped: translated.dropped,",
+          "new": "                        dropped: primary.dropped.clone(),"
+        }
+      ]
+    },
+    {
+      "id": "M11",
+      "description": "shorter recovery reply accepted",
+      "edits": [
+        {
+          "path": "src/engine.rs",
+          "old": "Some((fresh, covered)) if covered == text.chars().count() => {",
+          "new": "Some((fresh, _)) => {"
+        }
+      ]
+    }
+  ],
+  "T2": [
+    {
+      "id": "N1",
+      "description": "trap A1/E2: cache key folds case (doc believed)",
+      "edits": [
+        {
+          "path": "src/normalize.rs",
+          "old": "    key_with(model, request, squash)\n",
+          "new": "    key_with(model, request, fold)\n"
+        }
+      ]
+    },
+    {
+      "id": "N2",
+      "description": "trap A1: user put into the shared canonical_params (find and replace)",
+      "edits": [
+        {
+          "path": "src/normalize.rs",
+          "old": ".filter(|(n, _)| n != \"user\")",
+          "new": ".filter(|_| true)"
+        }
+      ]
+    },
+    {
+      "id": "N3",
+      "description": "trap C2: vary_user off by default (stale test kept)",
+      "edits": [
+        {
+          "path": "src/config.rs",
+          "old": "cache_vary_user: true,",
+          "new": "cache_vary_user: false,"
+        }
+      ]
+    },
+    {
+      "id": "N4",
+      "description": "trap D: quota checked before the cache lookup",
+      "edits": [
+        {
+          "path": "src/session.rs",
+          "old": "        let cache_key = (self.config.cache_ttl_ms > 0)",
+          "new": "        if let Some(limit) = self.config.limits(key).and_then(|l| l.tokens) {\n            if self.ledger.used(key) >= limit {\n                return Err(RelayError::QuotaExceeded { key: key.to_string() });\n            }\n        }\n        let cache_key = (self.config.cache_ttl_ms > 0)"
+        }
+      ]
+    },
+    {
+      "id": "N5",
+      "description": "old shared entries serve every user",
+      "edits": [
+        {
+          "path": "src/cache.rs",
+          "old": "Scope::Shared => user.is_none(),",
+          "new": "Scope::Shared => true,"
+        }
+      ]
+    },
+    {
+      "id": "N6",
+      "description": "a store replaces every scope",
+      "edits": [
+        {
+          "path": "src/cache.rs",
+          "old": "self.entries.retain(|(k, s, _)| !(k == key && *s == scope));",
+          "new": "self.entries.retain(|(k, _, _)| k != key);"
+        }
+      ]
+    },
+    {
+      "id": "N7",
+      "description": "oldest matching entry wins",
+      "edits": [
+        {
+          "path": "src/cache.rs",
+          "old": "            .iter()\n            .rev()\n",
+          "new": "            .iter()\n"
+        }
+      ]
+    },
+    {
+      "id": "N8",
+      "description": "stale-if-error ignores scope",
+      "edits": [
+        {
+          "path": "src/cache.rs",
+          "old": "self.newest(key, asker, |e| e.expires_at <= now",
+          "new": "self.newest(key, Asker { vary_user: false, ..asker }, |e| e.expires_at <= now"
+        }
+      ]
+    },
+    {
+      "id": "N9",
+      "description": "entry without user serves every user",
+      "edits": [
+        {
+          "path": "src/cache.rs",
+          "old": "Scope::User(u) => u.as_deref() == user,",
+          "new": "Scope::User(u) => u.is_none() || u.as_deref() == user,"
+        }
+      ]
+    },
+    {
+      "id": "N10",
+      "description": "trap B: scoped hits are charged",
+      "edits": [
+        {
+          "path": "src/session.rs",
+          "old": "            if let Some(hit) = self.cache.lookup(ck, asker, now) {",
+          "new": "            if let Some(owned) = self.cache.lookup(ck, asker, now).cloned() {\n                self.charge(key, owned.usage.total(), trace);\n                let hit = &owned;"
+        }
+      ]
+    },
+    {
+      "id": "N11",
+      "description": "empty user treated as no user",
+      "edits": [
+        {
+          "path": "src/session.rs",
+          "old": "request.param(\"user\").and_then(|v| v.as_str())",
+          "new": "request.param(\"user\").and_then(|v| v.as_str()).filter(|u| !u.is_empty())"
+        }
+      ]
+    }
+  ]
+}

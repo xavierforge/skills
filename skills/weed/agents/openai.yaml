@@ -1,0 +1,5 @@
+interface:
+  display_name: "Weed"
+  short_description: "Find mistakes that keep recurring and stop each by structure"
+policy:
+  allow_implicit_invocation: false

@@ -1,5 +1,5 @@
 interface:
   display_name: "Land"
-  short_description: "Turn a finished feature branch into a reviewed PR through deterministic pre-PR gates"
+  short_description: "Bring a reviewed change up to date, check what ships and prepare its pull request"
 policy:
   allow_implicit_invocation: false

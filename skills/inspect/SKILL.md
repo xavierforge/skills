@@ -1,0 +1,45 @@
+---
+name: inspect
+description: Has the change's code reviewed along four separate axes by reviewers that never saw the implementer's reasoning, with the risk axis scaled to the project's stage, confirms each serious finding against the code before acting on it, and sends confirmed defects back to build; run after verify, before land; takes the stage as an optional argument.
+disable-model-invocation: true
+---
+
+# /inspect: an independent code review
+
+One job: review the code. `verify` looked at behaviour from outside; this reads the code. The value is independence: a reviewer shares no assumptions with the implementation only if it was not given them. The owner need not be present.
+
+## Step 1. Dispatch four reviewers
+
+Dispatch four fresh `kiam-tsa` (the independent reviewer role), each with a clean context and one axis: in one message so they run in parallel, or as many at once as the harness allows with the rest queued. Wait for all four reports, each naming the same commit, before acting; a missing report is not a clean one. One hunting style problems reads past wrong behaviour.
+
+Each gets paths and commands only: `<skill-base>/references/reviewer-common.md`, the file of its axis beside it (`axis-spec.md`, `axis-standards.md`, `axis-smells.md` or `axis-risk.md`, which also sets how severe each kind of finding is), the command for the diff from the merge base and the commit it ends at, `specs/<change>/spec.md`, `specs/project.md`, and for Risk the stage.
+
+Never give them the implementer's reports, the task list `Notes`, or your opinion.
+
+If `## Reviewer` in `specs/project.md` holds a command, the owner has allowed that outside reviewer to read the source and the spec: run each axis through it in place of the local role, one process per axis, with the same paths. If it does not start or returns no report for an axis, use the local role for that axis and say so in the report.
+
+## Step 2. The axes and the stage
+
+The four axes are Spec, Standards, Smells and Risk, each written out in its own file. The stage is the argument if one is given (`local`, `integration` or `production`), else the `## Stage` line in `specs/project.md`, else `local`. Never ask.
+
+## Step 3. Confirm before acting
+
+Reviewers report false `Required` findings often enough that none is acted on unread. For each `Required`, reproduce the scenario or read the cited lines at the reviewed commit, then mark it confirmed or dropped with a one line reason.
+
+A finding about code that changed after the reviewed commit is checked against the current code, not dismissed.
+
+## Step 4. Act on the findings
+
+A confirmed `Required` becomes a new task in `tasks.md`, written in the task format of `sequence` with its own `Done when` and `Check` (`State: pending`, the scenario under `Notes`), and goes back to `build`. A worry with no spec row or written rule behind it and no reproduced wrong result is not sent for repair: such repairs break what works.
+
+Fix the `Recommended` findings, smells included, that are cheap and clearly right, as tasks too, in the same round as the `Required` repairs so the one review covers both. A task that came from a `Recommended` finding and fails is undone, taken out of `tasks.md` and written to `specs/backlog.md` with what failed; it is never retried on the stronger role and never a reason to stop. Write the rest into `specs/backlog.md` yourself, one line each (what, where, why not now); the owner is not asked.
+
+After repairs, fresh reviewers read the repair diff only, against the same spec, and only the axes the repair could affect review it, never Smells, and `verify` reruns the rows the repair could affect. One repair round is reviewed; if a confirmed `Required` remains after it, stop and report instead of starting another. A `Recommended` finding from the repair review is not fixed: it goes to `specs/backlog.md`.
+
+A finding only about commit messages, or a commit to split, is not a repair round: fix it as section 1 of `land` allows.
+
+If a finding shows the spec is wrong or silent on something only the owner can decide, stop and return one question with the evidence and a recommendation.
+
+## Hand off
+
+When no confirmed `Required` remains, the next step is `land`. The final report (under `deliver`, its part of the report of `land`) gives the stage used, what was confirmed and fixed, what was dropped and why, and each item written to `specs/backlog.md`, one line per item.

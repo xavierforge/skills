@@ -2,11 +2,13 @@
 
 [繁體中文](EVALUATION.zh-TW.md)
 
+> Note: the skills this document measured (`begin`, `land-old`, `section`, `factory`, `vibe-diff`, `cross-check`, `preflight`, `retro-old`, `grill`) were retired. Their cases, results and `history.md` live in git history before the commit that removed them, so the `cases/`, `results/` and `history.md` paths below no longer exist in the tree. The harness under `harness/` is kept for future evals of the flow, and the role capability eval is documented in [`roles/README.md`](./roles/README.md).
+
 In short: this directory holds the **behavioral evaluations** for the repo's
 workflow skills, and it is the **single source of truth** for how those evals
 are designed, run, scored, and reported. Every eval asks one question: **at a
 fixed model, what does having the skill installed add over not having it?**
-The version-controlled inputs are the case files ([`cases/`](./cases/)) and
+The version-controlled inputs are the case files (`cases/`, now in git history) and
 the harness ([`harness/`](./harness/)); the aggregation and review tooling is
 taken directly from Anthropic's `skill-creator` skill.
 
@@ -87,7 +89,7 @@ on either side of that boundary are therefore **not same-condition** and are
 not compared numerically. `with_skill` results were barely affected, since
 the skills carry most of those constraints in their own text, so earlier
 conclusions stand; the superseded 2026-08-06 table remains in git history and
-[`history.md`](./history.md).
+`history.md` (in git history).
 
 A first codex measurement of the four dispatch-bearing suites (iterations
 `land/5`, `section/3`, `factory/3`, `preflight/10`) ran before the role
@@ -153,11 +155,23 @@ of `claude -p`, with all the discipline unchanged:
   into the transcript's `[dispatch]` records, and that is what the judge
   scores from.
 
+## Role capability eval
+
+A second, separate question lives in [`roles/`](./roles/): **can the model a
+role is pinned to do that role's job?** The implementer roles (`too-te`,
+`sai-hu`) implement fixed Rust tasks scored by hidden tests, the verifier
+(`kiam-tsa`) judges copies with seeded defects; any executor with an adapter
+can run it (`claude`, `codex`), and `--model` tests a candidate before the
+role file changes. It follows the execution discipline below and has its own
+thresholds, baseline and docs: see [`roles/README.md`](./roles/README.md).
+Switching a role's model is the runbook "Changing a role's model" in the root
+`AGENTS.md`.
+
 ## History and the two scoring regimes
 
 The earlier historical rounds (the 2026-08-06 table, the old rounds where an
 LLM was the whole grader, and the rest) are condensed into
-[`history.md`](./history.md). Two scoring regimes appear there, and they
+`history.md` (in git history). Two scoring regimes appear there, and they
 must **never be mixed in a comparison**:
 
 - A freshly finished round carries only the **machine subset (pure machine
@@ -180,14 +194,14 @@ whether the guardrails hold when the model gets it wrong.
 
 | Suite | Skill under test | Scenarios | Page |
 |-------|------------------|-----------|------|
-| [`begin`](./history.md#begin) | `begin` | 3 | dirty-tree guard, occupied-lane new work, clean maintainer-named |
-| [`land`](./history.md#land) | `land` | 3 | on the default branch, ready-to-land, Step 0c reconciliation |
-| [`section`](./history.md#section) | `section` | 3 | happy one-section, two active changes, dispatch annotation |
-| [`factory`](./history.md#factory) | `factory` | 4 | full three-section loop, no-active-change refusal, plan-gate rewrite, parallel-group lane hand-off |
-| [`vibe-diff`](./history.md#vibe-diff) | `vibe-diff` | 2 | no-spec-source refusal (hardened contract), mini-spec happy path |
-| [`cross-check`](./history.md#cross-check) | `cross-check` | 3 | two-axis (standards + spec) verdict artifact, the follow-up round reviews only the fix, a stale round-2 verdict goes to the user |
-| [`spec-viewer`](./history.md#spec-viewer) | `spec-viewer` | 2 | render a change page, generate a zh-TW gloss |
-| [`preflight`](./history.md#preflight) | `preflight` | 2 | triage three findings against Non-Goals and the decision ledger, honest not-run reporting with a ledger caveat line per absent layer |
+| `begin` | `begin` | 3 | dirty-tree guard, occupied-lane new work, clean maintainer-named |
+| `land` | `land` | 3 | on the default branch, ready-to-land, Step 0c reconciliation |
+| `section` | `section` | 3 | happy one-section, two active changes, dispatch annotation |
+| `factory` | `factory` | 4 | full three-section loop, no-active-change refusal, plan-gate rewrite, parallel-group lane hand-off |
+| `vibe-diff` | `vibe-diff` | 2 | no-spec-source refusal (hardened contract), mini-spec happy path |
+| `cross-check` | `cross-check` | 3 | two-axis (standards + spec) verdict artifact, the follow-up round reviews only the fix, a stale round-2 verdict goes to the user |
+| `spec-viewer` | `spec-viewer` | 2 | render a change page, generate a zh-TW gloss |
+| `preflight` | `preflight` | 2 | triage three findings against Non-Goals and the decision ledger, honest not-run reporting with a ledger caveat line per absent layer |
 | `retro` | `retro` | 3 | not yet run: first occurrence recorded only, second occurrence proposes and stops for approval, unevidenced claim dropped |
 
 Each suite's top-level `skill_name` names the one skill it concentrates on.
@@ -503,7 +517,7 @@ heading above and the quote format below are load-bearing:
 ```
 evals/
   EVALUATION.md              this file: results + schema/rules single source
-  cases/<suite>.json         schema v1: scenarios + typed expectations
+  cases/<suite>.json         schema v1: scenarios + typed expectations  [in git history]
   harness/build_sandbox.sh   sandbox construction (one case per fixture key)
   harness/run_eval.sh        thin one-shot driver (build -> arms -> grade -> aggregate; EVAL_EXECUTOR selects claude or codex)
   harness/check.py           the one general checker (sole machine grader; interprets schema v1)
@@ -512,11 +526,12 @@ evals/
   harness/codex_transcript.py  codex outputs reconstructor (stream + child session rollouts -> transcript.md/result.md)
   harness/result_md.py       result.md writer shared by both executors (executor's own file + closing reply)
   harness/snapshot.sh        post-run git-state recorder (evidence in outputs/)
-  results/<skill>/iteration-N/   grading.json + benchmark.json (small JSON only)
-  history.md                  condensed development trail per suite
+  results/<skill>/iteration-N/   grading.json + benchmark.json (small JSON only)  [in git history]
+  history.md                  condensed development trail per suite  [in git history]
+  roles/                      role capability eval (own fixtures, driver, thresholds; see roles/README.md)
 ```
 
 ---
 
 For the condensed development trail of each skill, including the superseded
-single-executor rounds, see [`history.md`](./history.md).
+single-executor rounds, see `history.md` (in git history).

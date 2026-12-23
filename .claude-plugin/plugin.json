@@ -1,7 +1,7 @@
 {
   "name": "xavierforge-skills",
   "version": "0.1.0",
-  "description": "A disciplined agent delivery pipeline from spec to merged PR, with role-tiered dispatch, layered review gates, and eval-measured skills (begin, section, factory, preflight, land, cross-check, spec-viewer, vibe-diff), plus a grill front door and a retro learning loop; works best on an OpenSpec project, most skills also run standalone.",
+  "description": "A spec-first development flow for coding agents (adopt, design, specify, sequence, build, verify, inspect, land, deliver, tour, weed): a short local spec the owner approves, tasks built by role-tiered agents, behaviour verified on the real interface, a four-axis independent review, and a pull request in the project's own form.",
   "author": {
     "name": "Xavier Yen"
   },
@@ -9,7 +9,7 @@
   "repository": "https://github.com/xavierforge/skills",
   "license": "MIT",
   "keywords": [
-    "openspec",
+    "spec-first",
     "skills",
     "claude-code",
     "workflow",
@@ -17,15 +17,18 @@
     "tdd"
   ],
   "skills": [
-    "./skills/begin",
-    "./skills/cross-check",
-    "./skills/factory",
-    "./skills/grill",
+    "./skills/adopt",
+    "./skills/design",
+    "./skills/specify",
+    "./skills/quiz",
+    "./skills/sequence",
+    "./skills/build",
+    "./skills/verify",
+    "./skills/inspect",
     "./skills/land",
+    "./skills/deliver",
     "./skills/preflight",
-    "./skills/retro",
-    "./skills/section",
-    "./skills/spec-viewer",
-    "./skills/vibe-diff"
+    "./skills/tour",
+    "./skills/weed"
   ]
 }

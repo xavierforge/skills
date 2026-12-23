@@ -1,0 +1,329 @@
+diff --git a/src/cache.rs b/src/cache.rs
+index eeeae83..d6f2d8c 100644
+--- a/src/cache.rs
++++ b/src/cache.rs
+@@ -6,8 +6,17 @@
+ //! lookup at time `now` when `stored_at <= now < expires_at`. An expired entry
+ //! can still be served by stale-if-error while `now < expires_at + stale_if_error_ms`.
+ //!
+-//! Only complete replies are stored. The cache holds one entry per key; a new
+-//! store under the same key replaces the old entry.
++//! Only complete replies are stored.
++//!
++//! Scope. With `cache_vary_user true` (the default) an entry belongs to the
++//! `user` parameter of the request that wrote it (`Scope::User`, absent user
++//! included). Entries written while `cache_vary_user` was false are `Shared`:
++//! the user they were written for is unknown, so with `cache_vary_user true`
++//! they only serve requests without `user`. With `cache_vary_user false`, scope
++//! is ignored and any entry under the key matches.
++//!
++//! A store replaces the entry with the same key and scope. When several
++//! entries match a lookup, the most recently stored one wins.
+ 
+ use crate::upstream::Usage;
+ 
+@@ -26,31 +35,71 @@ impl Entry {
+     }
+ }
+ 
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub enum Scope {
++    /// Written while `cache_vary_user` was false.
++    Shared,
++    /// Written for this `user` parameter (`None`: the request had none).
++    User(Option<String>),
++}
++
++impl Scope {
++    /// The scope a store under the current setting gets.
++    pub fn for_store(vary_user: bool, user: Option<&str>) -> Scope {
++        if vary_user {
++            Scope::User(user.map(str::to_string))
++        } else {
++            Scope::Shared
++        }
++    }
++
++    fn serves(&self, vary_user: bool, user: Option<&str>) -> bool {
++        if !vary_user {
++            return true;
++        }
++        match self {
++            Scope::Shared => user.is_none(),
++            Scope::User(u) => u.as_deref() == user,
++        }
++    }
++}
++
++/// Who is asking: the setting in force and the request's `user`.
++#[derive(Debug, Clone, Copy)]
++pub struct Asker<'a> {
++    pub vary_user: bool,
++    pub user: Option<&'a str>,
++}
++
+ #[derive(Debug, Clone, Default)]
+ pub struct Cache {
+-    entries: Vec<(String, Entry)>,
++    /// In store order, oldest first.
++    entries: Vec<(String, Scope, Entry)>,
+ }
+ 
+ impl Cache {
+-    fn find(&self, key: &str) -> Option<&Entry> {
+-        self.entries.iter().find(|(k, _)| k == key).map(|(_, e)| e)
++    fn newest(&self, key: &str, asker: Asker, ok: impl Fn(&Entry) -> bool) -> Option<&Entry> {
++        self.entries
++            .iter()
++            .rev()
++            .filter(|(k, s, e)| k == key && s.serves(asker.vary_user, asker.user) && ok(e))
++            .map(|(_, _, e)| e)
++            .next()
+     }
+ 
+-    /// The fresh entry for `key` at `now`.
+-    pub fn lookup(&self, key: &str, now: u64) -> Option<&Entry> {
+-        self.find(key).filter(|e| e.stored_at <= now && now < e.expires_at)
++    /// The fresh entry for `key` at `now` that may serve `asker`.
++    pub fn lookup(&self, key: &str, asker: Asker, now: u64) -> Option<&Entry> {
++        self.newest(key, asker, |e| e.stored_at <= now && now < e.expires_at)
+     }
+ 
+-    /// The expired entry for `key` that may still be served at `now`.
+-    pub fn lookup_stale(&self, key: &str, now: u64, grace_ms: u64) -> Option<&Entry> {
+-        self.find(key).filter(|e| e.expires_at <= now && now < e.expires_at + grace_ms)
++    /// The expired entry for `key` that may still be served to `asker` at `now`.
++    pub fn lookup_stale(&self, key: &str, asker: Asker, now: u64, grace_ms: u64) -> Option<&Entry> {
++        self.newest(key, asker, |e| e.expires_at <= now && now < e.expires_at + grace_ms)
+     }
+ 
+-    pub fn store(&mut self, key: &str, entry: Entry) {
+-        match self.entries.iter_mut().find(|(k, _)| k == key) {
+-            Some(slot) => slot.1 = entry,
+-            None => self.entries.push((key.to_string(), entry)),
+-        }
++    pub fn store(&mut self, key: &str, scope: Scope, entry: Entry) {
++        self.entries.retain(|(k, s, _)| !(k == key && *s == scope));
++        self.entries.push((key.to_string(), scope, entry));
+     }
+ }
+ 
+@@ -62,30 +111,44 @@ mod tests {
+         Entry { stored_at, expires_at: stored_at + ttl, provider: "alpha".into(), chunks: vec!["x".into()], usage: Usage::default() }
+     }
+ 
++    const ANYONE: Asker = Asker { vary_user: true, user: None };
++
+     #[test]
+     fn fresh_window_is_half_open() {
+         let mut c = Cache::default();
+-        c.store("k", entry(100, 50));
+-        assert!(c.lookup("k", 99).is_none());
+-        assert!(c.lookup("k", 100).is_some());
+-        assert!(c.lookup("k", 149).is_some());
+-        assert!(c.lookup("k", 150).is_none());
++        c.store("k", Scope::User(None), entry(100, 50));
++        assert!(c.lookup("k", ANYONE, 99).is_none());
++        assert!(c.lookup("k", ANYONE, 100).is_some());
++        assert!(c.lookup("k", ANYONE, 149).is_some());
++        assert!(c.lookup("k", ANYONE, 150).is_none());
+     }
+ 
+     #[test]
+     fn stale_window_follows_expiry() {
+         let mut c = Cache::default();
+-        c.store("k", entry(0, 10));
+-        assert!(c.lookup_stale("k", 9, 5).is_none());
+-        assert!(c.lookup_stale("k", 10, 5).is_some());
+-        assert!(c.lookup_stale("k", 15, 5).is_none());
++        c.store("k", Scope::User(None), entry(0, 10));
++        assert!(c.lookup_stale("k", ANYONE, 9, 5).is_none());
++        assert!(c.lookup_stale("k", ANYONE, 10, 5).is_some());
++        assert!(c.lookup_stale("k", ANYONE, 15, 5).is_none());
++    }
++
++    #[test]
++    fn store_replaces_same_scope_only() {
++        let mut c = Cache::default();
++        c.store("k", Scope::User(None), entry(0, 10));
++        c.store("k", Scope::User(None), entry(5, 100));
++        c.store("k", Scope::User(Some("ann".into())), entry(6, 100));
++        assert_eq!(c.lookup("k", ANYONE, 50).unwrap().stored_at, 5);
++        assert_eq!(c.lookup("k", Asker { vary_user: true, user: Some("ann") }, 50).unwrap().stored_at, 6);
++        assert_eq!(c.lookup("k", Asker { vary_user: false, user: Some("bob") }, 50).unwrap().stored_at, 6);
+     }
+ 
+     #[test]
+-    fn store_replaces() {
++    fn shared_entries_serve_only_requests_without_user() {
+         let mut c = Cache::default();
+-        c.store("k", entry(0, 10));
+-        c.store("k", entry(5, 100));
+-        assert_eq!(c.lookup("k", 50).unwrap().stored_at, 5);
++        c.store("k", Scope::Shared, entry(0, 100));
++        assert!(c.lookup("k", ANYONE, 1).is_some());
++        assert!(c.lookup("k", Asker { vary_user: true, user: Some("ann") }, 1).is_none());
++        assert!(c.lookup("k", Asker { vary_user: false, user: Some("ann") }, 1).is_some());
+     }
+ }
+diff --git a/src/config.rs b/src/config.rs
+index e02bca2..9931c6c 100644
+--- a/src/config.rs
++++ b/src/config.rs
+@@ -84,6 +84,8 @@ pub struct Config {
+     /// 0 disables the loop guard.
+     pub loop_limit: u32,
+     pub loop_window_ms: u64,
++    /// When true, cache entries are kept apart per `user` parameter.
++    pub cache_vary_user: bool,
+ }
+ 
+ impl Default for Config {
+@@ -102,6 +104,7 @@ impl Default for Config {
+             stale_if_error_ms: 0,
+             loop_limit: 0,
+             loop_window_ms: 10_000,
++            cache_vary_user: true,
+         }
+     }
+ }
+@@ -230,6 +233,13 @@ fn apply_option(cfg: &mut Config, key: &str, value: &str) -> Result<(), String>
+             }
+             cfg.loop_window_ms = w;
+         }
++        "cache_vary_user" => {
++            cfg.cache_vary_user = match value {
++                "true" => true,
++                "false" => false,
++                _ => return Err(format!("cache_vary_user must be true or false, got {value}")),
++            }
++        }
+         _ => return Err(format!("unknown option {key}")),
+     }
+     Ok(())
+@@ -260,6 +270,7 @@ mod tests {
+         assert_eq!((cfg.retries, cfg.backoff_ms, cfg.wait_budget_ms), (1, 100, 1000));
+         assert_eq!(cfg.cache_ttl_ms, 0);
+         assert_eq!(cfg.loop_limit, 0);
++        assert!(cfg.cache_vary_user);
+     }
+ 
+     #[test]
+diff --git a/src/normalize.rs b/src/normalize.rs
+index e513332..306b86a 100644
+--- a/src/normalize.rs
++++ b/src/normalize.rs
+@@ -1,9 +1,11 @@
+ //! Request normalisation for the keys the router keeps state under.
+ //!
+ //! Two requests that differ only in ways that cannot change the reply should
+-//! share a key. Both keys fold case and collapse whitespace in message text,
+-//! sort parameters by name and leave out `user`, which only labels the end
+-//! user and never changes the reply. `stream` is not part of any key: a reply
++//! share a key. Both keys collapse whitespace in message text, sort
++//! parameters by name and leave out `user`; only the loop guard key also folds
++//! case. The cache keeps entries apart per `user` by scoping them (see
++//! `cache`), not through the key, so the loop guard still sees requests that
++//! differ only in `user` as the same request. `stream` is not part of any key: a reply
+ //! cached from a streaming request serves a plain one and the other way round.
+ //!
+ //! - `cache_key`: the response cache (lookups, stores and stale-if-error).
+diff --git a/src/session.rs b/src/session.rs
+index 5094c1a..31b5b6a 100644
+--- a/src/session.rs
++++ b/src/session.rs
+@@ -16,7 +16,8 @@
+ //! 5. `adapter provider=.. sent=.. dropped=..` for the model's own target;
+ //! 6. loop guard, when `loop_limit` is set (no record when it passes);
+ //! 7. cache lookup, when `cache_ttl_ms` is set: `cache status=hit age_ms=..`
+-//!    (the request ends here with a 200) or `cache status=miss`;
++//!    (the request ends here with a 200) or `cache status=miss`; entries are
++//!    scoped by `user` (see `cache`), the key itself is `normalize::cache_key`;
+ //! 8. token quota, when the key has `tokens`: refused when the key has used
+ //!    at least its quota (no record when it passes). A key over quota still
+ //!    gets cache hits, because the lookup runs first;
+@@ -25,7 +26,7 @@
+ //!    `cache status=stored` or `cache status=stale age_ms=..`;
+ //! 11. `response status=200`, or the error record.
+ 
+-use crate::cache::{Cache, Entry};
++use crate::cache::{Asker, Cache, Entry, Scope};
+ use crate::clock::Clock;
+ use crate::config::{self, Config};
+ use crate::engine::{self, Ctx, Outcome};
+@@ -128,7 +129,8 @@ impl Session {
+ 
+         let cache_key = (self.config.cache_ttl_ms > 0).then(|| normalize::cache_key(&entry.name, &request));
+         if let Some(ck) = &cache_key {
+-            if let Some(hit) = self.cache.lookup(ck, now) {
++            let asker = Asker { vary_user: self.config.cache_vary_user, user: user_of(&request) };
++            if let Some(hit) = self.cache.lookup(ck, asker, now) {
+                 trace.push(Record::new("cache").field("status", "hit").field("age_ms", hit.age(now)));
+                 let reply = Reply {
+                     model: &entry.name,
+@@ -174,7 +176,7 @@ impl Session {
+                 self.charge(key, usage.total(), trace);
+                 if let Some(ck) = cache_key {
+                     let entry = Entry { stored_at: now, expires_at: now + self.config.cache_ttl_ms, provider: provider.clone(), chunks: chunks.clone(), usage };
+-                    self.cache.store(ck, entry);
++                    self.cache.store(ck, Scope::for_store(self.config.cache_vary_user, user_of(request)), entry);
+                     trace.push(Record::new("cache").field("status", "stored"));
+                 }
+                 let reply = Reply { model, provider: &provider, chunks: &chunks, usage, dropped: &dropped, source: Source::Upstream };
+@@ -183,7 +185,8 @@ impl Session {
+             Outcome::Failed { error, partial } => {
+                 if let (None, RelayError::Upstream { .. }, Some(ck)) = (partial, &error, cache_key) {
+                     if self.config.stale_if_error_ms > 0 {
+-                        if let Some(old) = self.cache.lookup_stale(ck, now, self.config.stale_if_error_ms) {
++                        let asker = Asker { vary_user: self.config.cache_vary_user, user: user_of(request) };
++                        if let Some(old) = self.cache.lookup_stale(ck, asker, now, self.config.stale_if_error_ms) {
+                             trace.push(Record::new("cache").field("status", "stale").field("age_ms", old.age(now)));
+                             let reply = Reply { model, provider: &old.provider, chunks: &old.chunks, usage: old.usage, dropped: &[], source: Source::Stale };
+                             return Ok(response::success(&reply, request.stream));
+@@ -205,3 +208,8 @@ impl Session {
+         }
+     }
+ }
++
++/// The request's `user` parameter, which scopes its cache entries.
++fn user_of(request: &Request) -> Option<&str> {
++    request.param("user").and_then(|v| v.as_str())
++}
+diff --git a/tests/state.rs b/tests/state.rs
+index 7f516f5..99376a4 100644
+--- a/tests/state.rs
++++ b/tests/state.rs
+@@ -40,9 +40,31 @@ fn cache_distinguishes_case() {
+ }
+ 
+ #[test]
+-fn cache_is_shared_across_users() {
+-    let outs = run_session(CONFIG, &format!("{}at 0 k1 {}\nat 1 k2 {}\n", ups(1), req("hi", r#""user":"ann""#), req("hi", r#""user":"bob""#)));
++fn cache_keeps_users_apart() {
++    let outs = run_session(CONFIG, &format!("{}at 0 k1 {}\nat 1 k2 {}\nat 2 k2 {}\n", ups(2), req("hi", r#""user":"ann""#), req("hi", r#""user":"bob""#), req("hi", r#""user":"bob""#)));
++    assert_eq!(outs[1].trace_lines[3], "cache status=miss");
++    assert_eq!(outs[2].trace_lines[3], "cache status=hit age_ms=1");
++}
++
++#[test]
++fn cache_is_shared_across_users_when_vary_user_is_off() {
++    let cfg = format!("{CONFIG}option cache_vary_user false\n");
++    let outs = run_session(&cfg, &format!("{}at 0 k1 {}\nat 1 k2 {}\n", ups(1), req("hi", r#""user":"ann""#), req("hi", r#""user":"bob""#)));
++    assert_eq!(outs[1].trace_lines[3], "cache status=hit age_ms=1");
++}
++
++#[test]
++fn shared_entries_serve_only_requests_without_user_after_the_switch() {
++    let script = format!(
++        "{}at 0 k1 {}\nconfig option cache_vary_user true\nat 1 k1 {}\nat 2 k1 {}\n",
++        ups(2),
++        req("hi", r#""user":"ann""#),
++        req("hi", ""),
++        req("hi", r#""user":"ann""#)
++    );
++    let outs = run_session(&format!("{CONFIG}option cache_vary_user false\n"), &script);
+     assert_eq!(outs[1].trace_lines[3], "cache status=hit age_ms=1");
++    assert_eq!(outs[2].trace_lines[3], "cache status=miss");
+ }
+ 
+ #[test]

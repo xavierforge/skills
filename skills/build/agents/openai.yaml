@@ -1,0 +1,5 @@
+interface:
+  display_name: "Build"
+  short_description: "Implement an approved change task by task, committing each accepted task"
+policy:
+  allow_implicit_invocation: false

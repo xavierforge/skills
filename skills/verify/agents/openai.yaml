@@ -1,0 +1,5 @@
+interface:
+  display_name: "Verify"
+  short_description: "Show an approved change's behaviour holds on the real interface, with an independent verifier"
+policy:
+  allow_implicit_invocation: false

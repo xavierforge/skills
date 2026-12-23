@@ -1,13 +1,12 @@
 name = "explore"
-description = "Read-only lookups, in and outside the repo: locate files, find where a function, type, or config value is defined or used, sweep multiple files to answer \"where or how is X\", check registries, external docs, past session logs, and dotfiles. Dispatch it whenever you need an answer with file:line citations and nothing changed on disk."
+description = "Local read-only lookups: locate files, find where a function, type, or config value is defined or used, sweep multiple files to answer \"where or how is X\", read past session logs and dotfiles on this machine. Dispatch it whenever you need an answer with file:line citations and nothing changed on disk. Web lookups, cloning and experiments go to too-te."
 sandbox_mode = "read-only"
 
-# explore and too-te share the workhorse model and tier by reasoning effort
-# (only sai-hu escalates the model itself): agents/claude/Explore.md's
-# cheapest-tier intent (haiku: this role never needs deep reasoning, only
-# reading) maps to the lowest effort.
+# explore and too-te share the smallest model and tier by reasoning effort:
+# agents/claude/Explore.md's smallest-tier intent (this role never needs deep
+# reasoning, only reading) maps to the lowest effort.
 # An unpinned role inherits the session's model, which defeats the tiering.
-model = "gpt-5.6-luna"
+model = "gpt-6-luna"
 model_reasoning_effort = "low"   # low|medium|high|xhigh|max, plus ultra where the model supports it
 
 developer_instructions = """

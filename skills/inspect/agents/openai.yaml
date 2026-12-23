@@ -1,0 +1,5 @@
+interface:
+  display_name: "Inspect"
+  short_description: "Independent code review of a change, confirm findings, send defects back to build"
+policy:
+  allow_implicit_invocation: false

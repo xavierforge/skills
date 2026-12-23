@@ -1,0 +1,5 @@
+interface:
+  display_name: "Specify"
+  short_description: "Write a change's agreement for a short review, then gate on approval"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Adopt"
+  short_description: "Prepare a project for the development flow once: a local working folder kept out of git and the project conventions noted for later skills"
+policy:
+  allow_implicit_invocation: false

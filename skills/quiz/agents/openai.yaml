@@ -1,0 +1,5 @@
+interface:
+  display_name: "Quiz"
+  short_description: "Ask the owner to predict a few cases, surface where the spec differs"
+policy:
+  allow_implicit_invocation: false
