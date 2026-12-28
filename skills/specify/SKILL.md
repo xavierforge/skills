@@ -47,7 +47,9 @@ Branch: <the change's branch, exactly>
 
 For any probe or prototype that runs the project, here or above, follow the rules under `## The instance` in `<skill-base>/../verify/SKILL.md`, and give that path to the agent that runs it; whoever runs the probe owns the instance from start to teardown.
 
-Before asking the owner, dispatch one fresh `kiam-tsa` (the independent verifier role) that took no part in the discussion.
+Before the challenge, run each row's `How to see it` once yourself on the default branch, with the configuration the row's own recipe names and nothing added; where a row compares old with new, with the spec's other decisions applied. Record today's output under Detail. A check that does not run as written, or that would give the same result whether or not the behaviour is there, is rewritten before anyone else reads it.
+
+Then, before asking the owner, dispatch one fresh `kiam-tsa` (the independent verifier role) that took no part in the discussion.
 
 - Give it paths only: the code areas touched and the spec. Tell it to read the Detail and the code first, and to reconstruct the important decisions before reading the top sections.
 - It reports what the top sections omit or soften compared with that reconstruction, boundary inputs a core behaviour does not settle, conflicts with existing behaviour or project rules, every example number recomputed independently, and whether each "How to see it" would distinguish success from failure.
