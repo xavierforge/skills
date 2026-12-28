@@ -10,7 +10,7 @@ One job: review the code. `verify` looked at behaviour from outside; this reads 
 
 ## Step 1. Size the review, then dispatch
 
-Count the lines the diff under review adds and removes (`git diff --numstat`), leaving out tests, documents, and generated or lock files. Up to 50 such lines in up to 3 such files is a small diff: one reviewer, on Risk, or on Standards when nothing but documents changed. Anything larger gets all four axes. Say the count and the axes chosen in the report. The size never removes `verify` or, where code that runs changed, Risk.
+Count the lines the diff under review adds and removes, leaving out documents, generated or lock files, and test code. Take the per file numbers from `git diff --numstat`; for a source file that holds its own tests (a test module at its end, for example), find the line where the tests start at the reviewed commit and count from `git diff -U0` only the added and removed lines of the hunks above it. Up to 50 counted lines is a small diff: two reviewers, Risk and Standards, or Standards alone when nothing but documents changed. Anything larger gets all four axes. Say in the report the count per file, where each in-file test boundary was drawn, and the axes chosen. The size never removes `verify` or, where code that runs changed, Risk.
 
 Dispatch one fresh `kiam-tsa` (the independent reviewer role) per chosen axis, each with a clean context and that one axis: in one message so they run in parallel, or as many at once as the harness allows with the rest queued. Wait for every report, each naming the same commit, before acting; a missing report is not a clean one. One hunting style problems reads past wrong behaviour.
 
@@ -36,7 +36,7 @@ A confirmed `Required` becomes a new task in `tasks.md`, written in the task for
 
 Fix the `Recommended` findings, smells included, that are cheap and clearly right, as tasks too, in the same round as the `Required` repairs so the one review covers both. A task that came from a `Recommended` finding and fails is undone, taken out of `tasks.md` and written to `specs/backlog.md` with what failed; it is never retried on the stronger role and never a reason to stop. Write the rest into `specs/backlog.md` yourself, one line each (what, where, why not now); the owner is not asked.
 
-After repairs, the repair diff alone is sized by the rule in Step 1 and reviewed by fresh reviewers against the same spec: a small one on Risk only, a larger one on the axes the repair could affect, never Smells. `verify` reruns the rows the repair could affect. One repair round is reviewed; if a confirmed `Required` remains after it, stop and report instead of starting another. A `Recommended` finding from the repair review is not fixed: it goes to `specs/backlog.md`.
+After repairs, the repair diff alone is sized by the rule in Step 1 and reviewed by fresh reviewers against the same spec: a small one on Risk and Standards (Standards alone when it changed nothing but documents), a larger one on the axes the repair could affect, never Smells. `verify` reruns the rows the repair could affect. One repair round is reviewed; if a confirmed `Required` remains after it, stop and report instead of starting another. A `Recommended` finding from the repair review is not fixed: it goes to `specs/backlog.md`.
 
 A finding only about commit messages, or a commit to split, is not a repair round: fix it as section 1 of `land` allows.
 
