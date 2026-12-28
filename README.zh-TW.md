@@ -21,7 +21,7 @@ flowchart LR
   tour["tour<br/>(需要時)"]
 ```
 
-需求已經清楚到可以直接寫 spec 時，`design` 可以跳過。spec 核准後，`deliver` 會在你不在場的情況下跑完 `sequence` 到 `land`、最後寫出 `preflight` 那一頁，只有該由你決定的事才會叫你回來。意圖留在簡短的 commit subject、pull request 描述、測試和 decision record 裡；工作檔案只留在本機。
+需求已經清楚到可以直接寫 spec 時，`design` 可以跳過。spec 核准後，`deliver` 會在你不在場的情況下跑完 `sequence` 到 `land`、最後寫出 `preflight` 那一頁，只有該由你決定的事才會叫你回來。臨時想到的小改動可以用 `/specify short <要改什麼>`：它只寫一份簡短的 spec，不做獨立挑戰也不做 `quiz`，把這個指令當成你的核准 (到 draft pull request 為止)，然後直接接著跑 `deliver`；剛做完的工作的後續可以留在同一個 session，session 已經很長或被壓縮過、或是不相關的改動，開新的 session 比較好。意圖留在簡短的 commit subject、pull request 描述、測試和 decision record 裡；工作檔案只留在本機。
 ## Skill 一覽
 
 | Skill | 做什麼 | 寫出什麼 |

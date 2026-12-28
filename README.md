@@ -21,7 +21,7 @@ flowchart LR
   tour["tour<br/>(on request)"]
 ```
 
-`design` is optional for a request already clear enough to specify. After the owner approves the spec, `deliver` runs `sequence` through `land` without the owner present, ends by writing the `preflight` page, and calls back only for a decision that is theirs. Intent lives in short commit subjects, the pull request description, tests and decision records; the working files stay local.
+`design` is optional for a request already clear enough to specify. After the owner approves the spec, `deliver` runs `sequence` through `land` without the owner present, ends by writing the `preflight` page, and calls back only for a decision that is theirs. For a small change you ask for on the spot, `/specify short <what to change>` writes a brief spec with no challenge and no `quiz`, takes the command as your approval up to a draft pull request, and goes straight on with `deliver`; a follow-up of the work just done can stay in the same session, while a long or compacted session, or an unrelated change, is better started in a new one. Intent lives in short commit subjects, the pull request description, tests and decision records; the working files stay local.
 ## The skills
 
 | Skill | What it does | What it writes |

@@ -1,12 +1,20 @@
 ---
 name: specify
-description: Writes the agreement for one change as a short local spec the owner can review in minutes, has an uninvolved agent challenge it, and gates on the owner's approval. Run after design, or directly on a request already clear enough.
+description: Writes the agreement for one change as a short local spec the owner can review in minutes, has an uninvolved agent challenge it, and gates on the owner's approval. Run after design, or directly on a request already clear enough. With the argument short, for a small change asked for on the spot, it writes a brief spec without the challenge and goes straight on to deliver.
 disable-model-invocation: true
 ---
 
 # /specify: write down the agreement before building
 
 A spec is where misunderstandings are cheap. This skill writes `specs/<change>/spec.md` in the project's local working folder (created by `adopt`, never committed). It does one job: write down the agreement and get it approved. It does not interview (that is `design`) and does not plan tasks (that is `sequence`).
+
+## The short form
+
+`/specify short <what to change>` is for a small change the owner asks for on the spot. Only the owner typing it selects it, never the agent; if the approach or how far to go is still open, say so and stop, as under `## Inputs`.
+
+- Write only `Purpose`, `What happens` and `What stays true`, leave the other sections empty, and run each row once yourself as `## Independent challenge` says. Dispatch no challenge and do not offer `quiz`.
+- Ask only about a real trade-off, one question per message, in the way `## Approval gate` describes.
+- Typing the command is the owner's approval, with the run going as far as a draft pull request. Once the rows have run and any question is answered, set `Status: approved <date>, run: draft pull request`, show the owner what stands above `## Detail`, and in place of the stop under `## After approval` go straight on with `<skill-base>/../deliver/SKILL.md` in this session.
 
 ## Inputs
 
