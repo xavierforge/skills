@@ -23,8 +23,8 @@
 # for it, never under a short foreground timeout.
 # Exit: 0 report printed; 2 bad arguments; 3 axis not routed outside;
 #       4 auth failure, rate limit or usage limit (do not retry);
-#       5 the CLI failed or returned no report; its last ERROR line, when
-#         it gave one, is printed on stderr first.
+#       5 the CLI failed or returned no report. On 4 and 5 the CLI's last
+#         ERROR line, when it gave one, is printed on stderr first.
 # Inside Orca (ORCA_CLI_COMMAND is set) the run is shown in a terminal tab
 # titled "Codex review: <axis>" so the owner can watch it; the script still
 # waits and prints the report. If the tab cannot be opened it runs unseen and
@@ -147,15 +147,17 @@ fi
 if [ "$shown" = 0 ]; then
   "${cmd[@]}" --json "$(cat "$OUT/prompt.txt")" >"$OUT/stream.jsonl" 2>"$OUT/stderr.log" </dev/null || rc=$?
 fi
-# Judge by outcome first: the stream holds everything the reviewer read, and a
-# project's own code may be full of 429. Only a failed run is searched for a
-# limit, and only in stderr and the stream's own error events.
+# Judge by outcome first: the logs hold what the reviewer read and ran, and a
+# project's own code may be full of 429. Only a failed run is searched, and
+# only in the CLI's own words: the lines starting with ERROR: among the last 15
+# of the log, and the stream's own error events. A token count such as 12,429
+# on the log's last line is not one of them.
 if [ $rc -eq 0 ] && [ -s "$OUT/report.txt" ]; then
   cat "$OUT/report.txt"; rm -rf "$OUT"; exit 0
 fi
-if grep -qiE "$LIMIT_PAT" "$OUT/stderr.log" || python3 - "$OUT/stream.jsonl" "$LIMIT_PAT" <<'PY'
-import json, re, sys
-pat = re.compile(sys.argv[2], re.I)
+errs="$(tail -n 15 "$OUT/stderr.log" 2>/dev/null | grep -iE '^error:')"
+events="$(python3 - "$OUT/stream.jsonl" <<'PY'
+import json, sys
 for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
     try:
         o = json.loads(line)
@@ -165,15 +167,13 @@ for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
         continue
     item = o.get("item") if isinstance(o.get("item"), dict) else {}
     if o.get("type") in ("error", "turn.failed") or (o.get("type") == "item.completed" and item.get("type") == "error"):
-        if pat.search(json.dumps(o)):
-            sys.exit(0)
-sys.exit(1)
+        print(json.dumps(o))
 PY
-then
+)"
+reason="$(printf '%s\n' "$errs" | tail -n 1 | cut -c1-300)"
+[ -z "$reason" ] && reason="$(printf '%s\n' "$events" | tail -n 1 | cut -c1-300)"
+[ -n "$reason" ] && echo "outside-reviewer: the reviewer's CLI ended with: $reason" >&2
+if printf '%s\n%s\n' "$errs" "$events" | grep -qiE "$LIMIT_PAT"; then
   echo "outside-reviewer: auth failure or limit, see $OUT; do not retry" >&2; exit 4
 fi
-# The CLI's own reason, from the end of the log only: what the reviewer read
-# and ran may print ERROR lines of its own further up.
-reason="$(tail -n 15 "$OUT/stderr.log" 2>/dev/null | grep -E '^ERROR:' | tail -n 1 | cut -c1-300)"
-[ -n "$reason" ] && echo "outside-reviewer: the reviewer's CLI ended with: $reason" >&2
 echo "outside-reviewer: no report for axis '$AXIS' (exit $rc), see $OUT: review it with the local role" >&2; exit 5

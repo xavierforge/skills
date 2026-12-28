@@ -25,6 +25,14 @@ case "${FAKE_MODE:-ok}" in
   broken) printf '%s\n' '{"type":"item.completed","item":{"type":"command_execution","aggregated_output":"HTTP 429"}}' \
             '{"type":"turn.failed","error":{"message":"stream disconnected"}}'; exit 1 ;;
   empty) : ;;
+  near429) echo "exec: curl says HTTP 429 rate limit exceeded, quota, 401 unauthorized" >&2
+           for i in 1 2 3; do echo "exec: test line $i" >&2; done
+           echo "ERROR: This content was flagged for possible cybersecurity risk. If this seems wrong, try rephrasing your request." >&2
+           printf 'tokens used\n129,316\n' >&2; exit 1 ;;
+  tokens) printf 'tokens used\n12,429\n' >&2; exit 1 ;;
+  limitend) echo "exec: test line" >&2
+            echo "ERROR: You've hit your usage limit. Try again later." >&2
+            printf 'tokens used\n5,120\n' >&2; exit 1 ;;
   stale) echo "ERROR: printed by the code under review" >&2
          for i in $(seq 1 20); do echo "exec: test line $i" >&2; done; exit 1 ;;
   flagged) echo "ERROR: printed by the code under review" >&2
@@ -90,6 +98,13 @@ FAKE_MODE=flagged "$RUN" --axis spec "${base[@]}" >/dev/null 2>"$WORK/err"
 check "a refusal by the vendor exits 5" "$?" 5
 check "the vendor's reason is printed once" "$(grep -c 'ended with: ERROR: This content was flagged' "$WORK/err")" 1
 check "an ERROR line from further up is not taken" "$(grep -c 'code under review' "$WORK/err")" 0
+FAKE_MODE=near429 "$RUN" --axis spec "${base[@]}" >/dev/null 2>"$WORK/err"
+check "429 in the reviewer's own output near the end is not a limit" "$?" 5
+check "that run still gives the vendor's reason" "$(grep -c 'ended with: ERROR: This content was flagged' "$WORK/err")" 1
+check "a token count ending in 429 is not a limit" "$(FAKE_MODE=tokens rc "$RUN" --axis spec "${base[@]}")" 5
+FAKE_MODE=limitend "$RUN" --axis spec "${base[@]}" >/dev/null 2>"$WORK/err"
+check "a limit ERROR line at the end exits 4" "$?" 4
+check "a limit gives its reason too" "$(grep -c "ended with: ERROR: You've hit your usage limit" "$WORK/err")" 1
 FAKE_MODE=stale "$RUN" --axis spec "${base[@]}" >/dev/null 2>"$WORK/err"
 check "an ERROR line far from the end is not a reason" "$(grep -c 'ended with' "$WORK/err")" 0
 FAKE_MODE=empty "$RUN" --axis spec "${base[@]}" >/dev/null 2>"$WORK/err"
@@ -111,6 +126,13 @@ check "a tab that never starts falls back" "$(head -1 <<<"$out"; grep -c 'did no
 1"
 check "the tab can be turned off" "$(rm -f "$FAKE_ORCA_ARGS"; OUTSIDE_REVIEWER_TAB=0 FAKE_ORCA=run "${tab[@]}" >/dev/null 2>&1; [ -e "$FAKE_ORCA_ARGS" ] && echo used || echo off)" off
 check "a limit seen in a tab exits 4" "$(FAKE_ORCA=run FAKE_MODE=limit rc "${tab[@]}")" 4
+FAKE_ORCA=run FAKE_MODE=near429 "${tab[@]}" >/dev/null 2>"$WORK/err"
+check "in a tab, 429 further up with a refusal at the end exits 5" "$?" 5
+check "in a tab, that run gives the vendor's reason" "$(grep -c 'ended with: ERROR: This content was flagged' "$WORK/err")" 1
+check "in a tab, a token count ending in 429 exits 5" "$(FAKE_ORCA=run FAKE_MODE=tokens rc "${tab[@]}")" 5
+FAKE_ORCA=run FAKE_MODE=limitend "${tab[@]}" >/dev/null 2>"$WORK/err"
+check "in a tab, a limit ERROR line at the end exits 4" "$?" 4
+check "in a tab, a limit gives its reason too" "$(grep -c "ended with: ERROR: You've hit your usage limit" "$WORK/err")" 1
 FAKE_ORCA=run FAKE_MODE=flagged "${tab[@]}" >/dev/null 2>"$WORK/err"
 check "a refusal seen in a tab exits 5" "$?" 5
 check "the reason is read from the tab log" "$(grep -c 'ended with: ERROR: This content was flagged' "$WORK/err")" 1
