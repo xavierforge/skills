@@ -56,7 +56,7 @@ The backlog (`specs/backlog.md`) is local too: one line for each thing set aside
 
 After the merge a change's folder moves to `specs/archive/<date>-<change>/`, local and never edited again: it keeps why the change was made as it was, and is not a description of the code.
 
-The glossary (`GLOSSARY.md` at the repository root, or the path the project already uses) is the one flow document kept in git: the project's own domain terms, written by `design` and `specify` the moment a term is settled.
+The glossary holds the project's own domain terms, written by `design` and `specify` the moment a term is settled. It is the project's existing glossary where there is one; otherwise it is local too (`specs/GLOSSARY.md`), until you name a tracked path for it in `specs/project.md`.
 
 What stays in the repository: code, tests, existing documents that describe a changed behaviour (updated, never created by the flow), and a decision record for the rare lasting decision.
 
