@@ -38,7 +38,7 @@ Fix the `Recommended` findings, smells included, that are cheap and clearly righ
 
 After repairs, the repair diff alone is sized by the rule in Step 1 and reviewed by fresh reviewers against the same spec: a small one on Risk and Standards (Standards alone when it changed nothing but documents), a larger one on the axes the repair could affect, never Smells. `verify` reruns the rows the repair could affect. One repair round is reviewed; if a confirmed `Required` remains after it, stop and report instead of starting another. A `Recommended` finding from the repair review is not fixed: it goes to `specs/backlog.md`.
 
-A finding only about commit messages, or a commit to split, is not a repair round: fix it as section 1 of `land` allows.
+A finding only about commit messages, a commit to split, or a sentence in a document is not a repair round: fix it as sections 1 and 2 of `land` allow.
 
 If a finding shows the spec is wrong or silent on something only the owner can decide, stop and return one question with the evidence and a recommendation.
 
