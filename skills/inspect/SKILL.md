@@ -32,7 +32,7 @@ A finding about code that changed after the reviewed commit is checked against t
 
 ## Step 4. Act on the findings
 
-A confirmed `Required` becomes a new task in `tasks.md`, written in the task format of `sequence` with its own `Done when` and `Check` (`State: pending`, the scenario under `Notes`), and goes back to `build`. A worry with no spec row or written rule behind it and no reproduced wrong result is not sent for repair: such repairs break what works.
+A confirmed `Required` becomes a new task in `tasks.md`, written in the task format of `sequence` with its own `Done when` and `Check` (`State: pending`, the scenario under `Notes`), and goes back to `build`. One that breaks a spec row, a `What stays true` item or a written rule is repaired, or is the owner's question before anything is published; the lead never sets it aside. One with none of those behind it may be written to `specs/backlog.md` instead of repaired, and is named in the end message with its scenario, as a decision before the merge. A worry with no spec row or written rule behind it and no reproduced wrong result is not sent for repair: such repairs break what works.
 
 Fix the `Recommended` findings, smells included, that are cheap and clearly right, as tasks too, in the same round as the `Required` repairs so the one review covers both. A task that came from a `Recommended` finding and fails is undone, taken out of `tasks.md` and written to `specs/backlog.md` with what failed; it is never retried on the stronger role and never a reason to stop. Write the rest into `specs/backlog.md` yourself, one line each (what, where, why not now); the owner is not asked.
 
@@ -44,4 +44,4 @@ If a finding shows the spec is wrong or silent on something only the owner can d
 
 ## Hand off
 
-When no confirmed `Required` remains, the next step is `land`. The final report (under `deliver`, its part of the report of `land`) gives the stage used, what was confirmed and fixed, what was dropped and why, and each item written to `specs/backlog.md`, one line per item.
+When no confirmed `Required` remains open, the next step is `land`. The final report (under `deliver`, its part of the report of `land`) gives the stage used, what was confirmed and fixed, what was dropped and why, and each item written to `specs/backlog.md`, one line per item.
