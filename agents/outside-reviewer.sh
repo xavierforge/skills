@@ -19,6 +19,8 @@
 #   --stage     required for the risk axis.
 #
 # Output: the report on stdout, in the shape reviewer-common.md asks for.
+# A review can take more than 10 minutes: run it in the background and wait
+# for it, never under a short foreground timeout.
 # Exit: 0 report printed; 2 bad arguments; 3 axis not routed outside;
 #       4 auth failure, rate limit or usage limit (do not retry);
 #       5 the CLI failed or returned no report.
@@ -31,6 +33,7 @@ ROLE_FILE="$HERE/codex/kiam-tsa.toml"
 CODEX_BIN="${OUTSIDE_REVIEWER_CODEX_BIN:-codex}"
 TIMEOUT="${OUTSIDE_REVIEWER_TIMEOUT:-1800}"
 ALL_AXES="spec standards smells risk"
+LIMIT_PAT='rate.?limit|usage limit|quota|unauthor|\b(401|429)\b'
 
 bad() { echo "outside-reviewer: $*" >&2; exit 2; }
 
@@ -48,7 +51,7 @@ while [ $# -gt 0 ]; do
         --checkout) CHECKOUT="$2" ;;
       esac
       shift 2 ;;
-    -h|--help) sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,28p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) bad "unknown argument: $1" ;;
   esac
 done
@@ -110,11 +113,29 @@ fi
 
 rc=0
 "${cmd[@]}" "$(cat "$OUT/prompt.txt")" >"$OUT/stream.jsonl" 2>"$OUT/stderr.log" </dev/null || rc=$?
-if grep -qiE '(rate.?limit|usage limit|quota|unauthor)|\b(401|429)\b' "$OUT/stderr.log" "$OUT/stream.jsonl"; then
+# Judge by outcome first: the stream holds everything the reviewer read, and a
+# project's own code may be full of 429. Only a failed run is searched for a
+# limit, and only in stderr and the stream's own error events.
+if [ $rc -eq 0 ] && [ -s "$OUT/report.txt" ]; then
+  cat "$OUT/report.txt"; rm -rf "$OUT"; exit 0
+fi
+if grep -qiE "$LIMIT_PAT" "$OUT/stderr.log" || python3 - "$OUT/stream.jsonl" "$LIMIT_PAT" <<'PY'
+import json, re, sys
+pat = re.compile(sys.argv[2], re.I)
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    try:
+        o = json.loads(line)
+    except Exception:
+        continue
+    if not isinstance(o, dict):
+        continue
+    item = o.get("item") if isinstance(o.get("item"), dict) else {}
+    if o.get("type") in ("error", "turn.failed") or (o.get("type") == "item.completed" and item.get("type") == "error"):
+        if pat.search(json.dumps(o)):
+            sys.exit(0)
+sys.exit(1)
+PY
+then
   echo "outside-reviewer: auth failure or limit, see $OUT; do not retry" >&2; exit 4
 fi
-if [ $rc -ne 0 ] || [ ! -s "$OUT/report.txt" ]; then
-  echo "outside-reviewer: no report for axis '$AXIS' (exit $rc), see $OUT: review it with the local role" >&2; exit 5
-fi
-cat "$OUT/report.txt"
-rm -rf "$OUT"
+echo "outside-reviewer: no report for axis '$AXIS' (exit $rc), see $OUT: review it with the local role" >&2; exit 5

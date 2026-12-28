@@ -18,6 +18,12 @@ out=""; while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done
 case "${FAKE_MODE:-ok}" in
   ok)    printf 'Axis: risk\nRequired\nnone\ncommit abc123\n' >"$out" ;;
   limit) echo "error: usage limit reached" >&2; exit 1 ;;
+  noisy) printf '%s\n' '{"type":"item.completed","item":{"type":"command_execution","aggregated_output":"HTTP 429 rate limit exceeded"}}'
+         printf 'Axis: standards\nRequired\nnone\ncommit abc123\n' >"$out" ;;
+  failed) printf '%s\n' '{"type":"item.completed","item":{"type":"command_execution","aggregated_output":"ok"}}' \
+            '{"type":"turn.failed","error":{"message":"You have hit your usage limit"}}'; exit 1 ;;
+  broken) printf '%s\n' '{"type":"item.completed","item":{"type":"command_execution","aggregated_output":"HTTP 429"}}' \
+            '{"type":"turn.failed","error":{"message":"stream disconnected"}}'; exit 1 ;;
   empty) : ;;
 esac
 FAKE
@@ -54,6 +60,9 @@ check "the report is printed" "$(head -1 <<<"$out")" "Axis: risk"
 check "the checkout is passed with -C" "$(grep -A1 -x -- '-C' "$FAKE_ARGS" | tail -1)" "$WORK/co"
 check "no approval bypass is passed" "$(grep -c -- 'bypass' "$FAKE_ARGS")" 0
 check "a limit exits 4" "$(FAKE_MODE=limit rc "$RUN" --axis spec "${base[@]}")" 4
+check "429 in command output with a good report exits 0" "$(FAKE_MODE=noisy rc "$RUN" --axis standards "${base[@]}")" 0
+check "a turn.failed limit event exits 4" "$(FAKE_MODE=failed rc "$RUN" --axis spec "${base[@]}")" 4
+check "a failure with 429 only in command output exits 5" "$(FAKE_MODE=broken rc "$RUN" --axis spec "${base[@]}")" 5
 check "no report exits 5" "$(FAKE_MODE=empty rc "$RUN" --axis spec "${base[@]}")" 5
 
 printf '%d passed, %d failed\n' "$pass" "$fail"
