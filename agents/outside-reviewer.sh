@@ -29,6 +29,10 @@
 # titled "Codex review: <axis>" so the owner can watch it; the script still
 # waits and prints the report. If the tab cannot be opened it runs unseen and
 # says so on stderr. OUTSIDE_REVIEWER_TAB=0 turns the tab off.
+# After a report: the script closes the tab it opened and removes its log
+# folder; what remains is the report it printed and the CLI's own session
+# file. After a failure: the tab stays open and the log folder is kept, both
+# named on stderr. OUTSIDE_REVIEWER_KEEP_TAB=1 keeps the tab after a report.
 # Environment: OUTSIDE_REVIEWER_TIMEOUT seconds (default 1800),
 #   OUTSIDE_REVIEWER_CODEX_BIN (tests point it at a fake).
 set -uo pipefail
@@ -56,7 +60,7 @@ while [ $# -gt 0 ]; do
         --checkout) CHECKOUT="$2" ;;
       esac
       shift 2 ;;
-    -h|--help) sed -n '2,33p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,37p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) bad "unknown argument: $1" ;;
   esac
 done
@@ -118,7 +122,7 @@ if [ "$DRY" = 1 ]; then
   exit 0
 fi
 
-rc=0; shown=0
+rc=0; shown=0; HANDLE=""
 : >"$OUT/stream.jsonl"; : >"$OUT/stderr.log"
 if [ -n "$ORCA" ]; then
   # The tab runs this file; whichever side makes the lock folder first owns the
@@ -129,7 +133,9 @@ if [ -n "$ORCA" ]; then
     printf 'echo "${PIPESTATUS[0]}" >%q\n' "$OUT/exit"
   } >"$OUT/run.sh"
   if "$ORCA" terminal create --worktree "path:$CHECKOUT" --title "Codex review: $AXIS" \
-       --command "bash $(printf '%q' "$OUT/run.sh")" >"$OUT/orca.log" 2>&1 </dev/null; then
+       --command "bash $(printf '%q' "$OUT/run.sh")" --json >"$OUT/orca.log" 2>&1 </dev/null; then
+    # The handle of the tab this run created: the only tab it will ever close.
+    HANDLE="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["result"]["terminal"]["handle"])' "$OUT/orca.log" 2>/dev/null)"
     for _ in $(seq 1 "${OUTSIDE_REVIEWER_TAB_WAIT:-30}"); do [ -d "$OUT/lock" ] && break; sleep 1; done
     if ! mkdir "$OUT/lock" 2>/dev/null; then
       shown=1; waited=0
@@ -153,8 +159,15 @@ fi
 # of the log, and the stream's own error events. A token count such as 12,429
 # on the log's last line is not one of them.
 if [ $rc -eq 0 ] && [ -s "$OUT/report.txt" ]; then
-  cat "$OUT/report.txt"; rm -rf "$OUT"; exit 0
+  cat "$OUT/report.txt"
+  if [ "$shown" = 1 ] && [ "${OUTSIDE_REVIEWER_KEEP_TAB:-0}" != 1 ]; then
+    if [ -z "$HANDLE" ] || ! "$ORCA" terminal close --terminal "$HANDLE" --tab >/dev/null 2>&1; then
+      echo "outside-reviewer: could not close the tab \"Codex review: $AXIS\", it was left open" >&2
+    fi
+  fi
+  rm -rf "$OUT"; exit 0
 fi
+[ "$shown" = 1 ] && echo "outside-reviewer: the tab \"Codex review: $AXIS\" was left open for reading" >&2
 errs="$(tail -n 15 "$OUT/stderr.log" 2>/dev/null | grep -iE '^error:')"
 events="$(python3 - "$OUT/stream.jsonl" <<'PY'
 import json, sys

@@ -47,7 +47,11 @@ cat >"$WORK/orca" <<'FAKE'
 #!/usr/bin/env bash
 # Fake orca: records its arguments; FAKE_ORCA=run starts --command detached,
 # FAKE_ORCA=idle accepts and never runs it, anything else refuses.
+if [ "${2:-}" = close ]; then
+  printf '%s\n' "$@" >"$FAKE_ORCA_ARGS.close"; [ "${FAKE_ORCA_CLOSE:-ok}" = ok ]; exit
+fi
 printf '%s\n' "$@" >"$FAKE_ORCA_ARGS"
+echo '{"ok":true,"result":{"terminal":{"handle":"term_fake1"}}}'
 c=""; while [ $# -gt 0 ]; do [ "$1" = "--command" ] && c="$2"; shift; done
 case "${FAKE_ORCA:-refuse}" in
   run)  (bash -c "$c" >/dev/null 2>&1 &) ;;
@@ -117,6 +121,18 @@ check "the tab's report is printed" "$(head -1 <<<"$out")" "Axis: risk"
 check "the tab is titled by axis" "$(grep -c -x 'Codex review: risk' "$FAKE_ORCA_ARGS")" 1
 check "the tab run is not --json" "$(grep -c -x -- '--json' "$FAKE_ARGS")" 0
 check "a shown review says nothing on stderr" "$(wc -c <"$WORK/err" | tr -d ' ')" 0
+check "after a report the tab is closed by its handle" "$(tr '\n' ' ' <"$FAKE_ORCA_ARGS.close")" "terminal close --terminal term_fake1 --tab "
+rm -f "$FAKE_ORCA_ARGS.close"
+out="$(FAKE_ORCA=run FAKE_ORCA_CLOSE=fail "${tab[@]}" 2>"$WORK/err")"
+check "a close that fails still exits 0" "$?" 0
+check "a close that fails still prints the report" "$(head -1 <<<"$out")" "Axis: risk"
+check "a close that fails is named on stderr" "$(grep -c 'could not close the tab "Codex review: risk"' "$WORK/err")" 1
+rm -f "$FAKE_ORCA_ARGS.close"
+OUTSIDE_REVIEWER_KEEP_TAB=1 FAKE_ORCA=run "${tab[@]}" >/dev/null 2>&1
+check "the switch keeps the tab" "$([ -e "$FAKE_ORCA_ARGS.close" ] && echo closed || echo kept)" kept
+FAKE_ORCA=run FAKE_MODE=flagged "${tab[@]}" >/dev/null 2>"$WORK/err"
+check "a failed review leaves its tab" "$([ -e "$FAKE_ORCA_ARGS.close" ] && echo closed || echo kept)" kept
+check "a failed review names the tab left open" "$(grep -c 'the tab "Codex review: risk" was left open' "$WORK/err")" 1
 out="$(FAKE_ORCA=refuse "${tab[@]}" 2>"$WORK/err")"
 check "a refused tab still exits 0" "$?" 0
 check "a refused tab still prints the report" "$(head -1 <<<"$out")" "Axis: risk"
