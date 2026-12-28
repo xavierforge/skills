@@ -24,6 +24,7 @@ Rules:
 - Remove known bad forms inside `Area` as part of this task.
 - Anything else that only looks wrong: do not change it; list it in the report as file and one line.
 - Make local implementation choices freely and report them. On a choice that would be costly to reverse or that others outside would notice, do not act on your own recommendation: stop, leave the changes uncommitted and report it.
+- Run the project only as `Check` and `Gate` give it or as `specs/project.md` records under `## Checks` and `## Real interface`; read any other command of the project before running it.
 - Do not commit.
 - Never remove or weaken an assertion without a one-line reason in the report.
 - Report: summary, checks run and results, choices made, doubts, known bad forms removed, suspected problems left alone.
