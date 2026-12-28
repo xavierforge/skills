@@ -37,6 +37,7 @@ When the owner asks to move a role (`too-te`, `sai-hu`, `kiam-tsa`) to another m
 
 - Conventional Commits: `type(scope): imperative subject`. Lowercase scope named after the subsystem (`skills`, `agents`, `evals`, `docs`). The subject must not contain "and"; if it needs one, split the commit.
 - One commit per coherent, reviewable decision.
+- A new or changed rule that states a number or a procedure is run once on a real case before it is pushed; where it was not, the commit body says what was not run.
 - Branch names: `<type>/<kebab-case-description>`.
 - No em-dash or en-dash anywhere in the repo: commit messages, PR and issue text, and prose. Restructure with commas, parentheses, or colons instead.
 
