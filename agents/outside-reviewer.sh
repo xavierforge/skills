@@ -24,6 +24,10 @@
 # Exit: 0 report printed; 2 bad arguments; 3 axis not routed outside;
 #       4 auth failure, rate limit or usage limit (do not retry);
 #       5 the CLI failed or returned no report.
+# Inside Orca (ORCA_CLI_COMMAND is set) the run is shown in a terminal tab
+# titled "Codex review: <axis>" so the owner can watch it; the script still
+# waits and prints the report. If the tab cannot be opened it runs unseen and
+# says so on stderr. OUTSIDE_REVIEWER_TAB=0 turns the tab off.
 # Environment: OUTSIDE_REVIEWER_TIMEOUT seconds (default 1800),
 #   OUTSIDE_REVIEWER_CODEX_BIN (tests point it at a fake).
 set -uo pipefail
@@ -51,7 +55,7 @@ while [ $# -gt 0 ]; do
         --checkout) CHECKOUT="$2" ;;
       esac
       shift 2 ;;
-    -h|--help) sed -n '2,28p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) bad "unknown argument: $1" ;;
   esac
 done
@@ -103,16 +107,45 @@ cmd=(env -u OPENAI_API_KEY -u OPENAI_BASE_URL -u CLAUDECODE
      timeout "$TIMEOUT" "$CODEX_BIN" exec --skip-git-repo-check --ignore-user-config
      -s "${ROLE_SANDBOX_MODE:-workspace-write}" -C "$CHECKOUT" -m "$ROLE_MODEL")
 [ -n "${ROLE_MODEL_REASONING_EFFORT:-}" ] && cmd+=(-c "model_reasoning_effort=\"$ROLE_MODEL_REASONING_EFFORT\"")
-cmd+=(--json -o "$OUT/report.txt")
+cmd+=(-o "$OUT/report.txt")
+ORCA="${ORCA_CLI_COMMAND:-}"; [ "${OUTSIDE_REVIEWER_TAB:-1}" = 0 ] && ORCA=""
 
 if [ "$DRY" = 1 ]; then
-  printf 'command:\n  '; printf '%q ' "${cmd[@]}"; printf '"$(cat %q)" </dev/null\n' "$OUT/prompt.txt"
+  printf 'command:\n  '; printf '%q ' "${cmd[@]}" --json; printf '"$(cat %q)" </dev/null\n' "$OUT/prompt.txt"
+  [ -n "$ORCA" ] && printf 'shown in an Orca terminal tab "Codex review: %s" (without --json); unseen if the tab cannot open\n' "$AXIS"
   printf 'logs: %s\nprompt:\n' "$OUT"; sed 's/^/  /' "$OUT/prompt.txt"
   exit 0
 fi
 
-rc=0
-"${cmd[@]}" "$(cat "$OUT/prompt.txt")" >"$OUT/stream.jsonl" 2>"$OUT/stderr.log" </dev/null || rc=$?
+rc=0; shown=0
+: >"$OUT/stream.jsonl"; : >"$OUT/stderr.log"
+if [ -n "$ORCA" ]; then
+  # The tab runs this file; whichever side makes the lock folder first owns the
+  # run, so a tab that starts late never runs a second review.
+  {
+    printf '#!/usr/bin/env bash\nmkdir %q 2>/dev/null || exit 0\n' "$OUT/lock"
+    printf '%q ' "${cmd[@]}"; printf '"$(cat %q)" </dev/null 2>&1 | tee %q\n' "$OUT/prompt.txt" "$OUT/tab.log"
+    printf 'echo "${PIPESTATUS[0]}" >%q\n' "$OUT/exit"
+  } >"$OUT/run.sh"
+  if "$ORCA" terminal create --worktree "path:$CHECKOUT" --title "Codex review: $AXIS" \
+       --command "bash $(printf '%q' "$OUT/run.sh")" >"$OUT/orca.log" 2>&1 </dev/null; then
+    for _ in $(seq 1 "${OUTSIDE_REVIEWER_TAB_WAIT:-30}"); do [ -d "$OUT/lock" ] && break; sleep 1; done
+    if ! mkdir "$OUT/lock" 2>/dev/null; then
+      shown=1; waited=0
+      while [ ! -s "$OUT/exit" ] && [ "$waited" -lt $((TIMEOUT + 60)) ]; do sleep 2; waited=$((waited + 2)); done
+      rc="$(cat "$OUT/exit" 2>/dev/null || echo 124)"
+      tail -n 15 "$OUT/tab.log" >"$OUT/stderr.log" 2>/dev/null
+    else
+      echo "outside-reviewer: the Orca tab did not start the review, running unseen" >&2
+    fi
+  else
+    mkdir "$OUT/lock" 2>/dev/null
+    echo "outside-reviewer: no Orca tab ($(head -c 200 "$OUT/orca.log" | tr '\n' ' ')), running unseen" >&2
+  fi
+fi
+if [ "$shown" = 0 ]; then
+  "${cmd[@]}" --json "$(cat "$OUT/prompt.txt")" >"$OUT/stream.jsonl" 2>"$OUT/stderr.log" </dev/null || rc=$?
+fi
 # Judge by outcome first: the stream holds everything the reviewer read, and a
 # project's own code may be full of 429. Only a failed run is searched for a
 # limit, and only in stderr and the stream's own error events.

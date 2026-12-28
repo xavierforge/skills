@@ -28,6 +28,21 @@ case "${FAKE_MODE:-ok}" in
 esac
 FAKE
 chmod +x "$WORK/codex"
+cat >"$WORK/orca" <<'FAKE'
+#!/usr/bin/env bash
+# Fake orca: records its arguments; FAKE_ORCA=run starts --command detached,
+# FAKE_ORCA=idle accepts and never runs it, anything else refuses.
+printf '%s\n' "$@" >"$FAKE_ORCA_ARGS"
+c=""; while [ $# -gt 0 ]; do [ "$1" = "--command" ] && c="$2"; shift; done
+case "${FAKE_ORCA:-refuse}" in
+  run)  (bash -c "$c" >/dev/null 2>&1 &) ;;
+  idle) : ;;
+  *)    echo "no such worktree" >&2; exit 1 ;;
+esac
+FAKE
+chmod +x "$WORK/orca"
+unset ORCA_CLI_COMMAND
+export FAKE_ORCA_ARGS="$WORK/orca-args" OUTSIDE_REVIEWER_TAB_WAIT=2
 export OUTSIDE_REVIEWER_CODEX_BIN="$WORK/codex" FAKE_ARGS="$WORK/args" TMPDIR="$WORK"
 base=(--common "$WORK/common.md" --axis-file "$WORK/axis.md" --diff 'git diff main...abc123'
       --commit abc123 --spec "$WORK/spec.md" --project "$WORK/project.md" --checkout "$WORK/co")
@@ -64,6 +79,23 @@ check "429 in command output with a good report exits 0" "$(FAKE_MODE=noisy rc "
 check "a turn.failed limit event exits 4" "$(FAKE_MODE=failed rc "$RUN" --axis spec "${base[@]}")" 4
 check "a failure with 429 only in command output exits 5" "$(FAKE_MODE=broken rc "$RUN" --axis spec "${base[@]}")" 5
 check "no report exits 5" "$(FAKE_MODE=empty rc "$RUN" --axis spec "${base[@]}")" 5
+
+tab=(env ORCA_CLI_COMMAND="$WORK/orca" "$RUN" --axis risk --stage local "${base[@]}")
+out="$(FAKE_ORCA=run "${tab[@]}" 2>"$WORK/err")"
+check "a review shown in a tab exits 0" "$?" 0
+check "the tab's report is printed" "$(head -1 <<<"$out")" "Axis: risk"
+check "the tab is titled by axis" "$(grep -c -x 'Codex review: risk' "$FAKE_ORCA_ARGS")" 1
+check "the tab run is not --json" "$(grep -c -x -- '--json' "$FAKE_ARGS")" 0
+check "a shown review says nothing on stderr" "$(wc -c <"$WORK/err" | tr -d ' ')" 0
+out="$(FAKE_ORCA=refuse "${tab[@]}" 2>"$WORK/err")"
+check "a refused tab still exits 0" "$?" 0
+check "a refused tab still prints the report" "$(head -1 <<<"$out")" "Axis: risk"
+check "a refused tab is named on stderr" "$(grep -c 'running unseen' "$WORK/err")" 1
+out="$(FAKE_ORCA=idle "${tab[@]}" 2>"$WORK/err")"
+check "a tab that never starts falls back" "$(head -1 <<<"$out"; grep -c 'did not start' "$WORK/err")" "Axis: risk
+1"
+check "the tab can be turned off" "$(rm -f "$FAKE_ORCA_ARGS"; OUTSIDE_REVIEWER_TAB=0 FAKE_ORCA=run "${tab[@]}" >/dev/null 2>&1; [ -e "$FAKE_ORCA_ARGS" ] && echo used || echo off)" off
+check "a limit seen in a tab exits 4" "$(FAKE_ORCA=run FAKE_MODE=limit rc "${tab[@]}")" 4
 
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]
