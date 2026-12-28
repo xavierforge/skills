@@ -6,7 +6,7 @@ Fill this in for one task and send it to the implementer.
 Implement: <the task outcome>
 Done when: <the condition>
 Check: <the focused command>
-Gate: <the project's full gate command>
+Gate: <the project's full gate command, with its time limit when `specs/project.md` records one longer than 10 minutes>
 Area: <modules or files likely touched>
 Spec rows covered (quoted in full):
 <rows>
