@@ -18,7 +18,7 @@ Each gets paths and commands only: `<skill-base>/references/reviewer-common.md`,
 
 Never give them the implementer's reports, the task list `Notes`, or your opinion.
 
-If `## Reviewer` in `specs/project.md` holds a command, the owner has allowed that outside reviewer to read the source and the spec: run each axis through it in place of the local role, one process per axis, with the same paths. If it does not start or returns no report for an axis, use the local role for that axis and say so in the report.
+If `## Reviewer` in `specs/project.md` holds a command, the owner has allowed that outside reviewer to read the source and the spec: run each axis through it in place of the local role, one process per axis, with the same paths. If it does not start or returns no report for an axis, use the local role for that axis and say so in the report, with the reason the command gave.
 
 ## Step 2. The axes and the stage
 

@@ -23,7 +23,8 @@
 # for it, never under a short foreground timeout.
 # Exit: 0 report printed; 2 bad arguments; 3 axis not routed outside;
 #       4 auth failure, rate limit or usage limit (do not retry);
-#       5 the CLI failed or returned no report.
+#       5 the CLI failed or returned no report; its last ERROR line, when
+#         it gave one, is printed on stderr first.
 # Inside Orca (ORCA_CLI_COMMAND is set) the run is shown in a terminal tab
 # titled "Codex review: <axis>" so the owner can watch it; the script still
 # waits and prints the report. If the tab cannot be opened it runs unseen and
@@ -55,7 +56,7 @@ while [ $# -gt 0 ]; do
         --checkout) CHECKOUT="$2" ;;
       esac
       shift 2 ;;
-    -h|--help) sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,33p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) bad "unknown argument: $1" ;;
   esac
 done
@@ -171,4 +172,8 @@ PY
 then
   echo "outside-reviewer: auth failure or limit, see $OUT; do not retry" >&2; exit 4
 fi
+# The CLI's own reason, from the end of the log only: what the reviewer read
+# and ran may print ERROR lines of its own further up.
+reason="$(tail -n 15 "$OUT/stderr.log" 2>/dev/null | grep -E '^ERROR:' | tail -n 1 | cut -c1-300)"
+[ -n "$reason" ] && echo "outside-reviewer: the reviewer's CLI ended with: $reason" >&2
 echo "outside-reviewer: no report for axis '$AXIS' (exit $rc), see $OUT: review it with the local role" >&2; exit 5

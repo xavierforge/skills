@@ -25,6 +25,13 @@ case "${FAKE_MODE:-ok}" in
   broken) printf '%s\n' '{"type":"item.completed","item":{"type":"command_execution","aggregated_output":"HTTP 429"}}' \
             '{"type":"turn.failed","error":{"message":"stream disconnected"}}'; exit 1 ;;
   empty) : ;;
+  stale) echo "ERROR: printed by the code under review" >&2
+         for i in $(seq 1 20); do echo "exec: test line $i" >&2; done; exit 1 ;;
+  flagged) echo "ERROR: printed by the code under review" >&2
+           for i in $(seq 1 20); do echo "exec: test line $i" >&2; done
+           echo "ERROR: This content was flagged for possible cybersecurity risk. If this seems wrong, try rephrasing your request." >&2
+           echo "ERROR: This content was flagged for possible cybersecurity risk. If this seems wrong, try rephrasing your request." >&2
+           printf 'tokens used\n129,316\n' >&2; exit 1 ;;
 esac
 FAKE
 chmod +x "$WORK/codex"
@@ -79,6 +86,14 @@ check "429 in command output with a good report exits 0" "$(FAKE_MODE=noisy rc "
 check "a turn.failed limit event exits 4" "$(FAKE_MODE=failed rc "$RUN" --axis spec "${base[@]}")" 4
 check "a failure with 429 only in command output exits 5" "$(FAKE_MODE=broken rc "$RUN" --axis spec "${base[@]}")" 5
 check "no report exits 5" "$(FAKE_MODE=empty rc "$RUN" --axis spec "${base[@]}")" 5
+FAKE_MODE=flagged "$RUN" --axis spec "${base[@]}" >/dev/null 2>"$WORK/err"
+check "a refusal by the vendor exits 5" "$?" 5
+check "the vendor's reason is printed once" "$(grep -c 'ended with: ERROR: This content was flagged' "$WORK/err")" 1
+check "an ERROR line from further up is not taken" "$(grep -c 'code under review' "$WORK/err")" 0
+FAKE_MODE=stale "$RUN" --axis spec "${base[@]}" >/dev/null 2>"$WORK/err"
+check "an ERROR line far from the end is not a reason" "$(grep -c 'ended with' "$WORK/err")" 0
+FAKE_MODE=empty "$RUN" --axis spec "${base[@]}" >/dev/null 2>"$WORK/err"
+check "no reason is invented when the log has none" "$(grep -c 'ended with' "$WORK/err")" 0
 
 tab=(env ORCA_CLI_COMMAND="$WORK/orca" "$RUN" --axis risk --stage local "${base[@]}")
 out="$(FAKE_ORCA=run "${tab[@]}" 2>"$WORK/err")"
@@ -96,6 +111,9 @@ check "a tab that never starts falls back" "$(head -1 <<<"$out"; grep -c 'did no
 1"
 check "the tab can be turned off" "$(rm -f "$FAKE_ORCA_ARGS"; OUTSIDE_REVIEWER_TAB=0 FAKE_ORCA=run "${tab[@]}" >/dev/null 2>&1; [ -e "$FAKE_ORCA_ARGS" ] && echo used || echo off)" off
 check "a limit seen in a tab exits 4" "$(FAKE_ORCA=run FAKE_MODE=limit rc "${tab[@]}")" 4
+FAKE_ORCA=run FAKE_MODE=flagged "${tab[@]}" >/dev/null 2>"$WORK/err"
+check "a refusal seen in a tab exits 5" "$?" 5
+check "the reason is read from the tab log" "$(grep -c 'ended with: ERROR: This content was flagged' "$WORK/err")" 1
 
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]
