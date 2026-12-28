@@ -1,6 +1,6 @@
 ---
 name: inspect
-description: Has the change's code reviewed along four separate axes by reviewers that never saw the implementer's reasoning, with the risk axis scaled to the project's stage, confirms each serious finding against the code before acting on it, and sends confirmed defects back to build; run after verify, before land; takes the stage as an optional argument.
+description: Has the change's code reviewed along separate axes, as many as the size of the change calls for, by reviewers that never saw the implementer's reasoning, with the risk axis scaled to the project's stage, confirms each serious finding against the code before acting on it, and sends confirmed defects back to build; run after verify, before land; takes the stage as an optional argument.
 disable-model-invocation: true
 ---
 
@@ -8,9 +8,11 @@ disable-model-invocation: true
 
 One job: review the code. `verify` looked at behaviour from outside; this reads the code. The value is independence: a reviewer shares no assumptions with the implementation only if it was not given them. The owner need not be present.
 
-## Step 1. Dispatch four reviewers
+## Step 1. Size the review, then dispatch
 
-Dispatch four fresh `kiam-tsa` (the independent reviewer role), each with a clean context and one axis: in one message so they run in parallel, or as many at once as the harness allows with the rest queued. Wait for all four reports, each naming the same commit, before acting; a missing report is not a clean one. One hunting style problems reads past wrong behaviour.
+Count the lines the diff under review adds and removes (`git diff --numstat`), leaving out tests, documents, and generated or lock files. Up to 50 such lines in up to 3 such files is a small diff: one reviewer, on Risk, or on Standards when nothing but documents changed. Anything larger gets all four axes. Say the count and the axes chosen in the report. The size never removes `verify` or, where code that runs changed, Risk.
+
+Dispatch one fresh `kiam-tsa` (the independent reviewer role) per chosen axis, each with a clean context and that one axis: in one message so they run in parallel, or as many at once as the harness allows with the rest queued. Wait for every report, each naming the same commit, before acting; a missing report is not a clean one. One hunting style problems reads past wrong behaviour.
 
 Each gets paths and commands only: `<skill-base>/references/reviewer-common.md`, the file of its axis beside it (`axis-spec.md`, `axis-standards.md`, `axis-smells.md` or `axis-risk.md`, which also sets how severe each kind of finding is), the command for the diff from the merge base and the commit it ends at, `specs/<change>/spec.md`, `specs/project.md`, and for Risk the stage.
 
@@ -34,7 +36,7 @@ A confirmed `Required` becomes a new task in `tasks.md`, written in the task for
 
 Fix the `Recommended` findings, smells included, that are cheap and clearly right, as tasks too, in the same round as the `Required` repairs so the one review covers both. A task that came from a `Recommended` finding and fails is undone, taken out of `tasks.md` and written to `specs/backlog.md` with what failed; it is never retried on the stronger role and never a reason to stop. Write the rest into `specs/backlog.md` yourself, one line each (what, where, why not now); the owner is not asked.
 
-After repairs, fresh reviewers read the repair diff only, against the same spec, and only the axes the repair could affect review it, never Smells, and `verify` reruns the rows the repair could affect. One repair round is reviewed; if a confirmed `Required` remains after it, stop and report instead of starting another. A `Recommended` finding from the repair review is not fixed: it goes to `specs/backlog.md`.
+After repairs, the repair diff alone is sized by the rule in Step 1 and reviewed by fresh reviewers against the same spec: a small one on Risk only, a larger one on the axes the repair could affect, never Smells. `verify` reruns the rows the repair could affect. One repair round is reviewed; if a confirmed `Required` remains after it, stop and report instead of starting another. A `Recommended` finding from the repair review is not fixed: it goes to `specs/backlog.md`.
 
 A finding only about commit messages, or a commit to split, is not a repair round: fix it as section 1 of `land` allows.
 

@@ -33,7 +33,7 @@ flowchart LR
 | [`sequence`](skills/sequence/) | 把 spec 切成可以逐一檢查的 task | `specs/<change>/tasks.md` |
 | [`build`](skills/build/) | 逐個 task 實作，每個通過的 task 各一個 commit | 程式碼與測試 |
 | [`verify`](skills/verify/) | 在真實介面上展示每個核心行為 | 不保存結果 |
-| [`inspect`](skills/inspect/) | 獨立的 code review | 不保存結果 |
+| [`inspect`](skills/inspect/) | 獨立的 code review，規模依改動大小而定 | 不保存結果 |
 | [`land`](skills/land/) | 從預設分支更新、寫 pull request，絕不 merge | pull request |
 | [`deliver`](skills/deliver/) | 核准後跑完 `sequence` 到 `land`，最後寫 `preflight` | draft pull request |
 | [`preflight`](skills/preflight/) | 寫一頁導讀，附上 merge 前只有你能做的檢查 | `specs/<change>/preflight.html` |

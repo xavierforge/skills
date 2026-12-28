@@ -33,7 +33,7 @@ flowchart LR
 | [`sequence`](skills/sequence/) | Cuts the spec into checkable tasks | `specs/<change>/tasks.md` |
 | [`build`](skills/build/) | Implements task by task, commits each accepted task | code and tests |
 | [`verify`](skills/verify/) | Shows each core behaviour on the real interface | nothing stored |
-| [`inspect`](skills/inspect/) | Independent code review | nothing stored |
+| [`inspect`](skills/inspect/) | Independent code review, sized to the change | nothing stored |
 | [`land`](skills/land/) | Updates from the default branch, writes the pull request, never merges | the pull request |
 | [`deliver`](skills/deliver/) | Runs `sequence` through `land` after approval, then `preflight` | a draft pull request |
 | [`preflight`](skills/preflight/) | Writes a one page reading guide with your checks before the merge | `specs/<change>/preflight.html` |
