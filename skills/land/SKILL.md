@@ -1,6 +1,6 @@
 ---
 name: land
-description: Brings a verified and reviewed change up to date with the default branch, checks exactly what would ship, writes the pull request in the project's own form, and publishes only as far as the owner authorised at approval; never merges; run after inspect.
+description: Brings a verified and reviewed change up to date with the default branch, checks exactly what would ship, writes the pull request in the project's own form, and publishes only as far as the owner authorised at approval; merges only on the owner's explicit word in the session; run after inspect.
 disable-model-invocation: true
 ---
 
@@ -53,7 +53,9 @@ Read `Status:` in the spec for the `run:` value.
 - `run: local`: stop with the branch ready and show the pull request title and text.
 - `run: draft pull request`: before pushing, look for a pull request already open from this branch. If there is one, continue only if it is a draft to the intended base in the intended repository; anything else, stop and report without pushing. Then push the branch and open the draft, or update that one.
 
-With no `run:` value treat it as local. Never merge, never force push, never mark the draft ready.
+With no `run:` value treat it as local. Never force push.
+
+Merging: only when the owner says in this session, in so many words, to merge this pull request. An approved spec, a `run:` value, approval of the draft or praise of the result is not that word; without it the run stops at the draft and never marks it ready. On that word, confirm the head is the commit that was verified and reviewed and that the forge's required checks passed on it (if not, say so and do not merge), mark the draft ready, merge the way the project merges (from `specs/project.md` and recent history), then continue with section 8.
 
 ## 7. Final report
 
@@ -65,6 +67,6 @@ For the owner's own inspection before merging:
 - unresolved risks, and anything that needs the owner's judgement, including any point where the run departed from a rule of these skills, and why
 - housekeeping done without asking, one line each (for example lines in `specs/backlog.md` this change made stale, brought up to date)
 
-## 8. After the owner has merged
+## 8. After the merge
 
-On the owner's word that it is merged, follow `<skill-base>/references/after-merge.md`: it archives the spec and removes the branch and worktree. Do none of that from memory.
+Once it is merged, by the owner (on their word that it is) or by this session as section 6 allows, follow `<skill-base>/references/after-merge.md`: it archives the spec and removes the branch and worktree. Do none of that from memory.

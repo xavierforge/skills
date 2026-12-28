@@ -42,4 +42,4 @@ There is no state beyond `tasks.md` and git. A new session starts this playbook 
 
 ## The end
 
-The run ends at the point the owner authorised, with one message. After `land` has published, `preflight` writes its page from what the run already holds; then send one short message: the pull request, the path of the page, each point where the run departed from a rule of these skills and why, and what needs the owner (the items under "Before you merge"). The rest of what `land` and `inspect` would report goes into the page, not the message. The run never merges.
+The run ends at the point the owner authorised, with one message. After `land` has published, `preflight` writes its page from what the run already holds; then send one short message: the pull request, the path of the page, each point where the run departed from a rule of these skills and why, and what needs the owner (the items under "Before you merge"). The rest of what `land` and `inspect` would report goes into the page, not the message. The run stops at the draft; merging happens only as section 6 of `land` allows, on the owner's explicit word in this session.
