@@ -23,7 +23,7 @@ Create `specs/` with `research/` and `archive/` inside it, and add the line `/sp
 
 Dispatch `Explore` (the read-only lookup role) to find each item below from the project itself (readme, contribution guide, CI configuration, build and package files, agent instruction files). What comes from git history (branch naming, commit messages) you read yourself: the lookup role may have no shell. Write `specs/project.md` with these headings, each a few lines, every line with the `path` it came from:
 
-- `## Checks`: the exact commands for tests, lint, type check and build, and which one CI treats as the gate.
+- `## Checks`: the commands for tests, lint, type check and build, and which one CI treats as the gate, each in the form that is safe in a developer's checkout. Read what each command does before recording it: one that rewrites files, installs hooks, uses the developer's credentials or reaches outside the machine unless a variable or flag is set is recorded with that setting and one clause on why; one with no safe form is recorded as not for local use.
 - `## Real interface`: how to start a local instance safely and how to send it one request or drive one action, with the safe test data to use; never a secret value, only the name of the variable that holds it.
 - `## Branches and pull requests`: the default branch, the branch naming seen in recent history, the pull request template and contribution guide paths, and the commit message convention seen in recent history.
 - `## Decision records`: where they live and their format, or `none`.
