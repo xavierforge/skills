@@ -63,6 +63,8 @@ _(補充：Codex 的工具清單是動態生成的，沒放檔案前你連 role 
 
 不管是誰派工，每個角色都是 leaf：絕不問人、絕不等回覆，也絕不再往下派工。它要嘛做完，要嘛帶著回報結束這一輪，只有遇到過不了的檢查、brief 標為難以回頭的選擇，或是 brief 沒授權的不可逆動作時才會停下來。實作者的回報結尾都有一個 `Gaps and assumptions` 標題 (沒有就寫 `none`)：列出每個跟 brief 對不上的地方，以及每個 brief 沒講清楚的選擇，並標上 local、cheap to reverse 或 costly to reverse。派工的那一方要先讀過它才接受成果，並記進該 change 的 record。
 
+Claude Code 上的 lead 不用換 harness，就能把 `inspect` 的 review 面向交給 Codex 那邊：`agents/outside-reviewer.sh` 透過 `codex exec` 以 `kiam-tsa` 的身分跑一個面向，model、effort、sandbox 和角色指示都取自 `agents/codex/kiam-tsa.toml`。由 owner 把它寫在專案 `specs/project.md` 的 `## Reviewer` 那一行，用 `--axes` 列出要交出去的面向，其餘留給本機的角色。`--dry-run` 只印出指令、不呼叫模型，`--help` 列出參數。
+
 ## 平台間的已知差異 (Codex 版降級狀況)
 
 我不打算粉飾太平，目前 Codex 的設定檔還沒辦法做到跟 Claude Code 完全對等：

@@ -111,6 +111,14 @@ with the brief and every choice the brief did not settle, marked local, cheap
 to reverse or costly to reverse. The dispatcher reads it before accepting the
 work and records it in the change's record.
 
+A lead on Claude Code can send review axes of `inspect` to the Codex side
+without changing harness: `agents/outside-reviewer.sh` runs one axis as
+`kiam-tsa` through `codex exec`, taking the model, effort, sandbox and
+instructions from `agents/codex/kiam-tsa.toml`. The owner names it on the
+`## Reviewer` line of a project's `specs/project.md`, with `--axes` listing
+the axes that go outside; the rest stay with the local role. `--dry-run`
+prints the command without calling a model, and `--help` lists the arguments.
+
 ## Known platform differences (Codex degraded mode)
 
 No sugarcoating here: Codex's config cannot yet reach full parity with Claude
