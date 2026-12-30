@@ -15,7 +15,7 @@ This is a playbook: each skill it follows stays usable alone and knows nothing a
 
 ## The run
 
-The lead (the session running this playbook) reads each skill's own text when its turn comes, not before, and again each time the run returns to it, at `<skill-base>/../<name>/SKILL.md`, and follows it as written:
+The lead (the session running this playbook) reads each skill's own text when its turn comes, at `<skill-base>/../<name>/SKILL.md`, and follows it as written:
 
 1. `sequence`
 2. `build`
