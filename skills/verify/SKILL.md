@@ -39,7 +39,7 @@ The verifier does all of this itself:
 
 A precondition that did not happen (the path under test was never taken) makes the row inconclusive, not passed. So does a missing key or account: say what is missing and still run the other rows. A row that contradicts its expected output is never rerun until it passes.
 
-A probe or test the verifier writes for itself lives in a temporary copy, never in this checkout.
+A probe or test the verifier writes for itself lives in a temporary copy, never in this checkout. The lead runs the project's gate: the verifier runs the tests a row or item relies on, not the whole suite.
 
 ## The result
 
@@ -67,7 +67,7 @@ Trying them is optional. Nothing is pasted back, and completion never waits for 
 
 - A wording edit to the spec: nothing.
 - A changed expected output or decision: those rows.
-- A change to code, dependencies or configuration, or an update from upstream: the rows it could affect, plus the project's gate on the final candidate.
+- A change to code, dependencies or configuration, or an update from upstream: the rows it could affect; the project's gate on the final candidate is run by the lead, not the verifier.
 - Unknown impact, or a new session that cannot tell what was verified: everything.
 
 ## Hand off
