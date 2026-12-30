@@ -35,7 +35,7 @@ Deleting an old interface applies to internal interfaces only. An external contr
 
 ## Propose, then stop
 
-One short ranked list. Each item: the class, its evidence, the level chosen with one clause on why a higher level cannot hold, the change, whether behaviour changes.
+One short ranked list. Each item: the class, its evidence, the level chosen with one clause on why a higher level cannot hold, the change and how it would have stopped each cited case, what it costs to keep (an exception list, a wider refactor, one more guard), whether behaviour changes. A change that would not have stopped its own evidence is not proposed.
 
 Wait for the owner to accept, reject or set aside each item. A set-aside item gets one line in `specs/backlog.md`.
 
