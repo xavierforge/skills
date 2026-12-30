@@ -22,7 +22,7 @@ Write each decision marked `(record)` in the spec to the project's decision reco
 
 Commit any glossary change made during this change that is not yet committed, and research notes too when `specs/project.md` keeps them at a tracked path.
 
-Check that each document listed in `specs/project.md` that describes a behaviour this change altered was updated; if one was not, update it and commit. These commits are prose only; if one has to touch code or tests, it goes back through `build` and `inspect`. Before publishing, the Standards axis of `inspect` reviews every commit on the branch that no review has covered, the edits made in this step included.
+Check that each document listed in `specs/project.md` that describes a behaviour this change altered was updated; if one was not, update it and commit. These commits are prose only; if one has to touch code or tests, it goes back through `build` and `inspect`. Before publishing, the Standards axis of `inspect` reviews every commit on the branch that no review has covered, the edits made in this step included. A commit that changes only documents gets that review once: what it finds is fixed, and the fix is not sent for review again.
 
 ## 3. The gate
 
