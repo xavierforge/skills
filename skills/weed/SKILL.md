@@ -41,7 +41,7 @@ Wait for the owner to accept, reject or set aside each item. A set-aside item ge
 
 ## Carry out
 
-- A small, fully specified fix goes to `too-te` (the default implementer role): one commit per class, the fix together with its check, on its own branch, not pushed.
+- A small, fully specified fix goes to `too-te` (the default implementer role): one commit per class, the fix together with its check, on its own branch, not pushed. Before anything from it is published, a fresh `kiam-tsa` (the independent verifier and reviewer role) reviews the diff.
 - Anything larger becomes a change through `design` or `specify`.
 - Every new check must be seen failing on the original mistake (the commit before the fix, or a minimal fixture) and passing on the current tree. A check that cannot be made to fail is not added.
 
